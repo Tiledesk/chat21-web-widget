@@ -208,8 +208,16 @@ function loadIframe(tiledeskScriptBaseLocation) {
             httpRequest.send(JSON.stringify({"name":"auth_state_changed","attributes": {"user_id":event_data.detail.global.senderId, "isLogged":event_data.detail.global.isLogged, "event":event_data.detail.event, "subtype":"info", "fullname":event_data.detail.global.attributes.userFullname, "email":event_data.detail.global.attributes.userEmail, "language":event_data.detail.global.lang, "attributes":event_data.detail.global.attributes}}));  
             httpRequest.onload = function(event) {
               if(event.target && event.target.status === 401){
-                window.tiledesk.hide()
-                window.tiledesk.dispose()
+                // A banned visitor gets a 401 from the project ban filter: keep hiding the widget.
+                // Any other 401 means the stored token is no longer valid (e.g. the signing key
+                // was rotated): start over as a new anonymous visitor instead of disposing.
+                var isBanned = (event.target.responseText || '').indexOf('projectBanUserFilter') !== -1;
+                var recovered = !isBanned && typeof window.tiledesk.recoverFromRejectedToken === 'function'
+                  && window.tiledesk.recoverFromRejectedToken();
+                if(!recovered){
+                  window.tiledesk.hide()
+                  window.tiledesk.dispose()
+                }
               }
             } 
           }
