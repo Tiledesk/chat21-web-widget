@@ -448,34 +448,6 @@ textarea:active{
         min-height: 18px;
     }
 
-    .voice-status-dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        flex-shrink: 0;
-        background-color: #b0b0b0;
-        animation: pulse-dot 2s ease-in-out infinite;
-
-        &--connecting {
-            background-color: #f59e0b;
-        }
-        &--listening {
-            background-color: #22c55e;
-        }
-        &--processing {
-            background-color: #3b82f6;
-            animation: pulse-dot 1s ease-in-out infinite;
-        }
-    }
-
-    .voice-status-text {
-        font-size: 12px;
-        font-weight: 600;
-        letter-spacing: 0.02em;
-        color: var(--chat-footer-color);
-        white-space: nowrap;
-    }
-
     .voice-transcript-text {
         font-size: 11px;
         font-style: italic;
@@ -485,10 +457,6 @@ textarea:active{
         text-overflow: ellipsis;
         flex: 1;
         min-width: 0;
-
-        &::before {
-            content: '· ';
-        }
     }
 
     &.hideTextReply {

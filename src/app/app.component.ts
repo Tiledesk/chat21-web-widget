@@ -1742,6 +1742,11 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
             this.audio.currentTime = 0;
             clearTimeout(this.setTimeoutSound);
             this.setTimeoutSound = setTimeout(() => {
+                // Checked when the beep would play (1s later): recording may have started in the meantime
+                if (that.g.isMicrophoneInUse) {
+                    this.logger.debug('[APP-COMP] ****** soundMessage muted: microphone in use *****');
+                    return;
+                }
                 that.audio.play().then(() => {
                     this.logger.debug('[APP-COMP] ****** soundMessage played *****');
                 }).catch((error: any) => {

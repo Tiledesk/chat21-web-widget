@@ -18,42 +18,12 @@
     </div>
   }
 
-  <!-- STREAM AUDIO: status + waveform panel above footer -->
+  <!-- STREAM AUDIO: transcript + waveform panel above footer (the status label is shown only in the footer) -->
   @if (!hideTextAreaContent && (isStreamAudioActive || isStreamAudioConnecting)) {
     <div id="streamAudioAlert"
       class="fade-in-bottom stream-audio-alert" [class.hideTextReply]="hideTextReply"
-      role="status" [attr.aria-label]="voiceStatusLabel">
+      role="status">
       <div class="voice-status-row">
-        <span class="voice-status-dot"
-          [class.voice-status-dot--connecting]="isStreamAudioConnecting && !isStreamAudioActive"
-          [class.voice-status-dot--listening]="isStreamAudioActive && !isBotSpeaking"
-          [class.voice-status-dot--processing]="isStreamAudioActive && isBotSpeaking">
-        </span>
-        <span class="voice-status-text">{{ voiceStatusLabel }}</span>
-        @if (lastVoiceTranscript) {
-          <span class="voice-transcript-text">{{ lastVoiceTranscript }}</span>
-        }
-      </div>
-      <chat-stream-audio-spectrum
-        mode="alert"
-        [volume]="isBotSpeaking ? 0 : currentVolume"
-        [accentColor]="$safeNavigationMigration(stylesMap?.get('themeColor'))">
-      </chat-stream-audio-spectrum>
-    </div>
-  }
-
-  <!-- STREAM AUDIO: status + waveform panel above footer -->
-  @if (!hideTextAreaContent && (isStreamAudioActive || isStreamAudioConnecting)) {
-    <div id="streamAudioAlert"
-      class="fade-in-bottom stream-audio-alert" [class.hideTextReply]="hideTextReply"
-      role="status" [attr.aria-label]="voiceStatusLabel">
-      <div class="voice-status-row">
-        <span class="voice-status-dot"
-          [class.voice-status-dot--connecting]="isStreamAudioConnecting && !isStreamAudioActive"
-          [class.voice-status-dot--listening]="isStreamAudioActive && !isBotSpeaking"
-          [class.voice-status-dot--processing]="isStreamAudioActive && isBotSpeaking">
-        </span>
-        <span class="voice-status-text">{{ voiceStatusLabel }}</span>
         @if (lastVoiceTranscript) {
           <span class="voice-transcript-text">{{ lastVoiceTranscript }}</span>
         }
@@ -163,8 +133,8 @@
           }
         </div>
       }
-      <!-- ICON SEND -->
-      @if ((textInputTextArea !== '' && !isStopRec) || !showAudioRecorderFooterButton ) {
+      <!-- ICON SEND: hidden in voice mode — the proxy sends the utterance on its own when the user stops speaking -->
+      @if (((textInputTextArea !== '' && !isStopRec) || !showAudioRecorderFooterButton) && !(isStreamAudioActive || isStreamAudioConnecting)) {
         <button type="button"
           class="chat21-textarea-button c21-button-clean"
           [class.disabled]="showAlertEmoji"

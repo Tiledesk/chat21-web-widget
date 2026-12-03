@@ -35,6 +35,11 @@ export class Globals {
   isMobile: boolean;
   isLogged: boolean;
   soundEnabled: boolean;
+  /**
+   * True while the microphone is recording (audio message recorder or voice stream, also while connecting):
+   * the chat sounds (new message beep) are muted, so they don't disturb the user or end up in the recording.
+   */
+  isMicrophoneInUse = false;
   /** Volume for the keyboard typing-indicator sound during voice sessions. Range 0.0–1.0. */
   keyboardSoundVolume: number;
   /**

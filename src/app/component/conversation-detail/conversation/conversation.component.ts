@@ -1454,11 +1454,24 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
 
   /** CALLED BY: conv-footer streaming audio button */
   onStreamAudioActiveChange(event: boolean){
+    const changed = this.isStreamAudioActive !== event
     this.isStreamAudioActive = event
+    if (changed) this.keepLastMessageVisibleOnVoiceLayoutChange()
   }
   /** CALLED BY: conv-footer when connecting state changes */
   onStreamAudioConnectingChange(event: boolean){
+    const changed = this.isStreamAudioConnecting !== event
     this.isStreamAudioConnecting = event
+    if (changed) this.keepLastMessageVisibleOnVoiceLayoutChange()
+  }
+  /**
+   * Entering or leaving voice mode changes the layout: the sheet gets shorter to make room
+   * for the voice panel (or longer again), and the bubbles switch to full width without avatars.
+   * The scroll position is not updated by the browser, so the last messages would end up cut
+   * under the panel: scroll to the bottom, without animation, once the new layout is rendered.
+   */
+  private keepLastMessageVisibleOnVoiceLayoutChange(){
+    this.conversationContent?.scrollToBottom(true)
   }
   /** CALLED BY: conv-footer component */
   onCloseChatButtonClickedFN(event){

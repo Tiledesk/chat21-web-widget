@@ -114,7 +114,7 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
   private botSpeakingSub?: Subscription;
   /** Passato a {@link StreamAudioSpectrumComponent} per disegnare la linea spettro. */
   currentVolume = 0;
-  /** Last user utterance transcribed — persists during bot processing to show in voice panel. */
+  /** Live transcript of the user utterance, shown in the voice panel until the utterance is sent (bot processing). */
   lastVoiceTranscript = '';
 
   get voiceStatusLabel(): string {
@@ -159,6 +159,7 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
     if(changes['conversationWith'] && changes['conversationWith'].currentValue !== undefined){
       this.conversationHandlerService = this.chatManager.getConversationHandlerByConversationId(this.conversationWith);
       this.isStreamAudioActive = false;
+      this.syncMicrophoneInUse();
       void this.stopVoice();
     }
     if(changes['hideTextReply'] && changes['hideTextReply'].currentValue !== undefined){
@@ -227,8 +228,10 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
     this.botSpeakingSub = this.voiceService.isAcquisitionBlocked$.subscribe((blocked) => {
       this.isBotSpeaking = blocked;
       if (blocked) {
-        // Proxy has started thinking/speaking — clear the textarea preview
+        // Proxy has started thinking/speaking: the utterance has been sent and now appears
+        // as a message bubble, so clear its preview from the textarea and from the voice panel
         this.textInputTextArea = '';
+        this.lastVoiceTranscript = '';
       }
     });
     await this.voiceService.startSession(voiceIngress ? { voiceIngressStream: voiceIngress } : {});
@@ -346,6 +349,12 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
     this.currentVolume = 0;
     this.textInputTextArea = '';
     this.lastVoiceTranscript = '';
+    this.syncMicrophoneInUse();
+  }
+
+  /** Keeps {@link Globals.isMicrophoneInUse} in sync: while recording or in voice mode the chat sounds are muted. */
+  private syncMicrophoneInUse() {
+    this.g.isMicrophoneInUse = !!(this.isStartRec || this.isStreamAudioActive || this.isStreamAudioConnecting);
   }
 
   /**
@@ -366,6 +375,7 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
 
   ngOnDestroy() {
     void this.stopVoice();
+    this.g.isMicrophoneInUse = false;
   }
 
   // ========= begin:: functions send image ======= //
@@ -696,22 +706,26 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
   onStartRecording() {
     this.isStartRec = true;
     this.isStopRec = false;
+    this.syncMicrophoneInUse();
   }
 
   onDeleteRecording(){
     this.isStartRec = false;
     this.isStopRec = false;
+    this.syncMicrophoneInUse();
   }
 
   onEndRecording(audioBlob: Blob | null) {
     this.isStartRec = false;
     this.isStopRec = true;
+    this.syncMicrophoneInUse();
   }
 
 
 
   onSendRecording(audioBlob: Blob | null) {
     this.isStartRec = false;
+    this.syncMicrophoneInUse();
     if (audioBlob) {
       this.prepareAndUpload(audioBlob);
       // this.convertBlobToBase64(audioBlob);
@@ -869,6 +883,7 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
     this.logger.log('[CONV-FOOTER] onStreamPressed', { turningOn });
     if (turningOn) {
       this.isStreamAudioConnecting = true;
+      this.syncMicrophoneInUse();
       this.onStreamAudioConnectingChange.emit(true);
       try {
         this.currentVolume = 0;
@@ -890,6 +905,7 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
       this.isStreamAudioConnecting = false;
       this.onStreamAudioConnectingChange.emit(false);
     }
+    this.syncMicrophoneInUse();
     this.onStreamAudioActiveChange.emit(this.isStreamAudioActive);
     this.logger.log('[CONV-FOOTER] isStreamAudioActive', this.isStreamAudioActive);
   }
