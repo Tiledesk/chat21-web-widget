@@ -1123,6 +1123,36 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         this.appStorageService.clear();
     }
 
+    /**
+     * The server rejected the stored Tiledesk token (e.g. it was signed with a
+     * key that has since been rotated). An anonymous visitor's identity lives
+     * only in that token, so drop it and sign in again as a new anonymous
+     * visitor instead of leaving a dead widget on the page.
+     * When the host page passed its own JWT (custom auth) there is no identity
+     * we may mint for it: returns false and the caller keeps the old behaviour.
+     */
+    private staleTokenRecovered = false;
+    recoverFromRejectedToken(): boolean {
+        if (this.g.jwt) {
+            this.logger.warn('[APP-COMP] recoverFromRejectedToken: custom-auth token rejected, not recovering');
+            return false;
+        }
+        if (this.staleTokenRecovered) {
+            this.logger.warn('[APP-COMP] recoverFromRejectedToken: already recovered once on this page');
+            return false;
+        }
+        this.staleTokenRecovered = true;
+        this.logger.warn('[APP-COMP] recoverFromRejectedToken: stored token rejected, restarting as a new anonymous visitor');
+        this.appStorageService.removeItem(LOCALSTORAGE_KEYS.TILEDESK_TOKEN);
+        this.appStorageService.removeItem(LOCALSTORAGE_KEYS.CURRENT_USER);
+        clearStoredRecipientId(this.appStorageService);
+        this.g.tiledeskToken = null;
+        this.g.setParameter('isLogged', false);
+        this.tiledeskAuthService.logOut();
+        this.authenticate();
+        return true;
+    }
+
     /** show widget */
     private showWidget() {
         this.logger.debug('[APP-COMP] show widget--> autoStart:', this.g.autoStart, 'startHidden', this.g.startHidden, 'isShown', this.g.isShown)
@@ -1597,6 +1627,13 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
             windowContext['tiledesk'].logout = function (): Promise<boolean> {
                 return ngZone.run(() => {
                     return windowContext['tiledesk']['angularcomponent'].component.logout();
+                });
+            };
+
+            /** stored token rejected by the server: start over as a new anonymous visitor */
+            windowContext['tiledesk'].recoverFromRejectedToken = function (): boolean {
+                return ngZone.run(() => {
+                    return windowContext['tiledesk']['angularcomponent'].component.recoverFromRejectedToken();
                 });
             };
 
