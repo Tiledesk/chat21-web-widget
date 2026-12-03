@@ -160,6 +160,7 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
       this.conversationHandlerService = this.chatManager.getConversationHandlerByConversationId(this.conversationWith);
       this.isStreamAudioActive = false;
       this.syncMicrophoneInUse();
+      this.ttsPlayback.cancelAll();
       void this.stopVoice();
     }
     if(changes['hideTextReply'] && changes['hideTextReply'].currentValue !== undefined){
