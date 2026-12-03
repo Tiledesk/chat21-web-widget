@@ -6,6 +6,9 @@
 ### **Copyrigth**: 
 *Tiledesk SRL*
 
+# 5.4.1
+- **bug-fixed**: a stored token the server no longer accepts (e.g. after the signing key is rotated) no longer makes the widget disappear for good: the visitor starts over as a new anonymous visitor; banned visitors are still hidden
+
 
 # 5.4.0
 - **added**: support to angular 22 engine
