@@ -6,7 +6,7 @@
 ### **Copyrigth**: 
 *Tiledesk SRL*
 
-# features-2612/voice-listening-once 03/12/2026
+# 5.4.2
 - **bug-fixed**: voice mode shows "Listening..." only once, in the message box
 - **bug-fixed**: no send button in voice mode, so a voice message can no longer be sent twice
 - **bug-fixed**: the voice transcript clears once the message is sent
