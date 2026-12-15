@@ -1,141 +1,192 @@
+// ===== Composer: proposal P2 of .widget-redesign/05-area-di-scrittura.md =====
+// One card: the text on top, the controls inside it on a second row.
+// Glyphs 18px in a 32px target; 44px on touch screens (the iframe is 400px wide on desktop too,
+// so a width media query cannot tell desktop from phone: pointer type can).
 .textarea-container-wrapper{
     display: flex;
     flex-direction: column;
     gap: 8px;
-}
-.textarea-container{
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-}
-
-.close-chat-container{
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-
-    .c21-close{
-        height: 30px !important;
-        margin: 0px !important;
+    --td-composer-target: 32px;
+    --td-composer-min-height: 80px;   // keep in step with --chat-footer-height (_variables.scss)
+    @media (pointer: coarse) {
+        --td-composer-target: var(--td-touch-target);
+        --td-composer-min-height: 93px;
     }
 }
 
-.close-chat-container{
+.textarea-container.td-composer{
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
+    align-items: stretch;
     gap: 8px;
+    box-sizing: border-box;
+    width: 100%;
+    // same height at rest, while recording and in voice mode: the messages above never jump
+    min-height: var(--td-composer-min-height);
+    padding: 11px 10px 8px;
+    border: 1px solid var(--td-border);
+    border-radius: var(--td-radius-lg);
+    background: var(--td-surface);
+    transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
+    &:focus-within {
+        border-color: var(--td-accent);
+        box-shadow: 0 0 0 3px var(--td-accent-soft);
+    }
+
+    // recording and voice: the state takes the place of the text, on one row, centred in the card
+    &.recording,
+    &.voice-mode {
+        flex-direction: row;
+        align-items: center;
+        padding: 8px 10px;
+    }
+    &.voice-mode:focus-within {
+        border-color: var(--td-border);
+        box-shadow: none;
+    }
+}
+
+.td-composer__controls{
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    .recording &,
+    .voice-mode & {
+        flex: 1 0 auto;
+    }
+}
+.td-composer__spacer{
+    flex: 1 1 auto;
+}
+.recording .td-composer__spacer {
+    display: none;
+}
+
+.close-chat-container{
+    display: flex;
+    align-items: center;
+    .c21-close{
+        height: var(--td-composer-target) !important;
+        margin: 0px !important;
+        padding: 0 12px;
+        border-radius: var(--td-radius-pill);
+        font-size: var(--td-text-sm);
+    }
 }
 
 .icons-container{
     display: flex;
-    // align-self: flex-end;
-    // margin-left: 8px;
-    // margin-right: 8px;
-    gap: 4px;
+    gap: 2px;
 }
 
 .visible-text-area {
-    width: 70%;
-    transition: width 220ms ease;
-    // margin: 12px 0px;
+    // the text row: full width of the card, no border of its own
+    flex: 1;
+    min-width: 0;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
     pointer-events: auto;
-    border-radius: var(--chat-footer-border-radius);
-    background-color: var(--chat-footer-background-color);
+    padding: 0 4px;
+    border: none;
+    background-color: transparent;
     &.disabled {
-        background-color: rgb(232, 233, 237);
+        opacity: 0.6;
     }
     &.hasError{
-        box-shadow: 0 0 0 1px var(--chat-footer-border-color-error) inset;
+        border-radius: var(--td-radius-sm);
+        box-shadow: 0 0 0 1px var(--chat-footer-border-color-error);
     }
-
     &.stream-active {
-        flex: 1;
-        width: auto;
-        min-width: 0;
-        background-color: transparent;
-        display: flex;
-        align-items: center;
-    }
-
-    //if attachment icon OR emoji icon is not in DOM -> increment textarea width
-    &:has(:not(#chat21-start-upload-doc), :not(#chat21-emoticon-picker)) .visible-text-area {
-        width: 80%;
-    }
-    //if attachment icon AND emoji icon is not in DOM -> increment textarea width
-    &:has(:not(#chat21-start-upload-doc)):has(:not(#chat21-emoticon-picker)) .visible-text-area {
-        width: 90%;
+        flex: 1 1 auto;
     }
 }
+.td-composer:has(.visible-text-area.hasError) {
+    border-color: var(--chat-footer-border-color-error);
+}
 
+// secondary tools: muted glyph at full opacity (contrast >= 3:1); faded only while really disabled
 .chat21-textarea-button {
-    color: var(--icon-fill-color);
+    color: var(--td-text-muted);
     pointer-events: auto;
-    bottom: 22px;
-    opacity: 0.3;
+    opacity: 0.45;
     cursor: initial;
     display: flex;
     justify-content: center;
     align-content: center;
     align-items: center;
-    // background-color: aquamarine;
-    width: 25px;
-    height: 25px;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    width: var(--td-composer-target);
+    height: var(--td-composer-target);
+    border-radius: var(--td-radius-sm);
+    transition: background-color 150ms ease-out, color 150ms ease-out;
 
     &.active {
         opacity: 1;
         cursor: pointer;
     }
+    &.active:hover {
+        background: var(--td-divider);
+        color: var(--td-text);
+    }
+    &:focus-visible {
+        outline: none;
+        box-shadow: var(--td-focus-ring);
+    }
     &.disabled{
-        opacity: 0.3 !important;
+        opacity: 0.45 !important;
         pointer-events: none !important;
         cursor: not-allowed !important;
     }
     span chat-icon {
-        --chat-icon-size: 20px;
+        --chat-icon-size: 18px;
     }
 }
 
-.chat21-textarea-button:hover chat-icon {
-    background: rgba(240,240,240,0.4)!important;
-    opacity: 1!important;
-    transition: all .45s ease-in-out 0s!important;
-    border-radius: 50%;
-}
-
-/** Stream audio: cerchio pieno, glyph bianco su sfondo iconColor (stylesMap) */
+// voice: the strategic control, a labelled pill in the AI colour ("Parla")
 .chat21-stream-button.chat21-textarea-button {
-    width: 36px;
-    height: 36px;
-    min-width: 36px;
-    border-radius: 50%;
+    width: auto;
+    min-width: 0;
+    height: var(--td-composer-target);
+    gap: 6px;
+    padding: 0 11px 0 9px;
+    border: 1px solid color-mix(in srgb, var(--td-ai) 22%, #fff);
+    border-radius: var(--td-radius-pill);
+    background: color-mix(in srgb, var(--td-ai) 7%, #fff);
+    color: color-mix(in srgb, var(--td-ai) 80%, #000);
+    --icon-fill-color: color-mix(in srgb, var(--td-ai) 80%, #000);
+    --chat-icon-size: 15px;
     overflow: hidden;
-    box-sizing: border-box;
-    flex-shrink: 0;
-    color: #ffffff;
-    transition: min-width 220ms ease, border-radius 180ms ease, padding 180ms ease;
+    transition: background-color 150ms ease-out, border-color 150ms ease-out;
 
-    &:hover{
-        background: rgba(240, 240, 240, 0.4) !important;
-        transition: all 0.45s ease-in-out 0s !important;
-        -moz-transition: all 0.45s ease-in-out 0s !important;
-        -webkit-transition: all 0.45s ease-in-out 0s !important;
+    chat-stream-audio-spectrum {
+        width: auto;
+    }
+    .td-voice-label {
+        font-family: var(--td-font-body);
+        font-size: var(--td-text-sm);
+        font-weight: 500;
+        white-space: nowrap;
+    }
+    &.active:hover {
+        background: color-mix(in srgb, var(--td-ai) 12%, #fff);
+        color: color-mix(in srgb, var(--td-ai) 80%, #000);
     }
 
+    // session on (connecting or talking): dark "Chiudi" pill, always reachable
     &.chat21-stream-button--expanded {
-        min-width: 110px;
-        border-radius: 999px;
-        // padding: 0 14px;
-        justify-content: center;
-
-        // stop the circle-hover background from looking odd on pill
-        &.chat21-textarea-button:hover chat-icon {
-            background: transparent !important;
-            border-radius: 0;
+        padding: 0 14px;
+        min-width: 104px;
+        border-color: var(--td-ink);
+        background: var(--td-ink);
+        color: #fff;
+        --icon-fill-color: #fff;
+        &.active:hover {
+            background: var(--td-ink);
+            color: #fff;
+            opacity: 0.9;
         }
     }
 }
@@ -148,110 +199,25 @@ textarea:active{
     all: unset;
 }
 
-#button {
-    position: absolute;
-    bottom: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    pointer-events: none;
-    z-index: 1;
-}
-
-#button.chat-open:not(.sidebar) {
-    right: 5px;
-    left: auto;
-    background-color: white;
-}
-
-#button:not(.sidebar) .buttonWave {
-    position: absolute;
-    z-index: -1;
-    width: 60px;
-    height: 60px;
-}
-
-#button-body {
-    width: 40px;
-    height: 40px;
-    border-radius: 28px;
-    border-color: transparent;
-    display: inherit;
-    align-items: center;
-    justify-content: center;
-    pointer-events: initial;
-    transition: all 0.2s ease-in-out 0s;
-    position: relative;
-
-    box-shadow: rgba(3, 6, 12, 0.5) 0px 4px 10px;
-}
-
-
-/* resize and hide the text input area */
-// .hidden-text-area {
-//     display: hidden;
-//     height: 0px;
-// }
-
-// /* show and restore the text area size */
-// .visible-text-area {
-//     display: block;
-//     height: 100%;
-// }
-
-/* button scroll to bottom page */
-#chat21-buttonToBottom {
-    display: flex;
-    position: relative;
-    margin-right: -25px;
-    margin-top: -40px;
-    float: right;
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    z-index: 1;
-    cursor: pointer;
-    background-color: #ffffff;
-    border: 1px solid var(--trasp-light-gray);
-    // -webkit-box-shadow: 0 3px 2px $trasp-light-black;
-    // box-shadow: 0 3px 2px $trasp-light-black;
-    text-align: center;
-    svg {
-        margin: auto;
-        fill: var(--gray);
-    }
-}
-#chat21-buttonToBottom:hover {
-    background-color: var(--blue);
-    opacity: 1!important;
-    transition: all .45s ease-in-out!important;
-    -moz-transition: all .45s ease-in-out!important;
-    -webkit-transition: all .45s ease-in-out!important;
-    border: 1px solid #ffffff;
-    svg {
-        fill: #ffffff;
-    }
-}
-
-
 #chat21-main-message-context {
     overflow: hidden;
     word-wrap: break-word;
     resize: horizontal;
     overflow-y: auto;
     box-sizing: border-box;
-    color: var(--chat-footer-color);
+    color: var(--td-text);
+    font-family: var(--td-font-body);
     min-width: 100%;
     outline: 0;
     resize: none;
-    font-size: 1.4em;
-    line-height: 1.4em;
-    font-weight: 300;
+    font-size: var(--td-text-md);
+    line-height: 20px;
+    font-weight: 400;
     max-height: 110px;
     min-height: auto;
     height: 20px;
-    padding: 0px 12px;
-    margin: 10px 0px 10px;
+    padding: 0px;
+    margin: 0px;
     border: none;
     display: inline-block;
 
@@ -272,23 +238,113 @@ textarea:active{
     }
 }
 
-#chat21-button-send {
+// RECORDING (mic held), after the competitors: red dot + timer in place of the text, the mic
+// turns red with a soft pulsing halo. The mic keeps its place: it is under the finger/pointer,
+// and moving it would lose the release.
+.td-composer.is-recording {
+    border-color: color-mix(in srgb, var(--td-danger) 35%, #fff);
+    &:focus-within {
+        border-color: color-mix(in srgb, var(--td-danger) 35%, #fff);
+        box-shadow: none;
+    }
+    #chat21-button-rec ::ng-deep .mic-button {
+        width: var(--td-composer-target);
+        height: var(--td-composer-target);
+        background: var(--td-danger);
+        animation: td-rec-halo 1.6s ease-out infinite;
+        chat-icon { color: #fff; }
+        &::before { display: none; }
+    }
+}
+.td-rec-status {
     display: flex;
-    // align-self: flex-end;
-    // margin: 0 8px;
-    width: 34px;
-    text-align: center;
-    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    min-height: 20px;
+    padding: 0 4px;
+    font-family: var(--td-font-body);
+    &__dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--td-danger);
+        animation: td-rec-blink 1s ease-in-out infinite;
+    }
+    &__time {
+        font-size: var(--td-text-md);
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        color: var(--td-text);
+    }
+    &__hint {
+        font-size: var(--td-text-sm);
+        color: var(--td-text-muted);
+    }
+}
+@keyframes td-rec-blink {
+    0%, 100% { opacity: 1; }
+    50%      { opacity: 0.25; }
+}
+@keyframes td-rec-halo {
+    0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--td-danger) 35%, transparent); }
+    100% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--td-danger) 0%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .td-rec-status__dot,
+    .td-composer.is-recording #chat21-button-rec ::ng-deep .mic-button {
+        animation: none;
+    }
 }
 
-#chat21-button-rec {
+// ONE SLOT, mic or send (rule 2): same footprint, so nothing moves when the box fills up.
+// Send: accent circle with the arrow (P2); disabled while empty, so only the cursor changes.
+#chat21-button-send {
     display: flex;
-    width: 34px;
+    width: var(--td-composer-target);
+    height: var(--td-composer-target);
+    border-radius: var(--td-radius-pill);
     text-align: center;
     justify-content: center;
-    // height: var(--chat-footer-height);
+    opacity: 1;
+    background: var(--td-accent);
+    color: var(--td-on-accent);
+    &.active {
+        background: var(--td-accent);
+        color: var(--td-on-accent);
+    }
+    &.active:hover {
+        background: var(--td-accent-hover);
+        color: var(--td-on-accent);
+    }
+    &.disabled {
+        opacity: 0.45 !important;
+    }
+    span chat-icon {
+        --chat-icon-size: 16px;
+        --chat-icon-stroke: 2.4;
+    }
+}
+
+// audio message: at rest the mic sits in the slot; while recording it takes the whole card
+#chat21-button-rec {
+    display: flex;
+    box-sizing: border-box;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: var(--td-composer-target);
+    height: var(--td-composer-target);
+    border-radius: var(--td-radius-pill);
+    color: var(--td-text-muted);
+    --icon-fill-color: var(--td-text-muted);
+    text-align: center;
+    &:not(.active):hover {
+        background: var(--td-divider);
+    }
     &.active{
         width: 100%;
+        height: auto;
+        flex: 1 1 auto;
     }
     chat-audio-recorder {
         width: 100%;
@@ -296,21 +352,12 @@ textarea:active{
         align-items: center;
         justify-content: center;
     }
+    // same 18px glyph as the other controls (the recorder asks for icon-lg, 24px)
+    ::ng-deep chat-icon.icon-lg {
+        --chat-icon-size: 18px;
+    }
 }
 
-#chat21-file{
-    left: 8px;
-    bottom: 0;
-}
-#chat21-emoticon-picker{
-    left: 36px;
-    bottom: 0;
-}
-#chat21-start-upload-doc,
-#chat21-start-mic {
-    left: 8px;
-    bottom: 0;
-}
 
 
 
@@ -332,12 +379,12 @@ textarea:active{
 
     .c21-label-button {
         margin-left: 8px;
-        font-weight: 400;
-        font-size: 1.2em;
+        font-weight: 600;
+        font-size: var(--td-text-md);
     }
 
     .c21-button-primary {
-        height: 36px;
+        height: var(--td-touch-target);
         margin: 5px 3px;
     }
 
@@ -353,17 +400,17 @@ textarea:active{
     position: relative;
 }
 
+// powered by: in the flow, under the input row (mockup: 10px, muted, centred)
 #hiddenFooter{
-    position: absolute;
-    bottom: 6px;
+    position: relative;
     width: 100%;
-    height: var(--chat-footer-logo-height);
+    margin-top: 6px;
     display: flex;
     align-items: center;
     justify-content: center;
     // box-shadow: inset 0px -22px 16px -15px rgba(0,0,0,0.1);
     &.hideTextReply{
-        height: var(--chat-footer-height);
+        height: var(--chat-footer-reply-hidden-height);
         position: unset;
         box-shadow: none;
     }
@@ -373,7 +420,7 @@ textarea:active{
         // padding: 0;
         // margin: 5px 0;
         // position: absolute;
-        color: var(--dark-gray);
+        color: var(--td-text-muted);
         // top: 0;
         // left: 20px; //60px;
         // right: 60px;
@@ -385,19 +432,19 @@ textarea:active{
             text-decoration: none;
             cursor: pointer;
             display: inline-block;
-            color: var(--dark-gray);
-            font-size: 1.2em;
-            font-weight: 500;
-            line-height: 22px;
+            color: var(--td-text-muted);
+            font-size: 10px;
+            font-weight: 400;
+            line-height: 14px;
 
-            font-family: var(--font-family-powered-by);
-            letter-spacing: 0.24px;
+            font-family: var(--td-font-body);
+            letter-spacing: 0.1px;
             -webkit-font-smoothing: antialiased;
-            padding: 4px 12px;
+            padding: 1px 8px;
             
             &:hover{
-                background: rgb(245, 245, 245);
-                border-radius: 16px;
+                background: var(--td-surface-2);
+                border-radius: var(--td-radius-pill);
             }
             span {
                 display: inline-block;
@@ -406,7 +453,7 @@ textarea:active{
             }
 
             img {
-                width: 20px; //60px;
+                width: 14px; //60px;
                 height: auto;
                 max-height: 40px;
                 position: relative;
@@ -430,15 +477,15 @@ textarea:active{
     flex-direction: column;
     justify-content: center;
     position: absolute;
-    // padding: 8px 16px;
+    box-sizing: border-box;
+    padding: 10px 14px;
     overflow: hidden;
-    background-color: var(--content-background-color);
-    // background-color: color-mix(in srgb, var(--content-background-color) 34%, transparent);
-    backdrop-filter: blur(20px) saturate(1.2);
-    -webkit-backdrop-filter: blur(20px) saturate(1.2);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.28),
-        0 1px 0 rgba(0, 0, 0, 0.05);
+    // mockup composer-stato-voce: soft violet panel sitting on the composer card
+    background-color: color-mix(in srgb, var(--td-ai) 7%, #fff);
+    border: 1px solid color-mix(in srgb, var(--td-ai) 18%, #fff);
+    border-bottom: none;
+    border-radius: var(--td-radius-lg) var(--td-radius-lg) 0 0;
+    color: var(--td-ai);
 
     .voice-status-row {
         display: flex;
@@ -449,9 +496,8 @@ textarea:active{
     }
 
     .voice-transcript-text {
-        font-size: 11px;
-        font-style: italic;
-        color: var(--dark-gray);
+        font-size: var(--td-text-md);
+        color: color-mix(in srgb, var(--td-ai) 70%, #000);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -495,7 +541,7 @@ textarea:active{
         color: var(--chat-footer-border-color-error);
     }
     &.hideTextReply{
-        height: var(--chat-footer-height);
+        height: var(--chat-footer-reply-hidden-height);
         position: unset;
         box-shadow: none;
     }
@@ -507,57 +553,32 @@ textarea:active{
 }
 
 
+// emoji picker: as wide as the composer card, never cut. ngx-emoji-mart sets its own width to
+// perLine * 36 + 14 + scrollbar width, so a box fixed at 338px clipped the last column.
 .emoji-container {
-    height: 319px;
     position: absolute;
-    overflow: hidden;
-    width: 338px;
-    bottom: 100%;
+    left: 12px;
+    right: 12px;
+    bottom: calc(100% + 8px);
+    height: 320px;
     z-index: 10;
-    left: 10px;
-    box-shadow: 0 -4px 14px -13px rgba(0, 0, 0 , 0.38);
-    -webkit-box-shadow: 0 -4px 14px -13px rgba(0, 0, 0 , 0.38);
+    overflow: hidden;
+    border: 1px solid var(--td-border);
+    border-radius: var(--td-radius-lg);
+    background: var(--td-surface);
+    box-shadow: var(--td-shadow-card);
 }
 .emoji-mart {
     position: absolute;
-    // bottom: 40px;
-    // left: 10px;
+    inset: 0;
     border: none;
-    // margin: -2px -2px 0px;
 }
-
-
-// aggiungi un'animazione di fade in e fade out quando .star-rating-widget è visibile con transition
-.star-rating-widget {
-    transition: all 0.5s ease-in-out;
-}
-
-.star-rating-widget {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: -52px;
+:host ::ng-deep .emoji-container .emoji-mart {
+    width: 100% !important;
     height: 100%;
-    width: 100%;
-    flex-direction: row;
-    justify-content: center;
-    background-color: rgb(255, 255, 255);
-    flex-wrap: nowrap;
-    &.active {
-        bottom: 0px;
-    }
-    &.inactive {
-        bottom: -52px;
-    }
-}
-.voice-preview {
-    font-style: italic;
-    opacity: 0.65;
-}
-
-// Voice mode: footer row layout when voice UI is active
-.textarea-container.voice-mode {
-    justify-content: flex-end;
+    border: none;
+    border-radius: 0;
+    font-family: var(--td-font-body);
 }
 
 // Inline voice status chip (inside .visible-text-area when stream active)
@@ -579,15 +600,15 @@ textarea:active{
             background-color: #f59e0b;
         }
         &--processing {
-            background-color: #3b82f6;
+            background-color: var(--td-ai);
             animation: pulse-dot 1s ease-in-out infinite;
         }
     }
 
     .voice-inline-label {
-        font-size: 12px;
+        font-size: var(--td-text-md);
         font-weight: 500;
-        color: var(--dark-gray);
+        color: var(--td-text);
         white-space: nowrap;
     }
 }
@@ -595,4 +616,21 @@ textarea:active{
 @keyframes pulse-dot {
     0%, 100% { opacity: 1; transform: scale(1); }
     50%       { opacity: 0.45; transform: scale(0.75); }
+}
+
+// "Close chat" and "New conversation": colors from the tokens, not inline
+.c21-button-primary.td-btn-accent {
+    background-color: var(--td-accent);
+    border-color: var(--td-accent);
+    color: var(--td-on-accent);
+    border-radius: 10px;
+    font-family: var(--td-font-body);
+    &:hover {
+        background-color: var(--td-accent-hover);
+        border-color: var(--td-accent-hover);
+    }
+    &:focus-visible {
+        outline: none;
+        box-shadow: var(--td-focus-ring);
+    }
 }

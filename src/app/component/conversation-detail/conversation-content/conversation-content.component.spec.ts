@@ -99,14 +99,32 @@ describe('ConversationContentComponent', () => {
   });
 
   describe('ngOnChanges', () => {
-    it('should set CSS variables on .c21-body from stylesMap', () => {
+    it('should not write CSS variables on .c21-body (colors come from the --td-* tokens)', () => {
       const body = (fixture.debugElement.nativeElement as HTMLElement).querySelector('.c21-body') as HTMLElement;
       spyOn(body.style, 'setProperty');
       component.ngOnChanges({
         stylesMap: new SimpleChange(null, component.stylesMap, true),
       });
-      expect(body.style.setProperty).toHaveBeenCalledWith('--textColorSent', '#111');
-      expect(body.style.setProperty).toHaveBeenCalledWith('--textColorReceive', '#222');
+      expect(body.style.setProperty).not.toHaveBeenCalled();
+      expect(component.aiTextColor).toBeTruthy();
+    });
+  });
+
+  describe('isAiMessage', () => {
+    it('should be true for a chatbot message and false for a human operator', () => {
+      const bot: any = { sender: 'bot_123', sender_fullname: 'Ambra', attributes: {} };
+      const human: any = { sender: 'user-42', sender_fullname: 'Marco', attributes: {} };
+      expect(component.isAiMessage(bot)).toBe(true);
+      expect(component.isAiMessage(human)).toBe(false);
+    });
+
+    it('should recognise a flow message by flowAttributes.chatbot_id', () => {
+      const flow: any = { sender: 'x', sender_fullname: 'Assistant', attributes: { flowAttributes: { chatbot_id: 'abc' } } };
+      expect(component.isAiMessage(flow)).toBe(true);
+    });
+
+    it('should be false for a missing message', () => {
+      expect(component.isAiMessage(null as any)).toBe(false);
     });
   });
 
@@ -291,14 +309,4 @@ describe('ConversationContentComponent', () => {
     });
   });
 
-  describe('ngOnChanges styles edge', () => {
-    it('should not touch DOM when bubble color keys are absent', () => {
-      const spy = spyOn((component as any).elementRef.nativeElement, 'querySelector');
-      component.stylesMap = new Map();
-      component.ngOnChanges({
-        stylesMap: new SimpleChange(null, component.stylesMap, false),
-      });
-      expect(spy).not.toHaveBeenCalled();
-    });
-  });
 });

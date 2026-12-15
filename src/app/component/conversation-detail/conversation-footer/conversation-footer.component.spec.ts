@@ -230,6 +230,58 @@ describe('ConversationFooterComponent', () => {
     });
   });
 
+  describe('voice mode keeps the typed text ("Parla")', () => {
+    const click = () => new MouseEvent('click');
+    // the real session needs microphone and proxy: here it only has to start
+    const startsOk = () => spyOn(component, 'initVoice').and.returnValue(Promise.resolve());
+
+    it('should put the typed text back when the voice session closes', fakeAsync(() => {
+      startsOk();
+      component.textInputTextArea = 'testo scritto';
+      component.onStreamPressed(click());
+      tick();
+      expect(component.isStreamAudioActive).toBe(true);
+      // the session uses the text box for the live transcript
+      component.textInputTextArea = 'trascrizione in corso';
+      component.onStreamPressed(click());
+      tick();
+      expect(component.isStreamAudioActive).toBe(false);
+      expect(component.textInputTextArea).toBe('testo scritto');
+    }));
+
+    it('should put the typed text back when the voice session fails to start', fakeAsync(() => {
+      spyOn(component, 'initVoice').and.returnValue(Promise.reject(new Error('mic denied')));
+      component.textInputTextArea = 'testo scritto';
+      component.onStreamPressed(click());
+      tick();
+      expect(component.isStreamAudioActive).toBe(false);
+      expect(component.textInputTextArea).toBe('testo scritto');
+    }));
+
+    it('should leave the box empty after the session when nothing was typed', fakeAsync(() => {
+      startsOk();
+      component.textInputTextArea = '';
+      component.onStreamPressed(click());
+      tick();
+      component.textInputTextArea = 'trascrizione in corso';
+      component.onStreamPressed(click());
+      tick();
+      expect(component.textInputTextArea).toBe('');
+    }));
+
+    it('should not bring the draft into another conversation', fakeAsync(() => {
+      startsOk();
+      component.textInputTextArea = 'bozza della conversazione A';
+      component.onStreamPressed(click());
+      tick();
+      component.ngOnChanges({
+        conversationWith: new SimpleChange('conv-a', 'conv-b', false),
+      });
+      tick();
+      expect(component.textInputTextArea).toBe('');
+    }));
+  });
+
   describe('recording helpers', () => {
     it('onStartRecording / onDeleteRecording / onEndRecording / onSendRecording should update flags', () => {
       component.onStartRecording();

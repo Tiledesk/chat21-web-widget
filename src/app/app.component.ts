@@ -34,6 +34,7 @@ import { Triggerhandler } from 'src/chat21-core/utils/triggerHandler';
 /** OTHERS */
 import { AppConfigService } from './providers/app-config.service';
 import { GlobalSettingsService } from './providers/global-settings.service';
+import { ThemeService } from './providers/theme.service';
 import { TranslatorService } from './providers/translator.service';
 // UTILS
 import * as dayjs from 'dayjs';
@@ -151,7 +152,8 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
     public imageRepoService: ImageRepoService,
     public typingService: TypingService,
     public presenceService: PresenceService,
-    public uploadService: UploadService
+    public uploadService: UploadService,
+    private themeService: ThemeService
   ){}
 
 
@@ -2415,13 +2417,8 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         this.styleMapConversation.set('buttonHoverTextColor', this.g.buttonHoverTextColor)
         this.styleMapConversation.set('iconColor', '#5f6368')
 
-        this.el.nativeElement.style.setProperty('--button-in-msg-background-color', this.g.bubbleSentBackground)
-        this.el.nativeElement.style.setProperty('--button-in-msg-font-size', this.g.buttonFontSize)
-        this.el.nativeElement.style.setProperty('--button-in-msg-font-family', this.g.fontFamily)
-        this.el.nativeElement.style.setProperty('--chat-header-height', this.g.hideHeaderConversation? '0px': null)
-        this.el.nativeElement.style.setProperty('--font-size-bubble-message', this.g.fontSize)
-        this.el.nativeElement.style.setProperty('--font-family-bubble-message', this.g.fontFamily)
-        this.el.nativeElement.style.setProperty('--chat-footer-close-button-height', this.g.closeChatInConversation? '30px': '0px')
+        // design tokens and legacy CSS variables, written in one place
+        this.themeService.apply(this.g, this.el.nativeElement)
 
     }
 

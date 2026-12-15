@@ -1,9 +1,11 @@
 @if (g.isOpen == false) {
-  <button aflauncherbutton #aflauncherbutton type="button" id="c21-launcher-button" class="c21-button-clean scale-in-center"
-    [ngClass]="{'c21-align-left' : g.align === 'left', 'c21-align-right' : g.align !== 'left'}"
-    [ngStyle]="{ 'background-color': g.baloonImage? null: g.themeColor, 'bottom': g.marginY+'px!important', 'left':(g.align==='left')?g.marginX+'px!important':'', 'right':(g.align==='right')?g.marginX+'px!important':'', 'width': g.launcherWidth, 'height': g.launcherHeight, 'border-radius': g.baloonShape}"
+  <!-- colors come from the design tokens (--td-accent, --td-on-accent, --td-shadow-launcher);
+       size, shape and position stay inline because they are widget settings -->
+  <button aflauncherbutton type="button" id="c21-launcher-button" class="c21-button-clean scale-in-center"
+    [ngClass]="{'c21-align-left' : g.align === 'left', 'c21-align-right' : g.align !== 'left', 'has-image': g.baloonImage !== ''}"
+    [ngStyle]="{ 'bottom': g.marginY+'px!important', 'left':(g.align==='left')?g.marginX+'px!important':'', 'right':(g.align==='right')?g.marginX+'px!important':'', 'width': g.launcherWidth, 'height': g.launcherHeight, 'border-radius': g.baloonShape}"
     (click)="openCloseWidget()"
-    [attr.aria-label]="g.BUTTON_OPEN_CHAT || 'Open chat'"
+    [attr.aria-label]="launcherAriaLabel()"
     [attr.aria-expanded]="g.isOpen ? 'true' : 'false'">
     <!-- OPEN ICON -->
     @if (!g.isOpen) {
@@ -11,19 +13,12 @@
         @if (g.baloonImage !== '' ) {
           <img [src]="g.baloonImage" alt="" [ngStyle]="{'width': '100%', 'height': '100%', 'margin': 'auto', 'border-radius': g.baloonShape}">
         }
-        <chat-icon name="message-square" class="launcher-glyph" [color]="g.themeForegroundColor" [style.display]="g.baloonImage === '' ? null : 'none'"></chat-icon>
-        <!-- <svg version="1.1" role="img" [ngStyle]="{'fill': g.themeForegroundColor, 'display': (g.baloonImage==='')?'':'none', 'transform': 'scale(0.6)' }" xmlns="http://www.w3.org/2000/svg" width="100%"
-        height="100%" viewBox="0 0 198.4 198.4">
-        <path d="M180.5,89.6h-70.2c-6.1,0-11.1-4.7-11.1-10.4V13.1c0-5.8-5-10.4-11.1-10.4H17.9c-6.1,0-11.1,4.7-11.1,10.4v76.6v76.6c0,5.8,5,10.4,11.1,10.4h-4.8h12.7c2.5,0,5,1,6.8,2.6l8.1,7.7l7.6,7.1c2.5,2.3,6.5,2.3,9,0l7.6-7.1l8.1-7.7c1.8-1.7,4.2-2.6,6.8-2.6h100.7c6.1,0,11.1-4.7,11.1-10.4v-66.1C191.6,94.3,186.6,89.6,180.5,89.6"/>
-        <path d="M184.9,75.6h-64.1c-3.7,0-6.7-2.8-6.7-6.3V8.9c0-3.5,3-6.3,6.7-6.3h64.1c3.7,0,6.7,2.8,6.7,6.3v60.4C191.6,72.8,188.6,75.6,184.9,75.6"/>
-      </svg> -->
-    </div>
-  }
-  <!-- CLOSE ICON -->
-  @if (g.isOpen) {
-    <div class="launcher-button rotate-center" animate.enter="td-enter-close" animate.leave="td-leave-close">
-      <chat-icon name="close" class="launcher-glyph" [color]="g.themeForegroundColor"></chat-icon>
-    </div>
-  }
-</button>
+        <chat-icon name="message-square" class="launcher-glyph" [style.display]="g.baloonImage === '' ? null : 'none'"></chat-icon>
+      </div>
+    }
+    <!-- UNREAD BADGE -->
+    @if (g.conversationsBadge > 0) {
+      <span class="c21-launcher-badge" aria-hidden="true">{{ g.conversationsBadge > 9 ? '9+' : g.conversationsBadge }}</span>
+    }
+  </button>
 }

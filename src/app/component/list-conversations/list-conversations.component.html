@@ -30,25 +30,25 @@
             <!-- --- IMAGE PREVIEW ICON ---- -->
             @if (conversation?.type ==='image') {
               <div [class.not-read]="conversation?.is_new" class="c21-msg" style="float: left; margin-right: 5px;">
-                <chat-icon name="image" [color]="'#000000'"></chat-icon>
+                <chat-icon name="image"></chat-icon>
               </div>
             }
             <!-- --- ATTACHMENT ICON ---- -->
             @if (conversation.type !== 'image' && conversation.type !== 'text') {
               <div [class.not-read]="conversation.is_new" class="c21-msg" style="float: left; margin-right: 5px;">
-                <chat-icon name="paperclip" [color]="'#000000'"></chat-icon>
+                <chat-icon name="paperclip"></chat-icon>
               </div>
             }
             <!-- --- LAST MESSAGE ---- -->
             <div [class.not-read]="conversation.is_new" [class.archived]="conversation.archived" class="truncate c21-msg">{{conversation.last_message_text}}</div>
           </div>
           @if (conversation.is_new) {
-            <div [ngStyle]="{ 'background-color': stylesMap.get('themeColor') }" class="c21-divBudge" aria-hidden="true">{{conversation.badge}}</div>
+            <div class="c21-divBudge" aria-hidden="true">{{conversation.badge}}</div>
           }
           @if (conversation.archived) {
             <div class="c21-icon-archived-chat">
               <span class="c21-header-button c21-right c21-close" [attr.aria-label]="translationMap.get('CLOSED')" role="img">
-                <chat-icon name="history" class="icon-lg" [color]="'#aaaaaa'"></chat-icon>
+                <chat-icon name="history" class="icon-lg"></chat-icon>
               </span>
             </div>
           }

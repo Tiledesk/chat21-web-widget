@@ -269,6 +269,8 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
       'VOICE_LISTENING',
       'VOICE_PROCESSING',
       'STREAM_AUDIO',
+      'STREAM_AUDIO_SHORT',
+      'AUDIO_RECORDING_RELEASE',
       'MAX_ATTACHMENT'
     ];
 

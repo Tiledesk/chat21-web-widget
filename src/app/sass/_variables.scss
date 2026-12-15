@@ -1,3 +1,120 @@
+// =========== DESIGN TOKENS (--td-*) =============== //
+// The widget's look, in one place. Defaults below; the customer's settings
+// (themeColor, bubble colors, fontFamily...) override them at runtime from
+// ThemeService only. Components read these tokens and never write them.
+:root{
+    /** color */
+    --td-accent: #2B50E8;               // actions, user bubble, launcher
+    --td-accent-hover: color-mix(in srgb, var(--td-accent) 78%, #000);   // #1E3BB0 with the default accent
+    --td-accent-soft: color-mix(in srgb, var(--td-accent) 9%, #fff);     // tinted backgrounds (announcements, chips)
+    --td-on-accent: #FFFFFF;            // text and icons on accent
+    --td-ai: #7B5BF0;                   // AI agent presence (avatar, voice orb)
+    --td-ink: #0E1525;                  // strongest text, dark surfaces (home header)
+    --td-text: #1A2234;                 // body text
+    --td-text-muted: #5A677D;           // secondary text, timestamps, labels
+    --td-text-on-ink: #A8B3C7;          // secondary text on --td-ink
+    --td-surface: #FFFFFF;              // panel background
+    --td-surface-2: #F4F6FA;            // agent bubble, home background
+    --td-border: #E3E8EF;
+    --td-divider: #EDF1F6;
+    --td-danger: #C2283B;
+
+    /** bubbles */
+    --td-bubble-sent-bg: var(--td-accent);
+    --td-bubble-sent-text: var(--td-on-accent);
+    --td-bubble-received-bg: var(--td-surface-2);
+    --td-bubble-received-text: var(--td-text);
+
+    /** typography */
+    --td-font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    --td-font-display: 'Space Grotesk', var(--td-font-body);
+    --td-text-xs: 11px;
+    --td-text-sm: 12px;
+    --td-text-md: 14px;
+    --td-text-lg: 15px;                 // AI agent answer, no bubble
+    --td-line-height: 1.5;
+
+    /** shape */
+    --td-radius-panel: 20px;
+    --td-radius-lg: 16px;
+    --td-radius-md: 12px;
+    --td-radius-sm: 8px;
+    --td-radius-pill: 999px;
+    --td-bubble-radius: 14px;
+    --td-bubble-radius-tail: 4px;
+
+    /** size */
+    --td-touch-target: 44px;
+
+    /** elevation */
+    --td-shadow-card: 0 1px 3px rgba(14, 21, 37, 0.07);
+    --td-shadow-launcher: 0 6px 20px color-mix(in srgb, var(--td-accent) 32%, transparent);
+    --td-focus-ring: 0 0 0 3px color-mix(in srgb, var(--td-accent) 35%, transparent);
+
+    /** areas that follow the customer's colors only when customized (see below) */
+    // conversation and conversations-list header: white
+    --td-header-bg: var(--td-surface);
+    --td-header-text: var(--td-text);
+    --td-header-text-muted: var(--td-text-muted);   // icons, "is typing"
+    --td-header-border: var(--td-border);
+    --td-header-btn-hover: var(--td-surface-2);
+    --td-header-avatar-bg: var(--td-accent);
+    --td-header-avatar-text: var(--td-on-accent);
+    --td-header-avatar-ai-bg: var(--td-ai);
+    --td-header-avatar-ai-text: #FFFFFF;
+    // home header: dark
+    --td-home-header-bg: var(--td-ink);
+    --td-home-header-text: var(--td-surface);
+    --td-home-header-text-muted: var(--td-text-on-ink);
+    --td-home-btn-bg: rgba(255, 255, 255, 0.1);
+    --td-home-btn-hover: rgba(255, 255, 255, 0.18);
+    // voice: AI color
+    --td-voice-accent: var(--td-ai);
+    // AI agent answer: plain text, no bubble
+    --td-ai-message-bg: transparent;
+    --td-ai-message-text: var(--td-text);
+    --td-ai-message-radius: 0;
+    --td-ai-message-padding: 2px 0;
+}
+
+// =========== CUSTOMER COLORS =============== //
+// ThemeService adds these classes to the root only when the customer changed the
+// setting (a value different from the default): a customized widget keeps the
+// colors it had before the redesign, a default one gets the new look.
+
+// themeColor, themeForegroundColor or themeColorOpacity customized: headers in the
+// theme color (gradient) with text and icons in the foreground color, as before.
+:root.td-custom-theme {
+    --td-header-bg: var(--td-brand-gradient-180, var(--td-accent));
+    --td-header-text: var(--td-on-accent);
+    --td-header-text-muted: var(--td-on-accent);
+    --td-header-border: transparent;
+    --td-header-btn-hover: color-mix(in srgb, var(--td-on-accent) 15%, transparent);
+    --td-header-avatar-bg: color-mix(in srgb, var(--td-on-accent) 20%, transparent);
+    --td-header-avatar-text: var(--td-on-accent);
+    --td-header-avatar-ai-bg: color-mix(in srgb, var(--td-on-accent) 20%, transparent);
+    --td-header-avatar-ai-text: var(--td-on-accent);
+    --td-home-header-bg: var(--td-brand-gradient, var(--td-accent));
+    --td-home-header-text: var(--td-on-accent);
+    --td-home-header-text-muted: var(--td-on-accent);
+    --td-home-btn-bg: color-mix(in srgb, var(--td-on-accent) 12%, transparent);
+    --td-home-btn-hover: color-mix(in srgb, var(--td-on-accent) 20%, transparent);
+    --td-voice-accent: var(--td-accent);
+}
+
+// bubbleReceivedTextColor customized: the AI answer takes that text color
+:root.td-custom-ai-text {
+    --td-ai-message-text: var(--td-bubble-received-text);
+}
+
+// bubbleReceivedBackground customized: the AI answer is in a bubble of that color
+:root.td-custom-ai-bubble {
+    --td-ai-message-bg: var(--td-bubble-received-bg);
+    --td-ai-message-text: var(--td-bubble-received-text);
+    --td-ai-message-radius: var(--td-bubble-radius) var(--td-bubble-radius) var(--td-bubble-radius) var(--td-bubble-radius-tail);
+    --td-ai-message-padding: 10px 13px;
+}
+
 // =========== COLORS =============== //
 :root{
     --black: #1a1a1a;
@@ -18,9 +135,9 @@
     --bck-msg-sent: rgb(98, 168, 234);
     --col-msg-sent: #ffffff;
 
-    --border-radius-bubble-message: 20px;
+    --border-radius-bubble-message: 14px; // was 20px, = --td-bubble-radius
     --button-in-msg-font-size: 13px;
-    --button-in-msg-font-family: 'Roboto','Google Sans', Helvetica, Arial, sans-serif;
+    --button-in-msg-font-family: var(--td-font-body);
     --button-in-msg-max-width: 280px;
     --button-in-msg-padding: 8px 16px;
     --button-color: #5c6c73;
@@ -32,11 +149,14 @@
 
     --bkg-color-info-message: rgba(24, 119, 242, 0.1);
 
-    --chat-header-height: 52px;
+    --chat-header-height: 56px; // was 52px
     
-    --chat-footer-height: 64px;
-    --chat-footer-logo-height: 30px;
-    --chat-footer-close-button-height: 30px;
+    // composer card (05-area-di-scrittura, P2): border 1 + padding 10 + card 80 + padding 12; was 64px.
+    // The card keeps this height while recording and in voice mode, so the messages never jump.
+    --chat-footer-height: 103px;
+    --chat-footer-logo-height: 22px; // powered by under the card: gap 6 + line 16; was 30px
+    // footer with the text input hidden by the bot (only powered by): the old height
+    --chat-footer-reply-hidden-height: 64px;
     --chat-footer-border-radius: 16px;
     --chat-footer-stream-button-height: 72px;
     --chat-footer-stream-button-padding: 10px 0;
@@ -53,13 +173,21 @@
     --avatar-width: 20px;
 
 
-    --font-family: 'Roboto','Google Sans', Helvetica, Arial, sans-serif; //Mulish, sans-serif;
-    --font-family-bubble-message: 'Roboto','Google Sans', Helvetica, Arial, sans-serif;
+    --font-family: var(--td-font-body); // was 'Roboto','Google Sans', Helvetica, Arial, sans-serif
+    --font-family-bubble-message: var(--td-font-body);
     --font-family-callout: 'Helvetica Neue', 'Apple Color Emoji', Helvetica, Arial, sans-serif; 
     --font-family-powered-by: Mulish, sans-serif;
 
     --font-size-bubble-message: 1.4em;
 }
+// touch screens: the composer controls grow to 44px (target size), the card from 80 to 93px
+// (the card itself is sized in conversation-footer.component.scss)
+@media (pointer: coarse) {
+    :root {
+        --chat-footer-height: 116px;
+    }
+}
+
 
 $trasp-black:rgba(0,0,0,0.8);
 

@@ -6,6 +6,41 @@
 ### **Copyrigth**: 
 *Tiledesk SRL*
 
+# features-2612/generative-ui-v1 14/12/2026
+- **added** (features-2612/generative-ui-v1): design tokens (--td-*) for colors, type, radii and shadows, written in one place by the new ThemeService from the widget settings
+- **added** (features-2612/generative-ui-v1): Inter and Space Grotesk fonts, self-hosted (no request to Google Fonts from the customers' sites)
+- **changed** (features-2612/generative-ui-v1): new default look: accent #2B50E8, agent bubble #F4F6FA, text #1A2234, Inter font; a widget with its own colors or font keeps them
+- **changed** (features-2612/generative-ui-v1): launcher restyled: 56px by default, colored shadow from the theme color, visible keyboard focus
+- **added** (features-2612/generative-ui-v1): unread conversations badge on the launcher, also announced by screen readers
+- **changed** (features-2612/generative-ui-v1): conversation header restyled: white, 56px, title in Space Grotesk with an initial avatar, muted icon buttons with visible focus
+- **changed** (features-2612/generative-ui-v1): AI agent answers show as plain text, without bubble and (in the narrow panel) without avatar; human operators keep bubble and avatar
+- **changed** (features-2612/generative-ui-v1): message bubbles restyled: 14px radius with a tail corner, colors from the theme tokens, Inter 400 text
+- **changed** (features-2612/generative-ui-v1): primary buttons (new conversation, close chat, rating, forms) use the theme tokens, 10px radius
+- **changed** (features-2612/generative-ui-v1): home restyled: compact dark header with logo, widget title and welcome text; light gray body with the conversations card and a full-width "new conversation" button
+- **changed** (features-2612/generative-ui-v1): conversation list rows restyled (34px avatar, bold name, muted preview, unread count in an accent pill); the "all conversations" page gets the white header
+- **changed** (features-2612/generative-ui-v1): panel corners 20px; in the wide modes (max, top, fullscreen) the footer row is one card with the theme tokens and the AI agent avatar shows again
+- **changed** (features-2612/generative-ui-v1): AI agent answers without the sender name above the text, 15px text (never smaller than the widget font size)
+- **changed** (features-2612/generative-ui-v1): powered-by on its own line under the composer, 10px
+- **changed** (features-2612/generative-ui-v1): conversation header: violet avatar with the voice icon when the AI agent is answering
+- **changed** (features-2612/generative-ui-v1): new composer: one card with the text on the whole width and the controls inside it on a second row (attach and emoji on the left, voice and send on the right): about 348px of text instead of 263px on a 400px panel
+- **changed** (features-2612/generative-ui-v1): one slot for mic and send: mic while the box is empty, send (accent circle, arrow up) as soon as there is text, so nothing moves while typing
+- **changed** (features-2612/generative-ui-v1): voice mode is a labelled "Parla" pill in the AI color; while on, a dark "Chiudi" pill, the status in place of the text (violet dot while the agent speaks) and the transcript in a violet panel on the card
+- **changed** (features-2612/generative-ui-v1): the composer keeps the same height at rest, while recording and in voice mode, so the messages above never jump
+- **changed** (features-2612/generative-ui-v1): composer icons 18px in a 32px target, 44px on touch screens; secondary icons at full contrast instead of 30% opacity
+- **fixed** (features-2612/generative-ui-v1): the voice button can be reached and used from the keyboard (Enter, Space)
+- **added** (features-2612/generative-ui-v1): translation key STREAM_AUDIO_SHORT (it, en, es, fr) for the voice pill label
+- **added** (features-2612/generative-ui-v1): while an audio message is being recorded the composer shows a blinking red dot, a timer and "Release to stop"; the mic turns red with a soft pulsing halo and stays in place under the finger
+- **changed** (features-2612/generative-ui-v1): recorded audio preview restyled: muted trash, player on a light pill with the waveform in the theme accent, send as the accent circle with the arrow
+- **fixed** (features-2612/generative-ui-v1): the audio preview waveform was always black (the canvas received a CSS var() it cannot read)
+- **fixed** (features-2612/generative-ui-v1): a quick click on the mic, or a release while the browser asked for the microphone permission, left the microphone on with no way to stop it
+- **fixed** (features-2612/generative-ui-v1): the emoji picker was cut on the right (the library adds the scrollbar width to its own); it now spans the composer width
+- **added** (features-2612/generative-ui-v1): translation key AUDIO_RECORDING_RELEASE (it, en, es, fr)
+- **fixed** (features-2612/generative-ui-v1): pressing "Parla" with some text in the box no longer loses it: the voice session used the box for the transcript and emptied it at the end; the typed text now comes back when the session closes (also if it fails to start); the "Parla" pill no longer looks disabled while there is text
+- **changed** (features-2612/generative-ui-v1): removed the styles and code left unused by the restyle (old footer rules, launcher close-icon animations, unused tokens, the always-zero close-button height)
+- **fixed** (features-2612/generative-ui-v1): a widget with its own theme colors (themeColor, themeForegroundColor or themeColorOpacity different from the default) keeps the conversation, home and conversations-list headers in its theme gradient and foreground color, and the voice indicator in its theme color, as before the restyle; the new white and dark headers are only for widgets with the default colors
+- **fixed** (features-2612/generative-ui-v1): AI agent answers in a bubble of the received color when bubbleReceivedBackground is customized (no bubble with the default), in the customized received text color and font size when those are set
+- **changed** (features-2612/generative-ui-v1): the design tokens are written in their own style element, placed before the customer's stylesheet (cssSource): a customer theme file can now change every --td-* token, theme color and bubbles included, without !important; values that could break out of the CSS rule are ignored
+
 # 5.4.2
 - **bug-fixed**: voice mode shows "Listening..." only once, in the message box
 - **bug-fixed**: no send button in voice mode, so a voice message can no longer be sent twice

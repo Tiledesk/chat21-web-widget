@@ -1,6 +1,6 @@
 <div class="audio-recorder">
   @if (audioUrl) {
-    <button type="button" [attr.aria-label]="translationMap?.get('BUTTON_DELETE_AUDIO') || 'Delete recording'" (click)="deleteRecording()">
+    <button type="button" class="td-rec-delete" [attr.aria-label]="translationMap?.get('BUTTON_DELETE_AUDIO') || 'Delete recording'" (click)="deleteRecording()">
       <span class="v-align-center">
         <chat-icon name="trash-2" class="icon-lg"></chat-icon>
       </span>
@@ -10,7 +10,7 @@
   @if (audioBlob && audioUrl) {
     <chat-audio class="test"
       [audioBlob]="audioBlob"
-      [color]="'var(--chat-footer-color)'"
+      [color]="waveColor"
       [translationMap]="translationMap"
       [stylesMap]="stylesMap">
     </chat-audio>
@@ -35,10 +35,11 @@
   @if (audioUrl) {
     <button
       type="button"
+      class="td-rec-send"
       [attr.aria-label]="translationMap?.get('BUTTON_SEND_AUDIO') || 'Send audio message'"
       (click)="sendMessage()">
       <span class="v-align-center">
-        <chat-icon name="send" class="icon-lg"></chat-icon>
+        <chat-icon name="arrow-up" class="icon-lg"></chat-icon>
       </span>
     </button>
   }

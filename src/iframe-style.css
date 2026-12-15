@@ -57,7 +57,7 @@
     display: block;
     position: fixed;
     max-height: calc(100% - 50px);
-    border-radius: 16px;
+    border-radius: 20px; /* --td-radius-panel (this file is served to the host page: no tokens here) */
 }
 
 #tiledeskdiv.fullscreen {
@@ -147,7 +147,7 @@
 #tiledesk-container.open #tiledeskiframe {
     display: block;
     /*width: 376px;*/
-    border-radius: 16px;
+    border-radius: 20px; /* --td-radius-panel */
     /*
     Fade-in: keep content transparent while the widget grows (width/height transition
     lives on #tiledeskdiv.{min-size|max-size|top-size}), then show it near full size.

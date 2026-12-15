@@ -29,6 +29,7 @@
       [stylesMap]="stylesMap"
       [translationMap]="translationMapHeader"
       [widgetTitle]="$safeNavigationMigration(g?.project?.widgetTitle)"
+      [responderKind]="lastServerSenderKind"
       [build_version]="g?.singleConversation? $safeNavigationMigration(g?.BUILD_VERSION): null"
       [windowContext]="$safeNavigationMigration(g?.windowContext)"
       [isMenuShow]="isMenuShow"

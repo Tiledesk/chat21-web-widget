@@ -87,10 +87,9 @@
         }
         <button type="button" aflistconv #aflistconv class="c21-button-primary"
           [attr.aria-label]="g.LABEL_START_NW_CONV"
-          (click)="openNewConversation()"
-          [ngStyle]="{'background-color': g.themeColor, 'border-color': g.themeColor, 'color': g.themeForegroundColor }">
+          (click)="openNewConversation()">
           <span class="v-align-center">
-            <chat-icon name="send" [color]="g.themeForegroundColor"></chat-icon>
+            <chat-icon name="send"></chat-icon>
           </span>
           <span class="v-align-center c21-label-button">
             {{g.LABEL_START_NW_CONV}}
@@ -117,10 +116,9 @@
         <div class="c21-new-conversation">
           <button type="button" aflistconv #aflistconv class="c21-button-primary"
             [attr.aria-label]="g.LABEL_START_NW_CONV"
-            (click)="openNewConversation()"
-            [ngStyle]="{'background-color': g.themeColor, 'border-color': g.themeColor, 'color': g.themeForegroundColor }">
+            (click)="openNewConversation()">
             <span class="v-align-center">
-              <chat-icon name="send" [color]="g.themeForegroundColor"></chat-icon>
+              <chat-icon name="send"></chat-icon>
             </span>
             <span class="v-align-center c21-label-button">
               <!-- {{LABEL_START_NW_CONV}} -->

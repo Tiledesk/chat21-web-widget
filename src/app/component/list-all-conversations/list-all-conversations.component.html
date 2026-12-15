@@ -3,13 +3,14 @@
     [attr.aria-label]="g?.project?.widgetTitle || 'Conversations history'">
 
   <!-- HEADER -->
-  <div class="c21-header" [ngStyle]="{'color': g.themeForegroundColor, 'background-image': g.colorGradient180 }">
+  <!-- same header as the conversation one; colors from the --td-header-* tokens -->
+  <div class="c21-header td-light-header">
     <div class="c21-header-container">
       <!-- CONTENT HEADER -->
       <div class="c21-header-content">
         <!-- ICON CLOSE CHAT -->
         <div class="c21-header-button c21-right c21-close" [attr.aria-label]="g.BUTTON_CLOSE_TO_ICON" role="img">
-          <chat-icon name="close" class="icon-lg" [color]="g.themeForegroundColor"></chat-icon>
+          <chat-icon name="close" class="icon-lg"></chat-icon>
         </div>
 
         <!-- ICON VOLUME -->
@@ -54,11 +55,11 @@
           [attr.aria-label]="g.PREV_CONVERSATIONS"
           class="c21-header-button c21-left c21-button-clean"
           (click)="returnClosePage()">
-          <chat-icon name="chevron-left" class="icon-lg" [color]="g.themeForegroundColor"></chat-icon>
+          <chat-icon name="chevron-left" class="icon-lg"></chat-icon>
         </button>
 
         <!-- TITLE HEADER -->
-        <div class="c21-title" [ngStyle]="{'color': g.themeForegroundColor}">
+        <div class="c21-title">
           <h2 class="titleText">{{g.project.widgetTitle}}</h2>
         </div>
 

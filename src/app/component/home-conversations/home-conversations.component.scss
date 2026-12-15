@@ -7,20 +7,20 @@
 
 
     .c21-header{
-        color: var(--dark-gray);
+        color: var(--td-text-muted);
         height: auto;
         position: relative;
         min-height: 40px; //50px;
         display: block;
-        font-weight: 300;
-        border-bottom: 1px solid rgb(241,241,241);
+        font-weight: 600;
+        border-bottom: 1px solid var(--td-divider);
         border-radius: 0px;
 
         .c21-title{
             font-size: 1.4em;
             max-width: 230px;
             line-height: normal;
-            padding: 14px 0px 10px 24px;
+            padding: 13px 0px 10px 14px;
             float:left;
         }
         .c21-button{
@@ -30,9 +30,9 @@
             // padding: 17px 24px 11px 5px;
             padding: 0px 5px;
             float: right;
-            fill: var(--blue);
-            color: var(--dark-gray);
-            font-weight: 300;
+            fill: var(--td-accent);
+            color: var(--td-accent);
+            font-weight: 600;
             align-items: center;
             button {
                 width: 40px;
@@ -239,8 +239,18 @@
         box-shadow: none;
         vertical-align: top;
 
+        padding: 14px;
+
+        // full-width primary action (mockup home.html)
         button.c21-button-primary{
-            margin: 20px 0px;
+            width: 100%;
+            height: var(--td-touch-target);
+            line-height: var(--td-touch-target);
+            margin: 0px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: var(--td-text-md);
         }
     }
 
@@ -259,9 +269,10 @@
         // vertical-align: top;
 
         .c21-waiting-time {
-            font-size: 1.3em;
-            font-weight: 200;
-            padding: 0px 24px 10px 24px;
+            font-size: var(--td-text-sm);
+            font-weight: 400;
+            color: var(--td-text-muted);
+            padding: 0px 14px 12px 14px;
         }
     }
 

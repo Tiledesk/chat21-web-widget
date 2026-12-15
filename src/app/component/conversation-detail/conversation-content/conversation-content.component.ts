@@ -6,7 +6,12 @@ import { LoggerService } from 'src/chat21-core/providers/abstract/logger.service
 import { UploadService } from 'src/chat21-core/providers/abstract/upload.service';
 import { LoggerInstance } from 'src/chat21-core/providers/logger/loggerInstance';
 import { MESSAGE_TYPE_INFO, MESSAGE_TYPE_MINE, MESSAGE_TYPE_OTHERS } from 'src/chat21-core/utils/constants';
+import { ThemeService } from 'src/app/providers/theme.service';
+import { classifyMessageSender } from 'src/app/utils/conversation-sender-classifier';
 import { isCarousel, isEmojii, isFirstMessage, isFrame, isImage, isInfo, isLastMessage, isMine, isSameSender, messageType } from 'src/chat21-core/utils/utils-message';
+
+/** Same value as the --td-text default, used until the token can be read. */
+const AI_TEXT_COLOR_FALLBACK = '#1A2234';
 
 @Component({
     selector: 'chat-conversation-content',
@@ -85,9 +90,13 @@ export class ConversationContentComponent implements OnInit, OnDestroy {
   private streamAnimFrozenUids = new Set<string>();
   private streamAnimSessionActive = false;
 
+  /** Text color of the AI messages: the --td-ai-message-text token (--td-text, or the customer's received text color), as a real color for the sub-components that need one. */
+  aiTextColor: string = AI_TEXT_COLOR_FALLBACK;
+  private aiMessageCache = new WeakMap<object, boolean>();
+
   constructor(private cdref: ChangeDetectorRef,
-              private elementRef: ElementRef,
-              private uploadService: UploadService) { }
+              private uploadService: UploadService,
+              private themeService: ThemeService) { }
 
   ngOnInit() {
     this.listenToUploadFileProgress();
@@ -98,10 +107,28 @@ export class ConversationContentComponent implements OnInit, OnDestroy {
   }
 
   ngOnChanges(changes: SimpleChanges){
-    //decomment if element should have same color of themeColor and fregroundColor
-    if(this.stylesMap && this.stylesMap.get('bubbleSentTextColor')) this.elementRef.nativeElement.querySelector('.c21-body').style.setProperty('--textColorSent', this.stylesMap.get('bubbleSentTextColor'));
-    if(this.stylesMap && this.stylesMap.get('bubbleReceivedTextColor')) this.elementRef.nativeElement.querySelector('.c21-body').style.setProperty('--textColorReceive', this.stylesMap.get('bubbleReceivedTextColor'));
+    // text colors come from the design tokens (--td-bubble-*-text), written by ThemeService:
+    // nothing to write here any more. Re-read the AI text color in case the theme changed.
+    if (changes['stylesMap']) {
+      this.aiTextColor = this.themeService.readToken('--td-ai-message-text') || AI_TEXT_COLOR_FALLBACK;
+    }
+  }
 
+  /**
+   * True when the message comes from an AI agent (bot): it is shown as plain text, without
+   * bubble (unless the customer customized the received bubble color) and, in the narrow
+   * panel, without avatar. Human operators keep bubble and avatar. Cached per message object: the template calls it often.
+   */
+  isAiMessage(message: MessageModel): boolean {
+    if (!message || typeof message !== 'object') {
+      return false;
+    }
+    let isAi = this.aiMessageCache.get(message);
+    if (isAi === undefined) {
+      isAi = classifyMessageSender(message).kind === 'bot';
+      this.aiMessageCache.set(message, isAi);
+    }
+    return isAi;
   }
 
   /**

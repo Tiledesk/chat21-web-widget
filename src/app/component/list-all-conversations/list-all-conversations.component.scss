@@ -332,3 +332,28 @@
     }
 }
   
+// same header as the conversation one: white, or the theme colors when customized (--td-header-*)
+#c21-app-list-all-conversations .c21-header.td-light-header {
+    background: var(--td-header-bg);
+    border-bottom: 1px solid var(--td-header-border);
+    color: var(--td-header-text);
+
+    .c21-title {
+        font-family: var(--td-font-display);
+        font-size: var(--td-text-md);
+        font-weight: 600;
+        color: var(--td-header-text);
+    }
+    .c21-header-button {
+        color: var(--td-header-text-muted);
+        border-radius: var(--td-radius-sm);
+        &:hover {
+            background: var(--td-header-btn-hover) !important;
+            color: var(--td-header-text);
+        }
+        &:focus-visible {
+            outline: none;
+            box-shadow: var(--td-focus-ring);
+        }
+    }
+}

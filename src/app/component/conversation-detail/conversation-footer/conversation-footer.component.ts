@@ -79,6 +79,14 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
 
   // isNewConversation = true;
   isStartRec: boolean = false;
+  /**
+   * What the user had typed before pressing "Parla". The voice session uses textInputTextArea for the
+   * live transcript and empties it at the end: the draft is put back when the session closes.
+   */
+  private draftBeforeVoice = '';
+  /** Seconds since the audio recording started, shown next to the red dot. */
+  recordingSeconds = 0;
+  private recordingTimer: ReturnType<typeof setInterval> | null = null;
   isStopRec: boolean = false;
   textInputTextArea: string;
   conversationHandlerService: ConversationHandlerService
@@ -158,6 +166,8 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
   ngOnChanges(changes: SimpleChanges){
     if(changes['conversationWith'] && changes['conversationWith'].currentValue !== undefined){
       this.conversationHandlerService = this.chatManager.getConversationHandlerByConversationId(this.conversationWith);
+      // another conversation: the draft typed in the previous one does not come back
+      this.draftBeforeVoice = '';
       this.isStreamAudioActive = false;
       this.syncMicrophoneInUse();
       void this.stopVoice();
@@ -347,9 +357,20 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
       this.buildSendMessageContext();
     }
     this.currentVolume = 0;
-    this.textInputTextArea = '';
+    this.restoreDraftAfterVoice();
     this.lastVoiceTranscript = '';
     this.syncMicrophoneInUse();
+  }
+
+  /** Puts back what the user had typed before the voice session (empty if nothing). */
+  private restoreDraftAfterVoice() {
+    const draft = this.draftBeforeVoice;
+    this.draftBeforeVoice = '';
+    this.textInputTextArea = draft;
+    if (draft) {
+      // the textarea comes back after change detection: size it for a multi-line draft
+      setTimeout(() => this.resizeInputField());
+    }
   }
 
   /** Keeps {@link Globals.isMicrophoneInUse} in sync: while recording or in voice mode the chat sounds are muted. */
@@ -374,6 +395,7 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
   }
 
   ngOnDestroy() {
+    this.stopRecordingTimer();
     void this.stopVoice();
     this.g.isMicrophoneInUse = false;
   }
@@ -706,25 +728,49 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
   onStartRecording() {
     this.isStartRec = true;
     this.isStopRec = false;
+    this.startRecordingTimer();
     this.syncMicrophoneInUse();
   }
 
   onDeleteRecording(){
     this.isStartRec = false;
     this.isStopRec = false;
+    this.stopRecordingTimer();
     this.syncMicrophoneInUse();
   }
 
   onEndRecording(audioBlob: Blob | null) {
     this.isStartRec = false;
     this.isStopRec = true;
+    this.stopRecordingTimer();
     this.syncMicrophoneInUse();
+  }
+
+  /** m:ss for the recording timer. */
+  formatRecordingTime(totalSeconds: number): string {
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    return minutes + ':' + (seconds < 10 ? '0' : '') + seconds;
+  }
+
+  private startRecordingTimer() {
+    this.stopRecordingTimer();
+    this.recordingSeconds = 0;
+    this.recordingTimer = setInterval(() => this.recordingSeconds++, 1000);
+  }
+
+  private stopRecordingTimer() {
+    if (this.recordingTimer) {
+      clearInterval(this.recordingTimer);
+      this.recordingTimer = null;
+    }
   }
 
 
 
   onSendRecording(audioBlob: Blob | null) {
     this.isStartRec = false;
+    this.stopRecordingTimer();
     this.syncMicrophoneInUse();
     if (audioBlob) {
       this.prepareAndUpload(audioBlob);
@@ -882,6 +928,8 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
     const turningOn = !this.isStreamAudioActive && !this.isStreamAudioConnecting;
     this.logger.log('[CONV-FOOTER] onStreamPressed', { turningOn });
     if (turningOn) {
+      // keep what was typed: the session overwrites the text box with the transcript
+      this.draftBeforeVoice = this.textInputTextArea || '';
       this.isStreamAudioConnecting = true;
       this.syncMicrophoneInUse();
       this.onStreamAudioConnectingChange.emit(true);
@@ -893,6 +941,7 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
         this.logger.error('[CONV-FOOTER] onStreamPressed: initVoice failed', e);
         this.isStreamAudioActive = false;
         this.ttsPlayback.cancelAll();
+        this.restoreDraftAfterVoice();
       } finally {
         this.isStreamAudioConnecting = false;
         this.onStreamAudioConnectingChange.emit(false);

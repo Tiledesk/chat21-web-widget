@@ -24,15 +24,15 @@
     
         .c21-body-conv{
             position: relative;
-            border-bottom: 1px solid #eee;
+            border-bottom: 1px solid var(--td-divider);
             // width: calc(100% - 48px);
             width: auto;
             text-align: left;
-            padding: 0px 15px; //0px 20px;
+            padding: 0px 14px; //0px 20px;
             position: relative;
             display: flex;
             align-items: center;
-            height: 60px; //80px;
+            height: 64px; //80px;
     
             .c21-left-conv {
                 width: auto;
@@ -82,15 +82,15 @@
             }
     
             .c21-right-conv {
-                width: calc( 100% - 65px); //calc( 100% - 70px);
-                margin-left: 15px;
+                width: calc( 100% - 76px); // avatar 34 + gap 12 + unread count (up to 2 digits)
+                margin-left: 12px;
                 height: auto;
                 float: left;
                 padding: 17px 0;
                 text-align: left;
                 .c21-last-time {
-                    font-size: 0.8em;
-                    color: var(--gray);
+                    font-size: 1.1em;
+                    color: var(--td-text-muted);
                     float: right;
                     display: block;
                     padding: 0;
@@ -99,22 +99,23 @@
                     height: auto;
                 }
                 .c21-name {
-                    font-weight: 300; //700;
-                    color: #8b8ea6; // #3a3c4c;
-                    font-size: 1.3em;
-                    line-height: 1.7;
+                    font-weight: 600;
+                    color: var(--td-text);
+                    font-size: 1.4em;
+                    line-height: 1.5;
                     min-height: 20px;
                 }
                 .c21-msg {
                     font-weight: 400; //200;
-                    color: #3a3c4c;
-                    font-size: 1.3em;
-                    line-height: 1.7;
-                    max-height: 21px;
+                    color: var(--td-text-muted);
+                    font-size: 1.2em;
+                    line-height: 1.5;
+                    max-height: 18px;
                     
                 }
                 .not-read.c21-msg {
-                    font-weight: 500;
+                    font-weight: 600;
+                    color: var(--td-text);
                 }
 
                 .archived.c21-msg {
@@ -128,24 +129,23 @@
     .c21-item-conversation:focus,
     .c21-item-conversation:active {
         // outline-width: 0px;
-        background-color: #fafafa;
+        background-color: var(--td-surface-2);
     }
     
     .c21-ball {
         position: relative;
         // border: 2px solid #ffffff;
-        width: 40px; //52px;
-        height: 40px; //52px;
+        width: 34px; //40px;
+        height: 34px; //40px;
         border-radius: 50%;
         margin: 0;
         display: inline-flex;
         align-items: center;
         text-align: center;
-        margin-left: -10px;
         .c21-ball-label {
             color: #ffffff;
             margin: auto;
-            font-size: 20px;
+            font-size: 15px;
             user-select: none;
             font-weight: 500;
         }
@@ -163,24 +163,35 @@
         }
     }
     
+    // unread: count in an accent pill (the theme color, as before the restyle)
     .c21-divBudge {
         position: absolute;
-        top: 45px; //40px;
+        top: calc(50% - 9px);
         left: inherit;
-        right: 10px; //0px;
-        width: 10px;
-        height: 10px;
-        min-width: 10px;
-        font-size: 1.2em;
-        line-height: 10px;
-        border-radius: 50%;
-        background-color: var(--blue);
-        color: white;
-        font-weight: bold;
-        padding: 0px;
+        right: 14px; //0px;
+        box-sizing: border-box;
+        min-width: 18px;
+        height: 18px;
+        padding: 0 5px;
+        font-family: var(--td-font-body);
+        font-size: var(--td-text-xs);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        line-height: 18px;
+        border-radius: var(--td-radius-pill);
+        background-color: var(--td-accent);
+        color: var(--td-on-accent);
         text-align: center;
         margin-right: 0px;
         display: inline-block;
+        // no count available: just the dot
+        &:empty {
+            top: calc(50% - 4px);
+            min-width: 8px;
+            width: 8px;
+            height: 8px;
+            padding: 0;
+        }
     }
 
     .c21-icon-archived-chat{

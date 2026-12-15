@@ -123,6 +123,8 @@
   "CAROUSEL_SLIDE_LABEL": "Diapositiva {current} de {total}",
   "SKIP_TO_COMPOSER": "Saltar al cuadro de mensaje",
   "STREAM_AUDIO": "Usar modo de voz",
+  "STREAM_AUDIO_SHORT": "Hablar",
+  "AUDIO_RECORDING_RELEASE": "Suelta para terminar",
   "VOICE_CONNECTING": "Conectando...",
   "VOICE_LISTENING": "Escuchando...",
   "VOICE_PROCESSING": "Procesando..."

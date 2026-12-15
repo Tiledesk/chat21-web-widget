@@ -7,8 +7,9 @@
 }
 
 :host {
-    --textColorSent: #{var(--col-msg-sent)};
-    --textColorReceive: #{var(--black)};
+    // link colors in the bubbles: from the design tokens (written by ThemeService)
+    --textColorSent: var(--td-bubble-sent-text);
+    --textColorReceive: var(--td-bubble-received-text);
 }
 
 :host .base_receive .msg_receive ::ng-deep > div > div > div > chat-text a {
@@ -48,7 +49,7 @@
                 top: 0;
                 right: 0;
                 left: 0;
-                bottom: calc(var(--chat-footer-logo-height) + var(--chat-footer-height) + var(--chat-footer-close-button-height));
+                bottom: calc(var(--chat-footer-logo-height) + var(--chat-footer-height));
                 overflow: hidden;
                 .time{
                     margin-bottom: 20px;
@@ -133,7 +134,7 @@
                 }
                 /* ====== SET MESSAGES ====== */
                 .messages {
-                    border-radius: var(--border-radius-bubble-message);
+                    border-radius: var(--td-bubble-radius);
                     padding: 0;
                     word-wrap: break-word;
                     // padding: 14px;
@@ -160,13 +161,16 @@
                     padding: 2px 0px 4px 0px; //2px 0px 4px 40px;
     
                     .msg_sent {
-                        background-color: var(--bck-msg-sent);
-                        color: var(--col-msg-sent);
+                        // user bubble: accent, tail bottom-right
+                        background: var(--td-bubble-sent-bg);
+                        color: var(--td-bubble-sent-text);
+                        border-radius: var(--td-bubble-radius) var(--td-bubble-radius) var(--td-bubble-radius-tail) var(--td-bubble-radius);
+                        --td-message-padding: 10px 13px;
                         margin-right: 0;
                         margin-left: 4px;
-                        max-width: calc(100% - 30px);
+                        max-width: 78%;
                         min-width: 14px;
-                        border: 0.1px solid #0000000f;
+                        border: none;
                     }
                     .msg_sent.json-resources{
                         border: 0 !important;
@@ -237,8 +241,11 @@
                     }
                     /* message */
                     .msg_receive {
-                        background-color: var(--light-white);
-                        color: var(--black);
+                        // human operator bubble: surface-2, tail bottom-left
+                        background: var(--td-bubble-received-bg);
+                        color: var(--td-bubble-received-text);
+                        border-radius: var(--td-bubble-radius) var(--td-bubble-radius) var(--td-bubble-radius) var(--td-bubble-radius-tail);
+                        --td-message-padding: 10px 13px;
                         min-height: 38px;
                         // max-width: 260px;
                         max-width: calc(100% - 70px);
@@ -252,6 +259,49 @@
                             margin: auto 0 auto 0 !important;
                         }
 
+                        // same sender as the previous message: no avatar, keep the text aligned
+                        &.same-sender {
+                            margin-left: calc(var(--avatar-width) + 10px);
+                        }
+
+                        // AI agent: plain text, no bubble (mockup conversazione.html); in a bubble of
+                        // the received color when the customer customized it (--td-ai-message-*, sass/_variables.scss)
+                        &.msg_ai {
+                            background: var(--td-ai-message-bg);
+                            color: var(--td-ai-message-text);
+                            border-radius: var(--td-ai-message-radius);
+                            min-height: 0;
+                            max-width: calc(100% - 28px);
+                            margin: auto 14px;
+                            --td-message-padding: var(--td-ai-message-padding);
+                            --td-message-line-height: 1.6;
+                            // the customer's font size when customized (ThemeService), else 15px as in the
+                            // mockup, never smaller than the default size
+                            --td-message-font-size: var(--td-ai-font-size, max(var(--td-text-lg), var(--font-size-bubble-message, 14px)));
+                            // the header already says who answers: no sender name above AI text
+                            ::ng-deep .message_sender_fullname {
+                                display: none;
+                            }
+                        }
+                        &.msg_ai.same-sender {
+                            margin-left: 14px;
+                        }
+                    }
+
+                    // AI agent avatar: hidden in the narrow panel, back in the wide modes (max, top, fullscreen)
+                    &.msg_ai_container chat-avatar-image.ai-avatar {
+                        display: none;
+                    }
+                    @media (min-width: 688px) {
+                        &.msg_ai_container chat-avatar-image.ai-avatar {
+                            display: block;
+                        }
+                        .msg_receive.msg_ai {
+                            margin-left: 10px;
+                        }
+                        .msg_receive.msg_ai.same-sender {
+                            margin-left: calc(var(--avatar-width) + 10px);
+                        }
                     }
                     .msg_receive.json-resources{
                         min-height: unset;
@@ -326,7 +376,7 @@
 #chat21-spinner > div {
     width: 12px;
     height: 12px;
-    background-color: var(--blue);
+    background-color: var(--td-text-muted); // was inline (iconColor)
     border-radius: 100%;
     display: inline-block;
     -webkit-animation: sk-bouncedelay 1.4s infinite ease-in-out both;
@@ -339,6 +389,10 @@
 #chat21-spinner .chat21-bounce2 {
     -webkit-animation-delay: -0.16s;
     animation-delay: -0.16s;
+    opacity: 0.4;
+}
+#chat21-spinner .chat21-bounce3 {
+    opacity: 0.6;
 }
 #chat21-spinner span {
     display: block;

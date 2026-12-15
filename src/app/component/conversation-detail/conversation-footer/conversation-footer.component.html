@@ -1,11 +1,4 @@
 <div class="footerContainerAlert">
-  <!-- LOGO-->
-  @if (!hideTextAreaContent && poweredBy) {
-    <div id="hiddenFooter" class="fade-in-bottom" [class.hideTextReply]="hideTextReply">
-      <div class="c21-powered-by" [innerHTML]="poweredBy" (click)="managePoweredBy($event)"></div>
-    </div>
-  }
-
   <!-- ALERT EMOJI -->
   @if (!hideTextAreaContent && showAlertEmoji) {
     <div id="textAlert"
@@ -31,7 +24,7 @@
       <chat-stream-audio-spectrum
         mode="alert"
         [volume]="isBotSpeaking ? 0 : currentVolume"
-        [accentColor]="$safeNavigationMigration(stylesMap?.get('themeColor'))">
+        accentColor="var(--td-voice-accent)">
       </chat-stream-audio-spectrum>
     </div>
   }
@@ -40,62 +33,21 @@
 
 @if (!hideTextAreaContent && !hideTextReply) {
   <div class="textarea-container-wrapper">
-    <!-- TEXTAREA + ICONS: conv active-->
-    <div class="textarea-container" [class.voice-mode]="isStreamAudioActive || isStreamAudioConnecting">
-      @if (!isStopRec && !(isStreamAudioActive || isStreamAudioConnecting)) {
-        <div class="icons-container">
-          <!-- ICON ATTACHMENT -->
-          @if (showAttachmentFooterButton) {
-            <label
-              for="chat21-file"
-              role="button"
-              tabindex="0"
-              [attr.aria-label]="translationMap?.get('BUTTON_ATTACH_FILE')"
-              [attr.title]="'MAX_ATTACHMENT' | translate: { FILE_SIZE_LIMIT: file_size_limit }"
-              class="chat21-textarea-button"
-              [class.active]="!isFilePendingToUpload && !hideTextReply"
-              id="chat21-start-upload-doc"
-              (keydown.enter)="$event.preventDefault(); chat21_file.click()"
-              (keydown.space)="$event.preventDefault(); chat21_file.click()">
-              <span class="v-align-center">
-                <chat-icon name="paperclip" class="icon-lg"></chat-icon>
-              </span>
-              <input
-                [attr.disabled] = "(isFilePendingToUpload || isConversationArchived || hideTextReply)? true : null"
-                tabindex="-1"
-                type="file"
-                [attr.aria-label]="translationMap?.get('BUTTON_ATTACH_FILE')"
-                [accept]="fileUploadAccept"
-                name="chat21-file"
-                id="chat21-file"
-                #chat21_file
-                class="inputfile"
-                [ngStyle]="{'display': 'block', height:'1px', width:'1px', overflow: 'hidden' }"
-                (change)="detectFiles($event)"/>
-            </label>
-          }
-          <!-- ICON EMOJII -->
-          @if (showEmojiFooterButton) {
-            <label
-              for="chat21-emojii"
-              role="button"
-              tabindex="0"
-              [attr.aria-label]="translationMap?.get('EMOJI')"
-              [attr.aria-pressed]="isEmojiiPickerShow ? 'true' : 'false'"
-              class="chat21-textarea-button"
-              [class.active]="!isFilePendingToUpload && !hideTextReply"
-              id="chat21-emoticon-picker"
-              (click)="onEmojiiPickerClicked()"
-              (keydown.enter)="$event.preventDefault(); onEmojiiPickerClicked()"
-              (keydown.space)="$event.preventDefault(); onEmojiiPickerClicked()">
-              <span class="v-align-center">
-                <chat-icon name="smile" class="icon-lg"></chat-icon>
-              </span>
-            </label>
-          }
+    <!-- COMPOSER (05-area-di-scrittura, proposal P2): one card, the text on top and the controls inside it.
+         While recording or in voice mode the card keeps its height and the state takes the place of the text. -->
+    <div class="textarea-container td-composer"
+      [class.voice-mode]="isStreamAudioActive || isStreamAudioConnecting"
+      [class.recording]="isStopRec"
+      [class.is-recording]="isStartRec">
+      <!-- RECORDING (mic held): red dot, timer and hint in place of the text; the mic does not move -->
+      @if (isStartRec && !isStopRec) {
+        <div class="td-rec-status">
+          <span class="td-rec-status__dot" aria-hidden="true"></span>
+          <span class="td-rec-status__time" aria-hidden="true">{{ formatRecordingTime(recordingSeconds) }}</span>
+          <span class="td-rec-status__hint" role="status">{{ translationMap?.get('AUDIO_RECORDING_RELEASE') }}</span>
         </div>
       }
-      @if (!isStopRec) {
+      @if (!isStopRec && !isStartRec) {
         <div
           class="visible-text-area"
           [class.stream-active]="isStreamAudioActive || isStreamAudioConnecting"
@@ -133,66 +85,140 @@
           }
         </div>
       }
-      <!-- ICON SEND: hidden in voice mode — the proxy sends the utterance on its own when the user stops speaking -->
-      @if (((textInputTextArea !== '' && !isStopRec) || !showAudioRecorderFooterButton) && !(isStreamAudioActive || isStreamAudioConnecting)) {
-        <button type="button"
-          class="chat21-textarea-button c21-button-clean"
-          [class.disabled]="showAlertEmoji"
-          [class.active]="textInputTextArea && !hideTextReply"
-          [attr.aria-label]="translationMap?.get('BUTTON_SEND_MESSAGE')"
-          [attr.disabled]="(showAlertEmoji || !textInputTextArea || hideTextReply) ? true : null"
-          id="chat21-button-send"
-          (click)="onSendPressed($event)">
-          <span class="v-align-center">
-            <chat-icon name="send" class="icon-lg"></chat-icon>
-          </span>
-        </button>
-      }
-      <!-- ICON REC -->
-      @if (showAudioRecorderFooterButton && !textInputTextArea && !(isStreamAudioActive || isStreamAudioConnecting)) {
-        <div
-          class="chat21-audio-button"
-          [class.active]="isStopRec"
-          id="chat21-button-rec">
-          <chat-audio-recorder
-            [translationMap]="translationMap"
-            (startRecordingEvent)="onStartRecording()"
-            (deleteRecordingEvent)="onDeleteRecording()"
-            (endRecordingEvent)="onEndRecording($event)"
-            (sendRecordingEvent)="onSendRecording($event)"
-            [stylesMap]="stylesMap">
-          </chat-audio-recorder>
-        </div>
-      }
-      <!-- ICON STREAM / CHIUDI STREAM (cerchio, icone bianche su iconColor) -->
-      @if (showAudioStreamFooterButton) {
-        <div tabindex="-1" id="chat21-button-stream"
-          class="chat21-textarea-button chat21-stream-button"
-          [class.active]="isStreamAudioActive || isStreamAudioConnecting || (!textInputTextArea && !hideTextReply)"
-          [class.chat21-stream-button--expanded]="isStreamAudioActive || isStreamAudioConnecting"
-          (click)="onStreamPressed($event)" [attr.aria-label]="(isStreamAudioActive || isStreamAudioConnecting) ? (translationMap?.get('CLOSE') || 'Chiudi stream') : (translationMap?.get('STREAM_AUDIO') || 'Stream audio')">
-          <chat-stream-audio-spectrum
-            mode="button"
-            [active]="isStreamAudioActive || isStreamAudioConnecting"
-            [volume]="currentVolume"
-            [translationMap]="translationMap">
-          </chat-stream-audio-spectrum>
-        </div>
-      }
-      @if (closeChatInConversation) {
-        <div class="close-chat-container">
-          <button type="button" aflistconv #aflistconv  class="c21-button-primary c21-close" (click)="onCloseChat($event)" [ngStyle]="{'background-color': stylesMap.get('themeColor'), 'border-color': stylesMap.get('themeColor'), 'color': $safeNavigationMigration(stylesMap?.get('foregroundColor'))}">
+
+      <!-- CONTROLS ROW: secondary tools on the left; voice and the mic/send slot on the right -->
+      <div class="td-composer__controls">
+        @if (!isStopRec && !isStartRec && !(isStreamAudioActive || isStreamAudioConnecting)) {
+          <div class="icons-container">
+            <!-- ICON ATTACHMENT -->
+            @if (showAttachmentFooterButton) {
+              <label
+                for="chat21-file"
+                role="button"
+                tabindex="0"
+                [attr.aria-label]="translationMap?.get('BUTTON_ATTACH_FILE')"
+                [attr.title]="'MAX_ATTACHMENT' | translate: { FILE_SIZE_LIMIT: file_size_limit }"
+                class="chat21-textarea-button"
+                [class.active]="!isFilePendingToUpload && !hideTextReply"
+                id="chat21-start-upload-doc"
+                (keydown.enter)="$event.preventDefault(); chat21_file.click()"
+                (keydown.space)="$event.preventDefault(); chat21_file.click()">
+                <span class="v-align-center">
+                  <chat-icon name="paperclip" class="icon-lg"></chat-icon>
+                </span>
+                <input
+                  [attr.disabled] = "(isFilePendingToUpload || isConversationArchived || hideTextReply)? true : null"
+                  tabindex="-1"
+                  type="file"
+                  [attr.aria-label]="translationMap?.get('BUTTON_ATTACH_FILE')"
+                  [accept]="fileUploadAccept"
+                  name="chat21-file"
+                  id="chat21-file"
+                  #chat21_file
+                  class="inputfile"
+                  [ngStyle]="{'display': 'block', height:'1px', width:'1px', overflow: 'hidden' }"
+                  (change)="detectFiles($event)"/>
+              </label>
+            }
+            <!-- ICON EMOJII -->
+            @if (showEmojiFooterButton) {
+              <label
+                for="chat21-emojii"
+                role="button"
+                tabindex="0"
+                [attr.aria-label]="translationMap?.get('EMOJI')"
+                [attr.aria-pressed]="isEmojiiPickerShow ? 'true' : 'false'"
+                class="chat21-textarea-button"
+                [class.active]="!isFilePendingToUpload && !hideTextReply"
+                id="chat21-emoticon-picker"
+                (click)="onEmojiiPickerClicked()"
+                (keydown.enter)="$event.preventDefault(); onEmojiiPickerClicked()"
+                (keydown.space)="$event.preventDefault(); onEmojiiPickerClicked()">
+                <span class="v-align-center">
+                  <chat-icon name="smile" class="icon-lg"></chat-icon>
+                </span>
+              </label>
+            }
+          </div>
+        }
+
+        <div class="td-composer__spacer"></div>
+
+        <!-- VOICE: labelled pill at rest ("Parla"), "Chiudi" pill with the bars while the session is on -->
+        @if (showAudioStreamFooterButton && !isStopRec && !isStartRec) {
+          <div tabindex="0" role="button" id="chat21-button-stream"
+            class="chat21-textarea-button chat21-stream-button"
+            (keydown.enter)="onStreamPressed($event)"
+            (keydown.space)="onStreamPressed($event)"
+            [class.active]="isStreamAudioActive || isStreamAudioConnecting || !hideTextReply"
+            [class.chat21-stream-button--expanded]="isStreamAudioActive || isStreamAudioConnecting"
+            (click)="onStreamPressed($event)" [attr.aria-label]="(isStreamAudioActive || isStreamAudioConnecting) ? (translationMap?.get('CLOSE') || 'Chiudi stream') : (translationMap?.get('STREAM_AUDIO') || 'Stream audio')">
+            <chat-stream-audio-spectrum
+              mode="button"
+              [active]="isStreamAudioActive || isStreamAudioConnecting"
+              [volume]="currentVolume"
+              [translationMap]="translationMap">
+            </chat-stream-audio-spectrum>
+            @if (!(isStreamAudioActive || isStreamAudioConnecting)) {
+              <span class="td-voice-label" aria-hidden="true">{{ translationMap?.get('STREAM_AUDIO_SHORT') }}</span>
+            }
+          </div>
+        }
+
+        <!-- ONE SLOT, mic or send: mic while the box is empty, send as soon as there is text -->
+        <!-- ICON SEND: hidden in voice mode — the proxy sends the utterance on its own when the user stops speaking -->
+        @if (((textInputTextArea !== '' && !isStopRec) || !showAudioRecorderFooterButton) && !(isStreamAudioActive || isStreamAudioConnecting)) {
+          <button type="button"
+            class="chat21-textarea-button c21-button-clean"
+            [class.disabled]="showAlertEmoji"
+            [class.active]="textInputTextArea && !hideTextReply"
+            [attr.aria-label]="translationMap?.get('BUTTON_SEND_MESSAGE')"
+            [attr.disabled]="(showAlertEmoji || !textInputTextArea || hideTextReply) ? true : null"
+            id="chat21-button-send"
+            (click)="onSendPressed($event)">
             <span class="v-align-center">
-              <chat-icon name="archive" class="icon-xs" [color]="$safeNavigationMigration(stylesMap?.get('foregroundColor'))"></chat-icon>
+              <chat-icon name="arrow-up" class="icon-lg"></chat-icon>
             </span>
-            <span class="v-align-center c21-label-button">
-              {{translationMap?.get('CLOSE_CHAT')}}
-            </span>
-            <div class="clear"></div>
           </button>
-        </div>
-      }
+        }
+        <!-- ICON REC -->
+        @if (showAudioRecorderFooterButton && !textInputTextArea && !(isStreamAudioActive || isStreamAudioConnecting)) {
+          <div
+            class="chat21-audio-button"
+            [class.active]="isStopRec"
+            id="chat21-button-rec">
+            <chat-audio-recorder
+              [translationMap]="translationMap"
+              (startRecordingEvent)="onStartRecording()"
+              (deleteRecordingEvent)="onDeleteRecording()"
+              (endRecordingEvent)="onEndRecording($event)"
+              (sendRecordingEvent)="onSendRecording($event)"
+              [stylesMap]="stylesMap">
+            </chat-audio-recorder>
+          </div>
+        }
+        @if (closeChatInConversation && !isStopRec && !isStartRec) {
+          <div class="close-chat-container">
+            <button type="button" aflistconv #aflistconv  class="c21-button-primary c21-close td-btn-accent" (click)="onCloseChat($event)">
+              <span class="v-align-center">
+                <chat-icon name="archive" class="icon-xs"></chat-icon>
+              </span>
+              <span class="v-align-center c21-label-button">
+                {{translationMap?.get('CLOSE_CHAT')}}
+              </span>
+              <div class="clear"></div>
+            </button>
+          </div>
+        }
+      </div>
     </div>
+  </div>
+}
+
+<!-- POWERED BY: under the input row (mockup conversazione.html) -->
+@if (!hideTextAreaContent && poweredBy) {
+  <div id="hiddenFooter" class="fade-in-bottom" [class.hideTextReply]="hideTextReply">
+    <div class="c21-powered-by" [innerHTML]="poweredBy" (click)="managePoweredBy($event)"></div>
   </div>
 }
 
@@ -222,9 +248,9 @@
 <!-- NEW CONV & CONTINE buttons: conv archived-->
 @if (hideTextAreaContent) {
   <div id="floating-container" class="fade-in-bottom" start-focus-chat21-conversation-component>
-    <button type="button" aflistconv #aflistconv class="c21-button-primary" (click)="openNewConversation()" [ngStyle]="{'background-color': stylesMap.get('themeColor'), 'border-color': stylesMap.get('themeColor'), 'color': $safeNavigationMigration(stylesMap?.get('foregroundColor'))}">
+    <button type="button" aflistconv #aflistconv class="c21-button-primary td-btn-accent" (click)="openNewConversation()">
       <span class="v-align-center">
-        <chat-icon name="send" [color]="$safeNavigationMigration(stylesMap?.get('foregroundColor'))"></chat-icon>
+        <chat-icon name="send"></chat-icon>
       </span>
       <span class="v-align-center c21-label-button">
         {{translationMap?.get('LABEL_START_NW_CONV')}}

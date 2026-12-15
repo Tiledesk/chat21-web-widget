@@ -123,6 +123,8 @@
   "CAROUSEL_SLIDE_LABEL": "Slide {current} of {total}",
   "SKIP_TO_COMPOSER": "Skip to message composer",
   "STREAM_AUDIO": "Use voice mode",
+  "STREAM_AUDIO_SHORT": "Talk",
+  "AUDIO_RECORDING_RELEASE": "Release to stop",
   "VOICE_CONNECTING": "Connecting...",
   "VOICE_LISTENING": "Listening...",
   "VOICE_PROCESSING": "Processing..."

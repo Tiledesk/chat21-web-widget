@@ -1,5 +1,9 @@
-import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
+import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy, inject } from '@angular/core';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
+import { ThemeService } from 'src/app/providers/theme.service';
+
+/** Waveform colour when the theme token cannot be read (a canvas cannot resolve var()). */
+const WAVE_COLOR_FALLBACK = '#2B50E8';
 
 @Component({
     selector: 'chat-audio-recorder',
@@ -26,6 +30,14 @@ export class ConversationAudioRecorderComponent {
   rawAudioUrl: string | null = null;
   isPlaying: boolean = false;
   startTime: number;
+  /** Real colour for the preview waveform, read from the theme (accent). */
+  waveColor = WAVE_COLOR_FALLBACK;
+
+  private readonly themeService = inject(ThemeService);
+  /** The button was released before the microphone opened (quick click, permission prompt). */
+  private releasedEarly = false;
+  /** The recording was too short: stop the microphone and throw it away. */
+  private discardOnStop = false;
 
   
 
@@ -39,8 +51,15 @@ export class ConversationAudioRecorderComponent {
     }
 
     this.startTime = Date.now();
+    this.releasedEarly = false;
+    this.discardOnStop = false;
     navigator.mediaDevices.getUserMedia({ audio: true })
       .then(stream => {
+        // released before the microphone opened: nothing to record, close it at once
+        if (this.releasedEarly) {
+          stream.getTracks().forEach(track => track.stop());
+          return;
+        }
 
         this.audioChunks = [];
 
@@ -64,7 +83,17 @@ export class ConversationAudioRecorderComponent {
           // ⭐ chiude microfono
           stream.getTracks().forEach(track => track.stop());
 
+          // too short: discard it and tell the footer, which leaves the recording state
+          if (this.discardOnStop) {
+            this.discardOnStop = false;
+            this.audioChunks = [];
+            this.audioBlob = null;
+            this.deleteRecordingEvent.emit(null);
+            return;
+          }
+
           this.audioChunks = [];
+          this.waveColor = this.themeService.readToken('--td-accent') || WAVE_COLOR_FALLBACK;
           this.rawAudioUrl = URL.createObjectURL(this.audioBlob);
           this.audioUrl = this.sanitizer.bypassSecurityTrustUrl(this.rawAudioUrl);
           this.endRecordingEvent.emit(this.audioBlob);
@@ -81,6 +110,12 @@ export class ConversationAudioRecorderComponent {
       event.preventDefault(); // Previene il mouseup successivo
     }
 
+    // the microphone is not open yet: make sure it closes as soon as it does
+    if (!this.isRecording) {
+      this.releasedEarly = true;
+      return;
+    }
+
     let endTime = Date.now();
     let time = endTime - this.startTime;
     if(time > 500){
@@ -92,10 +127,15 @@ export class ConversationAudioRecorderComponent {
       }, 300);
       
     } else {
+      // before: the recorder kept running and the microphone stayed on
+      this.discardOnStop = true;
+      if (this.mediaRecorder) {
+        this.mediaRecorder.stop();
+      }
+      this.isRecording = false;
       this.audioUrl = null;
       this.isPlaying = false;
       this.rawAudioUrl = null;
-      this.audioUrl = null;
       this.audioBlob = null;
     }
 

@@ -11,6 +11,7 @@ import { LoggerService } from '../../chat21-core/providers/abstract/logger.servi
 import { LoggerInstance } from '../../chat21-core/providers/logger/loggerInstance';
 import { ensureAccessibleTextColor, invertColor, isAllowedUrlInText, isJsonArray, normalizeColorToHex } from '../../chat21-core/utils/utils';
 import { AppConfigService } from './app-config.service';
+import { ThemeService } from './theme.service';
 import { LOCALSTORAGE_KEYS } from '../utils/constants';
 
 
@@ -427,7 +428,8 @@ export class GlobalSettingsService {
      * so rules with the same specificity override local / bundled CSS.
      */
     private applyCustomCssOverrideFromGlobals(): void {
-        const id = 'tiledesk-widget-css-override';
+        // same id ThemeService looks for, to keep its tokens before this stylesheet
+        const id = ThemeService.CUSTOMER_CSS_ID;
         document.getElementById(id)?.remove();
 
         const href = (this.globals.cssSource || '').trim();
