@@ -11,7 +11,7 @@ import { LoggerService } from '../../chat21-core/providers/abstract/logger.servi
 import { LoggerInstance } from '../../chat21-core/providers/logger/loggerInstance';
 import { ensureAccessibleTextColor, invertColor, isAllowedUrlInText, isJsonArray, normalizeColorToHex } from '../../chat21-core/utils/utils';
 import { AppConfigService } from './app-config.service';
-import { ThemeService } from './theme.service';
+import { ThemeService, replaceLegacyDefaultColors } from './theme.service';
 import { LOCALSTORAGE_KEYS } from '../utils/constants';
 
 
@@ -334,6 +334,8 @@ export class GlobalSettingsService {
         this.setVariablesFromUrlParameters(this.globals);
         
         this.setDepartmentFromExternal();
+        /** old default colors (before the redesign) still sent by some projects -> the new defaults */
+        replaceLegacyDefaultColors(this.globals);
         /** set color with gradient from theme's colors */
         this.globals.setColorWithGradient();
         /** set css iframe from parameters */

@@ -41,6 +41,7 @@
 - **fixed** (features-2612/generative-ui-v1): AI agent answers in a bubble of the received color when bubbleReceivedBackground is customized (no bubble with the default), in the customized received text color and font size when those are set
 - **changed** (features-2612/generative-ui-v1): the design tokens are written in their own style element, placed before the customer's stylesheet (cssSource): a customer theme file can now change every --td-* token, theme color and bubbles included, without !important; values that could break out of the CSS rule are ignored; the token defaults have no specificity (:where), because launch.js loads the widget stylesheet at the end of the iframe body, after the tokens and the customer's file
 - **fixed** (features-2612/generative-ui-v1): the redesigned conversation and home headers keep the classes they had before (.c21-header, .c21-header-button, .c21-title), so the customers' stylesheets (cssSource) written for them keep working; the old .c21-header layout rules skip them
+- **fixed** (features-2612/generative-ui-v1): a project that still sends the old default colors (e.g. themeColor #2a6ac1 saved by older dashboards) gets the whole new look: the old defaults become the new ones (#2B50E8, #F4F6FA, #1A2234) before they are used, instead of the new layout with the old blue on bubbles, send and buttons
 
 # 5.4.2
 - **bug-fixed**: voice mode shows "Listening..." only once, in the message box

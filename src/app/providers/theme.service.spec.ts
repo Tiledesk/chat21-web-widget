@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
-import { ThemeService } from './theme.service';
+import { ThemeService, replaceLegacyDefaultColors } from './theme.service';
 import { Globals } from '../utils/globals';
 
 describe('ThemeService', () => {
@@ -158,6 +158,36 @@ describe('ThemeService', () => {
       expect(css).not.toContain('display');
       expect(css).not.toContain('--td-accent');
       expect(css).toContain('--td-on-accent: rgba(255,255,255,1);');
+    });
+  });
+
+  describe('replaceLegacyDefaultColors', () => {
+
+    it('turns the old defaults, as projects still send them, into the new ones', () => {
+      const g = {
+        themeColor: '#2a6ac1', bubbleSentBackground: '#2A6AC1', buttonTextColor: '#2a6ac1',
+        buttonHoverBackgroundColor: 'rgb(42, 106, 193)', bubbleReceivedBackground: 'rgba(245,245,245,1)',
+        bubbleReceivedTextColor: '#06132b',
+      } as unknown as Globals;
+      replaceLegacyDefaultColors(g);
+      expect(g.themeColor).toBe('rgba(43,80,232,1)');
+      expect(g.bubbleSentBackground).toBe('rgba(43,80,232,1)');
+      expect(g.buttonTextColor).toBe('rgba(43,80,232,1)');
+      expect(g.buttonHoverBackgroundColor).toBe('rgba(43,80,232,1)');
+      expect(g.bubbleReceivedBackground).toBe('rgba(244,246,250,1)');
+      expect(g.bubbleReceivedTextColor).toBe('rgba(26,34,52,1)');
+    });
+
+    it('keeps every customized color, gradients and transparent variants as they are', () => {
+      const g = {
+        themeColor: '#E85D2B', bubbleSentBackground: 'linear-gradient(#2a6ac1, #2a6ac1)',
+        buttonTextColor: 'rgba(42,106,193,0.5)', bubbleReceivedBackground: '#FFEECC',
+      } as unknown as Globals;
+      replaceLegacyDefaultColors(g);
+      expect(g.themeColor).toBe('#E85D2B');
+      expect(g.bubbleSentBackground).toBe('linear-gradient(#2a6ac1, #2a6ac1)');
+      expect(g.buttonTextColor).toBe('rgba(42,106,193,0.5)');
+      expect(g.bubbleReceivedBackground).toBe('#FFEECC');
     });
   });
 });

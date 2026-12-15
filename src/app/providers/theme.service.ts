@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { Inject, Injectable } from '@angular/core';
 import { Globals } from '../utils/globals';
-import { normalizeColorToHex } from '../../chat21-core/utils/utils';
+import { convertColorToRGBA, normalizeColorToHex } from '../../chat21-core/utils/utils';
 
 /**
  * Values that mean "not customized": the widget's defaults (utils/globals.ts) and the
@@ -14,6 +14,38 @@ const NOT_CUSTOMIZED_COLORS: Record<string, string[]> = {
   bubbleReceivedBackground: ['#f4f6fa', '#f5f5f5'],
   bubbleReceivedTextColor: ['#1a2234', '#06132b'],
 };
+/**
+ * The defaults the widget had before the redesign (up to 5.4) and the new ones that
+ * replace them (utils/globals.ts). Several projects still send an old default (e.g. a
+ * themeColor saved by older dashboards): it is not a customization, so it is turned into
+ * the new default, and the widget gets the whole new look, not the new layout with the
+ * old colors. Hex, lower case.
+ */
+const LEGACY_DEFAULT_COLORS: Array<{ keys: string[]; old: string; current: string }> = [
+  { keys: ['themeColor', 'bubbleSentBackground', 'buttonTextColor', 'buttonHoverBackgroundColor'], old: '#2a6ac1', current: '#2B50E8' },
+  { keys: ['bubbleReceivedBackground'], old: '#f5f5f5', current: '#F4F6FA' },
+  { keys: ['bubbleReceivedTextColor'], old: '#06132b', current: '#1A2234' },
+];
+
+/**
+ * Replaces the old default colors left in the settings with the new ones. Called once,
+ * after every settings source and before the gradients are built (GlobalSettingsService).
+ * Only plain, opaque colors: a gradient or a transparent variant was chosen on purpose.
+ */
+export function replaceLegacyDefaultColors(g: Globals): void {
+  LEGACY_DEFAULT_COLORS.forEach(({ keys, old, current }) => {
+    keys.forEach((key) => {
+      const value = g[key];
+      if (typeof value !== 'string' || /gradient/i.test(value)) { return; }
+      const alpha = value.match(/rgba\s*\([^)]*,\s*([\d.]+)\s*\)/i);
+      if (alpha && parseFloat(alpha[1]) < 1) { return; }
+      if (normalizeColorToHex(value) === old) {
+        g[key] = convertColorToRGBA(current, 100);
+      }
+    });
+  });
+}
+
 const DEFAULT_THEME_COLOR_OPACITY = 100;
 const DEFAULT_FONT_SIZE = '1.4em';
 
