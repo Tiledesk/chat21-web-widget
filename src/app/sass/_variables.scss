@@ -2,7 +2,12 @@
 // The widget's look, in one place. Defaults below; the customer's settings
 // (themeColor, bubble colors, fontFamily...) override them at runtime from
 // ThemeService only. Components read these tokens and never write them.
-:root{
+//
+// :where() gives these defaults no specificity, so any :root rule beats them
+// whatever its place: launch.js loads this stylesheet at the end of the iframe's
+// body, after the tokens ThemeService writes in the head and after the customer's
+// stylesheet (cssSource), which would otherwise lose to these defaults.
+:where(:root){
     /** color */
     --td-accent: #2B50E8;               // actions, user bubble, launcher
     --td-accent-hover: color-mix(in srgb, var(--td-accent) 78%, #000);   // #1E3BB0 with the default accent
@@ -81,10 +86,12 @@
 // ThemeService adds these classes to the root only when the customer changed the
 // setting (a value different from the default): a customized widget keeps the
 // colors it had before the redesign, a default one gets the new look.
+// No specificity either (:where): they beat the defaults above by coming after them,
+// and a customer's stylesheet (cssSource) beats them.
 
 // themeColor, themeForegroundColor or themeColorOpacity customized: headers in the
 // theme color (gradient) with text and icons in the foreground color, as before.
-:root.td-custom-theme {
+:where(:root.td-custom-theme) {
     --td-header-bg: var(--td-brand-gradient-180, var(--td-accent));
     --td-header-text: var(--td-on-accent);
     --td-header-text-muted: var(--td-on-accent);
@@ -103,12 +110,12 @@
 }
 
 // bubbleReceivedTextColor customized: the AI answer takes that text color
-:root.td-custom-ai-text {
+:where(:root.td-custom-ai-text) {
     --td-ai-message-text: var(--td-bubble-received-text);
 }
 
 // bubbleReceivedBackground customized: the AI answer is in a bubble of that color
-:root.td-custom-ai-bubble {
+:where(:root.td-custom-ai-bubble) {
     --td-ai-message-bg: var(--td-bubble-received-bg);
     --td-ai-message-text: var(--td-bubble-received-text);
     --td-ai-message-radius: var(--td-bubble-radius) var(--td-bubble-radius) var(--td-bubble-radius) var(--td-bubble-radius-tail);

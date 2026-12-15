@@ -1,11 +1,12 @@
 <!-- Conversation header: colors from the --td-header-* tokens (white, or the theme colors when customized) -->
-<div class="c21-conv-header td-conv-header">
+<!-- .c21-header: the class it had before, kept for the customers' stylesheets (cssSource) -->
+<div class="c21-conv-header td-conv-header td-header c21-header">
 
   <!-- ICON BACK -->
   @if (!hideHeaderBackButton) {
     <button [attr.disabled]="(isButtonsDisabled)?true:null"
       type="button"
-      class="td-header-btn c21-button-clean"
+      class="td-header-btn c21-header-button c21-button-clean"
       [attr.aria-label]="translationMap?.get('PREV_CONVERSATIONS') || translationMap?.get('BACK')"
       (click)="returnHome()">
       <chat-icon name="chevron-left" class="icon-lg"></chat-icon>
@@ -20,7 +21,7 @@
   } @else {
     <div class="td-conv-header__avatar" aria-hidden="true">{{ (widgetTitle || '').trim().charAt(0).toUpperCase() }}</div>
   }
-  <div class="td-conv-header__title">
+  <div class="td-conv-header__title c21-title">
     <div class="titleText">{{widgetTitle}}</div>
     @if (isTypings && typingLocation==='header') {
       <user-typing
@@ -39,7 +40,7 @@
       <button
         [attr.disabled]="(isButtonsDisabled)?true:null"
         type="button"
-        class="td-header-btn c21-button-clean"
+        class="td-header-btn c21-header-button c21-button-clean"
         [attr.aria-label]="translationMap?.get('MAXIMIZE')"
         (click)="onChangeSize('max')">
         <chat-icon name="maximize-2"></chat-icon>
@@ -51,7 +52,7 @@
       <button
         [attr.disabled]="(isButtonsDisabled)?true:null"
         type="button"
-        class="td-header-btn c21-button-clean"
+        class="td-header-btn c21-header-button c21-button-clean"
         [attr.aria-label]="translationMap?.get('MINIMIZE')"
         (click)="onChangeSize('min')">
         <chat-icon name="minimize-2"></chat-icon>
@@ -63,7 +64,7 @@
       <button
         [attr.disabled]="(isButtonsDisabled)?true:null"
         type="button"
-        class="td-header-btn c21-button-clean"
+        class="td-header-btn c21-header-button c21-button-clean"
         [attr.aria-label]="translationMap?.get('CENTER')"
         (click)="onChangeSize('top')">
         <chat-icon name="unfold-horizontal"></chat-icon>
@@ -74,7 +75,7 @@
     @if (!hideHeaderConversationOptionsMenu) {
       <button [attr.disabled]="(isButtonsDisabled)?true:null"
         type="button"
-        class="td-header-btn c21-button-clean"
+        class="td-header-btn c21-header-button c21-button-clean"
         [attr.aria-label]="translationMap?.get('OPTIONS')"
         [attr.aria-expanded]="isMenuShow ? 'true' : 'false'"
         aria-haspopup="true"
@@ -88,7 +89,7 @@
     @if (!hideHeaderCloseButton) {
       <button [attr.disabled]="(isButtonsDisabled)?true:null"
         type="button"
-        class="td-header-btn c21-button-clean"
+        class="td-header-btn c21-header-button c21-button-clean"
         [attr.aria-label]="translationMap?.get('BUTTON_CLOSE_TO_ICON')"
         (click)="closeWidget()">
         <chat-icon name="chevron-down" class="icon-lg"></chat-icon>
