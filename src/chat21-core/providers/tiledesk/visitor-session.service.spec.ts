@@ -273,6 +273,109 @@ describe('VisitorSessionService', () => {
     });
   });
 
+  describe('session restored from storage: kind from visitorId (customer ids are c-…)', () => {
+    it('restored c-… visitor → kind customer', async () => {
+      storage.data['visitorCredential'] = 'cred-0';
+      storage.data['visitorId'] = 'c-abc';
+      const p = service.start('proj1');
+      (await expectReq(RENEW)).flush(ok(1, { visitorId: 'c-abc', projectId: 'proj1' }));
+      expect((await p).kind).toBe('customer');
+    });
+
+    it('restored c-… + 401 + no JWT in memory → VisitorSessionEnded, keys removed, no new anonymous visitor', async () => {
+      storage.data['visitorCredential'] = 'cred-0';
+      storage.data['visitorId'] = 'c-abc';
+      const p = service.start('proj1');
+      fail(await expectReq(RENEW), 401);
+      await expectAsync(p).toBeRejectedWith(jasmine.any(VisitorSessionEnded));
+      expect(storage.data['visitorCredential']).toBeUndefined();
+      expect(storage.data['visitorId']).toBeUndefined();
+      jasmine.clock().tick(60000);
+      await flush();
+      http.expectNone(ISSUE);
+      http.verify();
+    });
+
+    it('restored c-… + 401 + JWT supplied via exchange() earlier in the page → exchange', async () => {
+      const ex = service.exchange('proj1', 'customer-jwt-a');
+      (await expectReq(EXCHANGE)).flush(ok(1, { visitorId: 'c-abc' }));
+      await ex;
+      const p = service.start('proj1');
+      const renew = await expectReq(RENEW);
+      expect(renew.request.body).toEqual({ visitorCredential: 'cred-1' });
+      fail(renew, 401);
+      const again = await expectReq(EXCHANGE);
+      expect(again.request.body).toEqual({ token: 'customer-jwt-a', id_project: 'proj1' });
+      again.flush(ok(2, { visitorId: 'c-abc' }));
+      const session = await p;
+      expect(session.kind).toBe('customer');
+      expect(session.bearer).toBe('Bearer jwt-2');
+      http.expectNone(ISSUE);
+      http.verify();
+    });
+
+    it('restored uuid visitor + 401 → new anonymous visitor', async () => {
+      storage.data['visitorCredential'] = 'cred-0';
+      storage.data['visitorId'] = '0b6f3c1e-5d1c-4c1e-9a55-3f7d2b6f0a11';
+      const p = service.start('proj1');
+      fail(await expectReq(RENEW), 401);
+      (await expectReq(ISSUE)).flush(ok(1));
+      expect((await p).kind).toBe('anonymous');
+      http.verify();
+    });
+  });
+
+  it('after a 401, a failing POST auth/visitor backs off 2, 4 s; token() calls share the pending attempt', async () => {
+    await startAnonymous(1);
+    const p = service.renewNow();
+    fail(await expectReq(RENEW), 401);
+    fail(await expectReq(ISSUE), 503);
+    await expectAsync(p).toBeRejectedWith(jasmine.any(VisitorUnavailable));
+    expect(service.tokenSync()).toBeNull();
+
+    // two callers during the backoff: no request of their own
+    const a = service.token();
+    const b = service.token();
+    await flush();
+    http.expectNone(ISSUE);
+    http.expectNone(RENEW);
+    jasmine.clock().tick(2000 - 1);
+    await flush();
+    http.expectNone(ISSUE);
+    jasmine.clock().tick(1);
+    (await expectReq(ISSUE)).error(new ProgressEvent('error'));
+    await expectAsync(a).toBeRejectedWith(jasmine.any(VisitorUnavailable));
+    await expectAsync(b).toBeRejectedWith(jasmine.any(VisitorUnavailable));
+
+    const c = service.token();
+    const d = service.token();
+    jasmine.clock().tick(4000 - 1);
+    await flush();
+    http.expectNone(ISSUE);
+    jasmine.clock().tick(1);
+    const issue = await expectReq(ISSUE);
+    expect(issue.request.body).toEqual({ id_project: 'proj1' });
+    issue.flush(ok(2));
+    expect(await c).toBe('Bearer jwt-2');
+    expect(await d).toBe('Bearer jwt-2');
+    expect(storage.data['visitorCredential']).toBe('cred-2');
+    http.verify();
+  });
+
+  it('end() during a post-401 backoff rejects the waiting token() callers with VisitorSessionEnded', async () => {
+    await startAnonymous(1);
+    const p = service.renewNow();
+    fail(await expectReq(RENEW), 401);
+    fail(await expectReq(ISSUE), 429);
+    await expectAsync(p).toBeRejected();
+    const waiting = service.token();
+    service.end();
+    await expectAsync(waiting).toBeRejectedWith(jasmine.any(VisitorSessionEnded));
+    jasmine.clock().tick(60000);
+    await flush();
+    http.verify();
+  });
+
   it('network error keeps credential and retries at 2, 4, 8, 16, 30, 30 s; token kept until expiry, then VisitorUnavailable', async () => {
     await startAnonymous(1);
     jasmine.clock().tick(840000);

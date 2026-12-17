@@ -83,6 +83,8 @@ export class VisitorSessionService {
   private retryTimer: any = null;
   private backoffStep = 0;
   private inflight: Promise<string> | null = null;
+  /** Callers waiting for the next scheduled backoff attempt (token() with no token at all). */
+  private waiting: { promise: Promise<string>; resolve: (b: string) => void; reject: (e: any) => void } | null = null;
   /** Bumped by end() and exchange(): responses of an older generation are ignored. */
   private generation = 0;
   private listeners = new Set<(bearer: string | null) => void>();
@@ -99,7 +101,8 @@ export class VisitorSessionService {
   /** Renew with the stored credential if there is one, else issue a new anonymous visitor. */
   async start(projectId: string): Promise<VisitorSession> {
     this.useProject(projectId);
-    this.kind = this.customerJwt ? 'customer' : 'anonymous';
+    // the server names customer visitors c-<base32>; anonymous ids are UUIDs
+    this.kind = this.customerJwt || isCustomerVisitorId(this.readVisitorId()) ? 'customer' : 'anonymous';
     if (this.inflight) {
       await this.inflight;
     } else {
@@ -127,6 +130,10 @@ export class VisitorSessionService {
     const s = this.session;
     if (s && s.expiresAt - Date.now() > VISITOR_RENEW_MARGIN_MS) {
       return s.bearer;
+    }
+    if (!this.inflight && !s && this.retryTimer) {
+      // no token at all and a retry is scheduled: wait for that attempt instead of firing another
+      return this.nextAttempt();
     }
     if (!this.inflight && s && this.retryTimer) {
       // backing off: no extra request, keep the current token until it expires
@@ -177,13 +184,13 @@ export class VisitorSessionService {
   end(): void {
     const hadToken = !!this.session;
     this.generation++;
+    this.session = null;
     this.clearTimers();
     this.inflight = null;
     this.backoffStep = 0;
     this.customerJwt = null;
     this.kind = 'anonymous';
     this.clearCredential();
-    this.session = null;
     this.projectId = null;
     if (hadToken) {
       this.notify(null);
@@ -209,13 +216,18 @@ export class VisitorSessionService {
     return p;
   }
 
-  private async issue(gen: number): Promise<void> {
+  /** backoffOnTransient: after a 401 (or a lost credential) a 429 / 503 / network error is retried with backoff. */
+  private async issue(gen: number, backoffOnTransient = false): Promise<void> {
     let res: VisitorTokenResponse;
     try {
       res = await this.post('auth/visitor', { id_project: this.projectId });
     } catch (e) {
       this.checkGeneration(gen);
-      this.log('warn', '[VisitorSession] issue failed, status', statusOf(e));
+      const status = statusOf(e);
+      this.log('warn', '[VisitorSession] issue failed, status', status);
+      if (backoffOnTransient && isTransient(status)) {
+        this.scheduleBackoff();
+      }
       throw new VisitorUnavailable();
     }
     this.apply(res, gen);
@@ -300,7 +312,7 @@ export class VisitorSessionService {
     const hadToken = !!this.session;
     this.session = null;
     try {
-      await this.issue(gen);
+      await this.issue(gen, true);
     } catch (e) {
       if (hadToken && gen === this.generation) {
         this.notify(null);
@@ -359,8 +371,23 @@ export class VisitorSessionService {
     this.backoffStep++;
     this.retryTimer = setTimeout(() => {
       this.retryTimer = null;
-      this.renewNow().catch(() => { /* next backoff already scheduled */ });
+      const waiting = this.waiting;
+      this.waiting = null;
+      this.renewNow().then(
+        bearer => { if (waiting) { waiting.resolve(bearer); } },
+        err => { if (waiting) { waiting.reject(err); } /* next backoff already scheduled */ },
+      );
     }, VISITOR_BACKOFF_SECONDS[idx] * 1000);
+  }
+
+  private nextAttempt(): Promise<string> {
+    if (!this.waiting) {
+      let resolve: (b: string) => void;
+      let reject: (e: any) => void;
+      const promise = new Promise<string>((res, rej) => { resolve = res; reject = rej; });
+      this.waiting = { promise, resolve: resolve!, reject: reject! };
+    }
+    return this.waiting.promise;
   }
 
   private clearTimers(): void {
@@ -371,6 +398,15 @@ export class VisitorSessionService {
     if (this.retryTimer) {
       clearTimeout(this.retryTimer);
       this.retryTimer = null;
+    }
+    if (this.waiting) {
+      const waiting = this.waiting;
+      this.waiting = null;
+      if (this.session) {
+        waiting.resolve(this.session.bearer);
+      } else {
+        waiting.reject(new VisitorSessionEnded('visitor session replaced'));
+      }
     }
   }
 
@@ -432,9 +468,9 @@ export class VisitorSessionService {
     if (this.projectId && this.projectId !== projectId) {
       // another project: drop the in-memory session (stored keys are per project)
       this.generation++;
+      this.session = null;
       this.clearTimers();
       this.inflight = null;
-      this.session = null;
       this.customerJwt = null;
       this.memCredential = null;
       this.memVisitorId = null;
@@ -480,6 +516,11 @@ export class VisitorSessionService {
       logger[level](...args);
     }
   }
+}
+
+/** Customer visitors (exchanged JWT) have ids `c-<base32>`; anonymous visitors have UUIDs. */
+export function isCustomerVisitorId(visitorId: string | null | undefined): boolean {
+  return typeof visitorId === 'string' && visitorId.startsWith('c-');
 }
 
 function statusOf(e: any): number {
