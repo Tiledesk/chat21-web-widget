@@ -841,7 +841,6 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         return this.signInWithLegacyToken(token, (t) => this.tiledeskAuthService.signInWithCustomToken(t));
     }
 
-    /** dual / keycloak: exchange the customer JWT for a customer visitor (same JS API for the host page) */
     /** A visitor sign-in still in flight no longer completes and no longer blocks authenticate(). */
     private releaseVisitorSignIn(): void {
         this.visitorSignInSeq++;
@@ -854,6 +853,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         this.tiledeskAuthService.logOut();
     }
 
+    /** dual / keycloak: exchange the customer JWT for a customer visitor (same JS API for the host page) */
     private signInCustomerVisitor(customerJwt: string): Promise<UserModel> {
         // a pending anonymous sign-in is superseded by the customer sign-in
         this.releaseVisitorSignIn();
