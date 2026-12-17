@@ -376,6 +376,65 @@ describe('VisitorSessionService', () => {
     http.verify();
   });
 
+  describe('exchange() drops the previous visitor first', () => {
+    async function customerA() {
+      const ex = service.exchange('proj1', 'customer-jwt-a');
+      (await expectReq(EXCHANGE)).flush(ok(1, { visitorId: 'c-aaa' }));
+      await ex;
+    }
+
+    it('a transient exchange failure for customer B never continues as customer A', async () => {
+      await customerA();
+      const seen: Array<string | null> = [];
+      service.onToken(b => seen.push(b));
+      const ex = service.exchange('proj1', 'customer-jwt-b');
+      expect(storage.data['visitorCredential']).toBeUndefined();
+      expect(storage.data['visitorId']).toBeUndefined();
+      fail(await expectReq(EXCHANGE), 503);
+      await expectAsync(ex).toBeRejectedWith(jasmine.any(VisitorUnavailable));
+      expect(service.tokenSync()).toBeNull();
+      expect(seen).toEqual([null]);
+
+      // the next token() exchanges B's JWT again, never renews A's credential
+      const t = service.token();
+      const again = await expectReq(EXCHANGE);
+      expect(again.request.body).toEqual({ token: 'customer-jwt-b', id_project: 'proj1' });
+      http.expectNone(RENEW);
+      again.flush(ok(2, { visitorId: 'c-bbb' }));
+      expect(await t).toBe('Bearer jwt-2');
+      expect(storage.data['visitorId']).toBe('c-bbb');
+      http.verify();
+    });
+
+    it('a transient exchange failure over a restored c-… credential does not renew it', async () => {
+      storage.data['visitorCredential'] = 'cred-0';
+      storage.data['visitorId'] = 'c-aaa';
+      const ex = service.exchange('proj1', 'customer-jwt-b');
+      fail(await expectReq(EXCHANGE), 429);
+      await expectAsync(ex).toBeRejectedWith(jasmine.any(VisitorUnavailable));
+      expect(storage.data).toEqual({});
+      const t = service.token();
+      const again = await expectReq(EXCHANGE);
+      expect(again.request.body).toEqual({ token: 'customer-jwt-b', id_project: 'proj1' });
+      http.expectNone(RENEW);
+      again.flush(ok(2, { visitorId: 'c-bbb' }));
+      expect(await t).toBe('Bearer jwt-2');
+      http.verify();
+    });
+
+    it('while the exchange is in flight, token() waits for it instead of returning the previous token', async () => {
+      await customerA();
+      const ex = service.exchange('proj1', 'customer-jwt-b');
+      expect(service.tokenSync()).toBeNull();
+      const t = service.token();
+      const req = await expectReq(EXCHANGE);
+      req.flush(ok(2, { visitorId: 'c-bbb' }));
+      expect(await t).toBe('Bearer jwt-2');
+      expect((await ex).visitorId).toBe('c-bbb');
+      http.verify();
+    });
+  });
+
   it('network error keeps credential and retries at 2, 4, 8, 16, 30, 30 s; token kept until expiry, then VisitorUnavailable', async () => {
     await startAnonymous(1);
     jasmine.clock().tick(840000);

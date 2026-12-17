@@ -115,9 +115,18 @@ export class VisitorSessionService {
   /** Exchange a customer JWT for a visitor token. The JWT stays in memory for a re-exchange after a 401. */
   async exchange(projectId: string, customerJwt: string): Promise<VisitorSession> {
     this.useProject(projectId);
+    // drop the previous visitor first (token and stored credential): a failed exchange must never
+    // fall back to renewing another visitor's credential, and token() must not hand out the old token
+    const hadToken = !!this.session;
     this.generation++;
+    this.session = null;
     this.clearTimers();
     this.inflight = null;
+    this.backoffStep = 0;
+    this.clearCredential();
+    if (hadToken) {
+      this.notify(null);
+    }
     this.customerJwt = customerJwt;
     this.kind = 'customer';
     const gen = this.generation;
