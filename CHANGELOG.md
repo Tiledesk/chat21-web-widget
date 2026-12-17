@@ -15,6 +15,12 @@
 - **changed**: the upload service also returns the storage path (`filename`) of the file (features-2612/multiple-attachments)
 - **bug-fixed**: an image spanning two columns in the attachments grid fills its tile (features-2612/multiple-attachments)
 - **changed**: attachment preview like WhatsApp: the image always fits the preview area, thumbnails shrink to fit the width (no horizontal scroll bar), delete icon on the selected thumbnail (features-2612/multiple-attachments)
+- **changed**: tapping an image (single or in the attachments grid) opens it full screen inside the widget, on a white background with the close button top right; before, grid images opened in a new browser tab (features-2612/multiple-attachments)
+- **bug-fixed**: the full screen image shows only once downloaded and decoded, with a loading indicator meanwhile: no more half-drawn or flickering photo; close button and Esc work while it loads (features-2612/multiple-attachments)
+- **bug-fixed**: the image url and name written in the full screen preview are escaped (features-2612/multiple-attachments)
+- **bug-fixed**: the send button of the attachment preview is aligned with the message box (features-2612/multiple-attachments)
+- **bug-fixed**: the attachment list label and the close label reach the message bubbles (features-2612/multiple-attachments)
+
 # 5.5.0-rc1
 - **added** (features-2612/multiple-attachments): up to 10 attachments in one message (choose, drop or paste), sent like emails with `attributes.attachments`
 - **added** (features-2612/multiple-attachments): preview with thumbnails to remove or add files; image grid and file cards in the messages, inbound emails included

@@ -1,5 +1,6 @@
 import { Component, EventEmitter, Input, OnChanges, Output, ChangeDetectionStrategy } from '@angular/core';
 import { DisplayAttachment, formatFileSize } from 'src/chat21-core/utils/utils-attachments';
+import { openImageLightbox } from 'src/app/utils/image-lightbox';
 
 /**
  * Allegati multipli di un messaggio (`attributes.attachments`): griglia di immagini
@@ -65,7 +66,8 @@ export class AttachmentsComponent implements OnChanges {
       this.expanded = true;
       return;
     }
-    window.open(image.src, '_blank', 'noopener');
+    // come le immagini singole: si apre a tutto schermo dentro il widget, non in un'altra scheda
+    openImageLightbox(image.src, image.name, this.translationMap?.get('CLOSE'));
   }
 
   onImageLoaded() {

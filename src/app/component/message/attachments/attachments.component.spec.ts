@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { AttachmentsComponent } from './attachments.component';
 import { DisplayAttachment } from 'src/chat21-core/utils/utils-attachments';
+import { IMAGE_LIGHTBOX_ID } from 'src/app/utils/image-lightbox';
 
 describe('AttachmentsComponent', () => {
   let fixture: ComponentFixture<AttachmentsComponent>;
@@ -45,18 +46,23 @@ describe('AttachmentsComponent', () => {
     const el = render([1, 2, 3, 4, 5, 6].map(image));
     expect(el.querySelectorAll('.c21-attachments-image').length).toBe(4);
     expect(el.querySelector('.c21-attachments-more')?.textContent?.trim()).toBe('+2');
-    spyOn(window, 'open');
     component.onImageClick(component.visibleImages[3], 3);
     fixture.detectChanges();
-    expect(window.open).not.toHaveBeenCalled();
+    expect(document.getElementById(IMAGE_LIGHTBOX_ID)).toBeNull();
     expect(el.querySelectorAll('.c21-attachments-image').length).toBe(6);
   });
 
-  it('opens an image in a new tab', () => {
+  it('opens an image full screen inside the widget, not in a new tab', () => {
     render([image(1), image(2)]);
+    component.translationMap = new Map([['CLOSE', 'Chiudi']]);
     spyOn(window, 'open');
     component.onImageClick(component.visibleImages[0], 0);
-    expect(window.open).toHaveBeenCalledWith('https://h/files?path=i1', '_blank', 'noopener');
+    const iframe = document.getElementById(IMAGE_LIGHTBOX_ID) as HTMLIFrameElement;
+    expect(window.open).not.toHaveBeenCalled();
+    expect(iframe).toBeTruthy();
+    expect(iframe.srcdoc).toContain('https://h/files?path=i1');
+    expect(iframe.srcdoc).toContain('aria-label="Chiudi"');
+    iframe.remove();
   });
 
   it('notifies render once (immediately when there are no images)', () => {
