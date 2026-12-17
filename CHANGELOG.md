@@ -6,20 +6,13 @@
 ### **Copyrigth**: 
 *Tiledesk SRL*
 
-# features-2612/multiple-attachments 17/12/2026
-- **added**: up to 10 attachments in one message, chosen together, dropped or pasted; sent as one message with the email standard (`attributes.attachments: [{filename, url, name, type, size, width?, height?}]`, `type`/`metadata` of the first file, `Attachments:` list in the text) (features-2612/multiple-attachments)
-- **added**: attachment preview with thumbnails, remove a single file and add more files (features-2612/multiple-attachments)
-- **added**: messages with several attachments, and inbound emails with attachments, show an image grid ("+N" past 4) and file cards with name and size; the bubble text keeps only the caption (features-2612/multiple-attachments)
-- **bug-fixed**: dropping several files no longer processes the list once per file, and pasting several images no longer keeps only the last one (features-2612/multiple-attachments)
-- **bug-fixed**: a file sent without a caption no longer shows "undefined" in the message text (features-2612/multiple-attachments)
-- **changed**: the upload service also returns the storage path (`filename`) of the file (features-2612/multiple-attachments)
-- **bug-fixed**: an image spanning two columns in the attachments grid fills its tile (features-2612/multiple-attachments)
-- **changed**: attachment preview like WhatsApp: the image always fits the preview area, thumbnails shrink to fit the width (no horizontal scroll bar), delete icon on the selected thumbnail (features-2612/multiple-attachments)
-- **changed**: tapping an image (single or in the attachments grid) opens it full screen inside the widget, on a white background with the close button top right; before, grid images opened in a new browser tab (features-2612/multiple-attachments)
-- **bug-fixed**: the full screen image shows only once downloaded and decoded, with a loading indicator meanwhile: no more half-drawn or flickering photo; close button and Esc work while it loads (features-2612/multiple-attachments)
-- **bug-fixed**: the image url and name written in the full screen preview are escaped (features-2612/multiple-attachments)
-- **bug-fixed**: the send button of the attachment preview is aligned with the message box (features-2612/multiple-attachments)
-- **bug-fixed**: the attachment list label and the close label reach the message bubbles (features-2612/multiple-attachments)
+# 5.5.0-rc3
+- **changed** (features-2612/multiple-attachments): tapping an image opens it full screen inside the widget, white background and close button top right (no more new browser tab)
+- **bug-fixed** (features-2612/multiple-attachments): the full screen image appears only when fully loaded, with a loading indicator: no more cut or flickering photo
+- **bug-fixed** (features-2612/multiple-attachments): image url and name escaped in the full screen preview
+- **bug-fixed** (features-2612/multiple-attachments): send button of the attachment preview aligned with the message box
+- **bug-fixed** (features-2612/multiple-attachments): attachment list and close labels translated in the messages
+
 # 5.5.0-rc2
 - **bug-fixed** (features-2612/multiple-attachments): an image spanning two columns in the attachments grid fills its tile
 - **changed** (features-2612/multiple-attachments): attachment preview like WhatsApp: the image always fits, thumbnails shrink to the available width (no horizontal scroll bar), delete icon on the selected thumbnail
