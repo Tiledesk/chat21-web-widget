@@ -164,7 +164,7 @@ function loadIframe(tiledeskScriptBaseLocation) {
         }
         // console.log(">>>> tiledeskToken >>>> ",event_data.detail.appConfigs.apiUrl+event_data.detail.default_settings.projectid);
         if(tiledeskToken) {
-          var httpRequest = createCORSRequest('POST', event_data.detail.appConfigs.apiUrl+event_data.detail.default_settings.projectid+'/events',true); //set async to false because loadParams must return when the get is complete
+          var httpRequest = createCORSRequest('POST', tiledeskApiUrl(event_data.detail.appConfigs.apiUrl, tiledeskScriptBaseLocation)+event_data.detail.default_settings.projectid+'/events',true); //set async to false because loadParams must return when the get is complete
           httpRequest.setRequestHeader('Content-type', 'application/json');
           httpRequest.setRequestHeader('Authorization',tiledeskToken);
           httpRequest.send(JSON.stringify({ "name":"new_conversation",
@@ -189,7 +189,7 @@ function loadIframe(tiledeskScriptBaseLocation) {
         const tiledeskToken = window.tiledesk.angularcomponent.component.g.tiledeskToken;
         // console.log("------------------->>>> tiledeskToken: ",window.tiledesk.angularcomponent.component.g);
         if(tiledeskToken) {
-            var httpRequest = createCORSRequest('POST', event_data.detail.appConfigs.apiUrl+event_data.detail.default_settings.projectid+'/events',true); //set async to false because loadParams must return when the get is complete
+            var httpRequest = createCORSRequest('POST', tiledeskApiUrl(event_data.detail.appConfigs.apiUrl, tiledeskScriptBaseLocation)+event_data.detail.default_settings.projectid+'/events',true); //set async to false because loadParams must return when the get is complete
             httpRequest.setRequestHeader('Content-type','application/json');
             httpRequest.setRequestHeader('Authorization',tiledeskToken);
             httpRequest.send(JSON.stringify({"name":"logged_in","attributes": {"fullname":event_data.detail.global.attributes.userFullname, "email":event_data.detail.global.attributes.userEmail, "language": event_data.detail.global.lang, "attributes":event_data.detail.global.attributes}}));
@@ -202,7 +202,7 @@ function loadIframe(tiledeskScriptBaseLocation) {
         const tiledeskToken = window.tiledesk.angularcomponent.component.g.tiledeskToken;
         // console.log("------------------->>>> tiledeskToken: ",window.tiledesk.angularcomponent.component.g);
         if(tiledeskToken) {
-            var httpRequest = createCORSRequest('POST', event_data.detail.appConfigs.apiUrl+event_data.detail.default_settings.projectid+'/events',true); //set async to false because loadParams must return when the get is complete
+            var httpRequest = createCORSRequest('POST', tiledeskApiUrl(event_data.detail.appConfigs.apiUrl, tiledeskScriptBaseLocation)+event_data.detail.default_settings.projectid+'/events',true); //set async to false because loadParams must return when the get is complete
             httpRequest.setRequestHeader('Content-type','application/json');
             httpRequest.setRequestHeader('Authorization',tiledeskToken);
             httpRequest.send(JSON.stringify({"name":"auth_state_changed","attributes": {"user_id":event_data.detail.global.senderId, "isLogged":event_data.detail.global.isLogged, "event":event_data.detail.event, "subtype":"info", "fullname":event_data.detail.global.attributes.userFullname, "email":event_data.detail.global.attributes.userEmail, "language":event_data.detail.global.lang, "attributes":event_data.detail.global.attributes}}));  
@@ -489,6 +489,19 @@ function signInWithCustomToken() {
 	};
 }
 
+
+/**
+ * The widget's apiUrl as the widget itself resolves it. A relative apiUrl (e.g. "/api/") is relative to
+ * the widget's location (launch.js's origin), not to the host page: resolved against the page, the
+ * /events calls above would go to the customer's site with the visitor's token.
+ */
+function tiledeskApiUrl(apiUrl, tiledeskScriptBaseLocation) {
+    try {
+        return new URL(apiUrl, tiledeskScriptBaseLocation + '/').href;
+    } catch (e) {
+        return apiUrl;
+    }
+}
 
 function createCORSRequest(method, url, async) {
 	var xhr = new XMLHttpRequest();
