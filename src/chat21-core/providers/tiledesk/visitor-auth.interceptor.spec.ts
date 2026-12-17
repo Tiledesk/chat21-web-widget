@@ -189,6 +189,36 @@ describe('visitorAuthInterceptor', () => {
         expect(sent[1].headers.get('Authorization')).toBe(BEARER_2);
       });
 
+      it('401 after another request already renewed: retry once with the current token, no second renew (I1)', async () => {
+        responses.push(() => {
+          // a renew finished elsewhere while this request (sent with BEARER_1) was in flight
+          visitor.setBearer(BEARER_2);
+          return throwError(() => http401(API + PROJECT + '/requests/me'));
+        });
+        const res = await run(get(API + PROJECT + '/requests/me'));
+        expect(res instanceof HttpResponse).toBeTrue();
+        expect(visitor.renewNow).not.toHaveBeenCalled();
+        expect(sent.length).toBe(2);
+        expect(sent[0].headers.get('Authorization')).toBe(BEARER_1);
+        expect(sent[1].headers.get('Authorization')).toBe(BEARER_2);
+      });
+
+      it('401 after another renew, and the retry with the current token gets 401 too → caller, no renew', async () => {
+        responses.push(() => { visitor.setBearer(BEARER_2); return throwError(() => http401(API + 'x')); });
+        responses.push(() => throwError(() => http401(API + 'x')));
+        await expectAsync(run(get(API + PROJECT + '/requests/me'))).toBeRejectedWith(jasmine.objectContaining({ status: 401 }));
+        expect(visitor.renewNow).not.toHaveBeenCalled();
+        expect(sent.length).toBe(2);
+      });
+
+      it('relative apiUrl (/api/, the dev-env and argo default): Bearer set, other hosts stripped', async () => {
+        config.apiUrl = '/api/';
+        await run(get('/api/' + PROJECT + '/requests/me', { Authorization: 'JWT stale' }));
+        expect(sent[0].headers.get('Authorization')).toBe(BEARER_1);
+        await run(get('https://elsewhere.test/api/x', { Authorization: BEARER_1 }));
+        expect(sent[1].headers.has('Authorization')).toBeFalse();
+      });
+
       it('second 401 → error to caller, renewNow called once', async () => {
         responses.push(() => throwError(() => http401(API + PROJECT + '/requests/me')));
         responses.push(() => throwError(() => http401(API + PROJECT + '/requests/me')));

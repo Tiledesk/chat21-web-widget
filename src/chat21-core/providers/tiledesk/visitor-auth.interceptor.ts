@@ -20,8 +20,10 @@ const NO_RETRY_PATH = /^(auth|modules)\//;
  *   is renewed first instead of producing a 401.
  * - Any other request has our current or a previous visitor token removed; a foreign Authorization
  *   (e.g. the Chat21 token) is left alone.
- * - A 401 from `apiUrl` → one renew and one retry; a second 401 goes to the caller (refused for another
- *   reason: never a loop). `auth/…` and top-level `modules/…` are never retried.
+ * - A 401 from `apiUrl` → one retry: with the current token when it already changed since the request
+ *   was sent (renewed by another request, no new rotation), otherwise after one renew. A second 401 goes
+ *   to the caller (refused for another reason: never a loop). `auth/…` and top-level `modules/…` are
+ *   never retried.
  * - The visitor endpoints unavailable (VisitorUnavailable) → the request fails with a 503-shaped error,
  *   without being sent. It is not a sign-out.
  * - The session's own calls carry SKIP_VISITOR_AUTH and pass through.
@@ -69,6 +71,12 @@ export const visitorAuthInterceptor: HttpInterceptorFn = (req, next) => {
       return sent.pipe(catchError((err) => {
         if (!(err instanceof HttpErrorResponse) || err.status !== 401) {
           return throwError(() => err);
+        }
+        const current = visitor.tokenSync();
+        if (current && current !== bearer) {
+          // another request renewed while this one was in flight: retry once with the current token,
+          // do not rotate the credential again (its errors, a 401 included, go to the caller)
+          return next(withBearer(req, current));
         }
         return from(visitor.renewNow()).pipe(
           catchError((e) => throwError(() => e instanceof VisitorUnavailable ? unavailable(req) : err)),
