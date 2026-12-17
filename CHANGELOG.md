@@ -6,15 +6,10 @@
 ### **Copyrigth**: 
 *Tiledesk SRL*
 
-# features-2612/multiple-attachments 17/12/2026
-- **added**: up to 10 attachments in one message, chosen together, dropped or pasted; sent as one message with the email standard (`attributes.attachments: [{filename, url, name, type, size, width?, height?}]`, `type`/`metadata` of the first file, `Attachments:` list in the text) (features-2612/multiple-attachments)
-- **added**: attachment preview with thumbnails, remove a single file and add more files (features-2612/multiple-attachments)
-- **added**: messages with several attachments, and inbound emails with attachments, show an image grid ("+N" past 4) and file cards with name and size; the bubble text keeps only the caption (features-2612/multiple-attachments)
-- **bug-fixed**: dropping several files no longer processes the list once per file, and pasting several images no longer keeps only the last one (features-2612/multiple-attachments)
-- **bug-fixed**: a file sent without a caption no longer shows "undefined" in the message text (features-2612/multiple-attachments)
-- **changed**: the upload service also returns the storage path (`filename`) of the file (features-2612/multiple-attachments)
-- **bug-fixed**: an image spanning two columns in the attachments grid fills its tile (features-2612/multiple-attachments)
-- **changed**: attachment preview like WhatsApp: the image always fits the preview area, thumbnails shrink to fit the width (no horizontal scroll bar), delete icon on the selected thumbnail (features-2612/multiple-attachments)
+# 5.5.0-rc2
+- **bug-fixed** (features-2612/multiple-attachments): an image spanning two columns in the attachments grid fills its tile
+- **changed** (features-2612/multiple-attachments): attachment preview like WhatsApp: the image always fits, thumbnails shrink to the available width (no horizontal scroll bar), delete icon on the selected thumbnail
+
 # 5.5.0-rc1
 - **added** (features-2612/multiple-attachments): up to 10 attachments in one message (choose, drop or paste), sent like emails with `attributes.attachments`
 - **added** (features-2612/multiple-attachments): preview with thumbnails to remove or add files; image grid and file cards in the messages, inbound emails included
