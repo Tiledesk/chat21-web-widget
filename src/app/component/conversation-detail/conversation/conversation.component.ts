@@ -14,7 +14,8 @@ import { ConversationModel } from 'src/chat21-core/models/conversation';
 
 // utils
 import { v4 as uuidv4 } from 'uuid';
-import { HEADER_MENU_OPTION, LOCALSTORAGE_KEYS, UID_SUPPORT_GROUP_MESSAGES } from 'src/app/utils/constants';
+import { HEADER_MENU_OPTION, LOCALSTORAGE_KEYS, MAX_ATTACHMENTS, UID_SUPPORT_GROUP_MESSAGES } from 'src/app/utils/constants';
+import { PendingAttachment } from 'src/chat21-core/utils/utils-attachments';
 import { CHANNEL_TYPE, INFO_MESSAGE_TYPE, MSG_STATUS_SENT, TYPE_MSG_TEXT } from 'src/chat21-core/utils/constants';
 import { getDateDifference } from 'src/chat21-core/utils/utils';
 import { isJustRecived, isUserBanned } from 'src/chat21-core/utils/utils-message';
@@ -112,7 +113,7 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
   isFileSelected: Boolean = false;
 
   isOpenAttachmentPreview: Boolean = false;
-  attachments: Array<{ file: Array<any>, metadata: {}}>
+  attachments: PendingAttachment[]
 
   // availableAgentsStatus = false; // indica quando è impostato lo stato degli agenti nel subscribe
   messages: Array<MessageModel> = [];
@@ -303,7 +304,9 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
       'LABEL_PLACEHOLDER',
       'LABEL_PREVIEW',
       'BUTTON_CLOSE_PREVIEW',
-      'BUTTON_SEND_MESSAGE'
+      'BUTTON_SEND_MESSAGE',
+      'BUTTON_ADD_ATTACHMENT',
+      'BUTTON_REMOVE_ATTACHMENT'
     ];
 
     const keysCloseChatDialog= [
@@ -1386,8 +1389,19 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
   /** CALLED BY: conv-preview component */
   onSendAttachment(messageText: string){
     this.isOpenAttachmentPreview = false
-    this.conversationFooter.uploadSingle(this.attachments[0].metadata, this.attachments[0].file, messageText)
-    // send message to footer-component
+    // tutti gli allegati in un solo messaggio (attributes.attachments)
+    this.conversationFooter.uploadAttachments(this.attachments || [], messageText)
+  }
+  /** CALLED BY: conv-preview component: altri file scelti dall'anteprima */
+  onAddAttachments(files: FileList | File[]){
+    this.conversationFooter.detectFiles({ target: { files } })
+  }
+  /** CALLED BY: conv-preview component: toglie un allegato; se non ne restano chiude l'anteprima */
+  onRemoveAttachment(index: number){
+    this.attachments = (this.attachments || []).filter((_, i) => i !== index)
+    if (this.attachments.length === 0) {
+      this.onCloseModalPreview()
+    }
   }
   /** CALLED BY: conv-preview component */
   onCloseModalPreview(){
@@ -1441,8 +1455,18 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
   /** CALLED BY: conv-footer component */
   onAttachmentFileButtonClicked(event: any){
     this.logger.debug('[CONV-COMP] onAttachmentButtonClicked::::', event)
-    this.attachments = event.attachments
-    this.textInputTextArea= event.message
+    if (this.isOpenAttachmentPreview && this.attachments?.length) {
+      // anteprima già aperta (aggiungi, trascina o incolla): si accoda fino al massimo
+      const merged = [...this.attachments, ...(event.attachments || [])]
+      if (merged.length > MAX_ATTACHMENTS) {
+        window.dispatchEvent(new CustomEvent('tooltipErrorMessage', { detail: { error: true, keyMessage: 'MAX_ATTACHMENTS_COUNT' } }));
+        setTimeout(() => window.dispatchEvent(new CustomEvent('tooltipErrorMessage', { detail: { error: false, message: '', keyMessage: null } })), 5000);
+      }
+      this.attachments = merged.slice(0, MAX_ATTACHMENTS)
+    } else {
+      this.attachments = event.attachments
+      this.textInputTextArea= event.message
+    }
     this.logger.debug('[CONV-COMP] onAttachmentButtonClicked::::', this.textInputTextArea)
     this.isOpenAttachmentPreview = true
   }

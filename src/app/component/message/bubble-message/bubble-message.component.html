@@ -8,7 +8,14 @@
           {{message?.sender_fullname}}
         </div>
       }
-      @if (isImage(message)) {
+      @if (showAttachments) {
+        <chat-attachments
+          [attachments]="attachmentsList"
+          [translationMap]="translationMap"
+          (onElementRendered)="onElementRenderedFN($event)">
+        </chat-attachments>
+      }
+      @if (isImage(message) && !showAttachments) {
         <chat-image
           [metadata]="message.metadata"
           [width]="$safeNavigationMigration(sizeImage?.width)"
@@ -24,7 +31,7 @@
           (onElementRendered)="onElementRenderedFN($event)">
         </chat-frame>
       }
-      @if (isAudio(message)) {
+      @if (isAudio(message) && !showAttachments) {
         <chat-audio
           [metadata]="message.metadata"
           [color]="fontColor"
@@ -70,11 +77,11 @@
     </chat-frame> -->
     <!-- tooltip="{{message.timestamp | dateAgo}} ({{message.timestamp | date:'shortDate'}} {{message.timestamp | date:'HH:mm:ss'}})" placement="bottom" -->
     <!-- message type:: TEXT -->
-    @if ((message?.text && !isAudio(message) && !isAudioTTS(message)) && !isJsonSources(message)) {
+    @if ((displayText && (showAttachments || (!isAudio(message) && !isAudioTTS(message)))) && !isJsonSources(message)) {
       <div>
         @if (jsonSources === null && message?.type !=='html') {
           <chat-text
-            [text]="$safeNavigationMigration(message?.text)"
+            [text]="displayText"
             [color]="fontColor"
             [streamingWords]="_isStreaming ? _streamingWords : null"
             (onBeforeMessageRender)="onBeforeMessageRenderFN($event)"

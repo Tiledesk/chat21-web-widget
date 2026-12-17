@@ -6,6 +6,14 @@
 ### **Copyrigth**: 
 *Tiledesk SRL*
 
+# features-2612/multiple-attachments 17/12/2026
+- **added**: up to 10 attachments in one message, chosen together, dropped or pasted; sent as one message with the email standard (`attributes.attachments: [{filename, url, name, type, size, width?, height?}]`, `type`/`metadata` of the first file, `Attachments:` list in the text) (features-2612/multiple-attachments)
+- **added**: attachment preview with thumbnails, remove a single file and add more files (features-2612/multiple-attachments)
+- **added**: messages with several attachments, and inbound emails with attachments, show an image grid ("+N" past 4) and file cards with name and size; the bubble text keeps only the caption (features-2612/multiple-attachments)
+- **bug-fixed**: dropping several files no longer processes the list once per file, and pasting several images no longer keeps only the last one (features-2612/multiple-attachments)
+- **bug-fixed**: a file sent without a caption no longer shows "undefined" in the message text (features-2612/multiple-attachments)
+- **changed**: the upload service also returns the storage path (`filename`) of the file (features-2612/multiple-attachments)
+
 # 5.4.2
 - **bug-fixed**: voice mode shows "Listening..." only once, in the message box
 - **bug-fixed**: no send button in voice mode, so a voice message can no longer be sent twice

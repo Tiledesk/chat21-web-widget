@@ -7,6 +7,7 @@ import { MESSAGE_TYPE_MINE, MESSAGE_TYPE_OTHERS } from 'src/chat21-core/utils/co
 import { convertColorToRGBA } from 'src/chat21-core/utils/utils';
 import { calcImageSize, isAudio, isAudioTTS, isFile, isFrame, isImage, isJsonSources, messageType } from 'src/chat21-core/utils/utils-message';
 import { getColorBck } from 'src/chat21-core/utils/utils-user';
+import { DisplayAttachment, getAttachments, getAttachmentsCaption } from 'src/chat21-core/utils/utils-attachments';
 import { JsonSourcesParserService, UrlPreviewDisplayFields } from 'src/app/providers/json-sources-parser.service';
 import { JsonSourceItem } from '../json-sources/json-sources.component';
 import { VoiceService } from 'src/app/providers/voice/voice.service';
@@ -67,6 +68,7 @@ export class BubbleMessageComponent implements OnInit, OnChanges, OnDestroy {
     const msg = this.message;
     if (!msg) return false;
     if (isImage(msg) || isFile(msg) || isFrame(msg) || isAudio(msg)) return true;
+    if (this.showAttachments) return true;
     if (this.jsonSources && this.jsonSources.length > 0) return true;
     // For url_preview messages, `text` may carry the raw JSON payload (not display text):
     // if sources parsing yielded nothing, the bubble must stay hidden.
@@ -110,6 +112,22 @@ export class BubbleMessageComponent implements OnInit, OnChanges, OnDestroy {
     this._kSub = undefined;
   }
 
+  /** allegati di `attributes.attachments` (anche email in entrata) */
+  attachmentsList: DisplayAttachment[] = [];
+  /**
+   * Griglia degli allegati: con 2+ allegati, oppure con 1 quando il messaggio non ha
+   * un metadata da mostrare (es. email in entrata). Con 1 allegato di chat resta il rendering di sempre.
+   */
+  showAttachments = false;
+  /**
+   * Testo mostrato: con la griglia solo la didascalia, senza la lista "Attachments:".
+   * Getter (non campo) perché il testo può cambiare sullo stesso oggetto messaggio.
+   */
+  get displayText(): string {
+    const text = this.message?.text ?? '';
+    return this.showAttachments ? getAttachmentsCaption(text) : text;
+  }
+
   readonly isImage = isImage;
   readonly isFile = isFile;
   readonly isFrame = isFrame;
@@ -137,6 +155,10 @@ export class BubbleMessageComponent implements OnInit, OnChanges, OnDestroy {
   ) {}
 
   ngOnChanges(changes?: SimpleChanges): void {
+    this.attachmentsList = getAttachments(this.message);
+    this.showAttachments = this.attachmentsList.length >= 2 ||
+      (this.attachmentsList.length === 1 && !isImage(this.message) && !isFile(this.message) && !isAudio(this.message));
+
     if (this.message?.metadata && typeof this.message.metadata === 'object') {
       this.sizeImage = calcImageSize(this.message.metadata);
     }
@@ -181,7 +203,7 @@ export class BubbleMessageComponent implements OnInit, OnChanges, OnDestroy {
       this.message?.type !== 'html'
     ) {
       this._isStreaming = true;
-      this._streamingWords = (this.message.text ?? '')
+      this._streamingWords = (this.displayText ?? '')
         .trim()
         .split(/\s+/)
         .filter(w => w.length > 0)
