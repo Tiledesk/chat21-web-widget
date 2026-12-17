@@ -1,4 +1,4 @@
-import { isVisitorTokenMode, resolveWidgetAuthMode } from './auth-mode';
+import { isVisitorTokenMode, resolveWidgetAuthMode, withoutCustomerJwt } from './auth-mode';
 
 describe('resolveWidgetAuthMode', () => {
   it('falls back to legacy for missing, empty, wrong-case, unknown and non-string values', () => {
@@ -26,5 +26,22 @@ describe('isVisitorTokenMode', () => {
     expect(isVisitorTokenMode('legacy')).toBe(false);
     expect(isVisitorTokenMode('dual')).toBe(true);
     expect(isVisitorTokenMode('keycloak')).toBe(true);
+  });
+});
+
+describe('withoutCustomerJwt', () => {
+  it('drops the tiledesk_jwt parameter and keeps the rest of the URL', () => {
+    expect(withoutCustomerJwt('https://shop.example/p?x=1&tiledesk_jwt=a.b.c&y=2#top')).toBe('https://shop.example/p?x=1&y=2#top');
+    expect(withoutCustomerJwt('https://shop.example/p?tiledesk_jwt=JWT%20a.b.c')).toBe('https://shop.example/p');
+    expect(withoutCustomerJwt('https://shop.example/p?tiledesk_jwt=a&tiledesk_jwt=b&q=1')).toBe('https://shop.example/p?q=1');
+  });
+
+  it('leaves a URL without it untouched', () => {
+    expect(withoutCustomerJwt('https://shop.example/p?x=1#h')).toBe('https://shop.example/p?x=1#h');
+    expect(withoutCustomerJwt('https://shop.example/')).toBe('https://shop.example/');
+  });
+
+  it('returns an unparsable value with every tiledesk_jwt value cut out', () => {
+    expect(withoutCustomerJwt('not a url?tiledesk_jwt=a.b.c&x=1')).not.toContain('a.b.c');
   });
 });

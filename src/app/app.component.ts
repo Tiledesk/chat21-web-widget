@@ -16,7 +16,7 @@ import { LoggerService } from 'src/chat21-core/providers/abstract/logger.service
 import { LoggerInstance } from 'src/chat21-core/providers/logger/loggerInstance';
 /** TILEDESK SERVICES */
 import { TiledeskAuthService } from 'src/chat21-core/providers/tiledesk/tiledesk-auth.service';
-import { isVisitorTokenMode, resolveWidgetAuthMode, WidgetAuthMode } from 'src/chat21-core/providers/tiledesk/auth-mode';
+import { isVisitorTokenMode, resolveWidgetAuthMode, WidgetAuthMode, withoutCustomerJwt } from 'src/chat21-core/providers/tiledesk/auth-mode';
 import { isVisitorSessionOver, isVisitorSessionReplaced, VISITOR_RENEW_MARGIN_MS, VisitorSessionService } from 'src/chat21-core/providers/tiledesk/visitor-session.service';
 import { fromEvent, merge } from 'rxjs';
 import { TiledeskRequestsService } from 'src/chat21-core/providers/tiledesk/tiledesk-requests.service';
@@ -1089,7 +1089,9 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
             attributes['client'] = CLIENT_BROWSER;
         }
         if (this.g.windowContext.window.location) {
-            attributes['sourcePage'] = this.g.windowContext.window.location.href;
+            const href = this.g.windowContext.window.location.href;
+            // visitor-token session: a ?tiledesk_jwt= in the page URL is the customer JWT, never stored or sent on
+            attributes['sourcePage'] = this.isVisitorMode() ? withoutCustomerJwt(href) : href;
         }
         if(this.g.windowContext.window.document) {
             attributes['sourceTitle'] = this.g.windowContext.window.document.title;

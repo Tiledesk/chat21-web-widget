@@ -164,6 +164,11 @@ describe('AppComponent sign-in on visitor tokens', () => {
     localStorage.clear();
   });
 
+  function hostPage(href: string) {
+    component.g.windowContext = { window: { location: { href }, document: { title: 'Shop' } } } as any;
+  }
+  const HOST_URL = 'https://shop.example/p?x=1&tiledesk_jwt=' + CUSTOMER_JWT_A + '#h';
+
   function initAuth(mode: string | undefined) {
     config.authMode = mode;
     (component as any).initAuth();
@@ -211,6 +216,13 @@ describe('AppComponent sign-in on visitor tokens', () => {
       expect(JSON.stringify(localStorage)).not.toContain(CUSTOMER_JWT_A);
       expect(component.g.tiledeskToken).toBe('Bearer jwt-2');
       expect(messaging.createCustomToken).toHaveBeenCalledOnceWith('Bearer jwt-2');
+    });
+
+    it('?tiledesk_jwt= in the host page URL → sourcePage (stored attributes, messages, /events) carries no JWT', () => {
+      hostPage(HOST_URL);
+      const attributes = (component as any).setAttributesFromStorageService();
+      expect(attributes.sourcePage).toBe('https://shop.example/p?x=1#h');
+      expect(JSON.stringify(attributes)).not.toContain(CUSTOMER_JWT_A);
     });
 
     it('window.tiledesk.signInWithCustomToken(jwt) → exchange', async () => {
@@ -471,6 +483,11 @@ describe('AppComponent sign-in on visitor tokens', () => {
       expect(component.g.tiledeskToken).toBe(LEGACY_TOKEN);
     });
 
+    it('?tiledesk_jwt= in the host page URL → sourcePage carries no JWT', () => {
+      hostPage(HOST_URL);
+      expect((component as any).setAttributesFromStorageService().sourcePage).toBe('https://shop.example/p?x=1#h');
+    });
+
     it('no legacy token → visitor issue; createCustomToken called with the visitor bearer', async () => {
       visitor.resolveWith('start', session('v-1', 1));
       (component as any).authenticate();
@@ -551,6 +568,11 @@ describe('AppComponent sign-in on visitor tokens', () => {
       req.flush({ success: true, token: LEGACY_TOKEN, user: { _id: 'guest-1' } });
       await flush();
       expect(messaging.createCustomToken).toHaveBeenCalledOnceWith(LEGACY_TOKEN);
+    });
+
+    it('sourcePage is the host page URL as today (tiledesk_jwt included)', () => {
+      hostPage(HOST_URL);
+      expect((component as any).setAttributesFromStorageService().sourcePage).toBe(HOST_URL);
     });
 
     it('?tiledesk_jwt= is stored as tiledeskToken and used as the token (today)', () => {
