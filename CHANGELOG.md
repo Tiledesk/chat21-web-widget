@@ -15,6 +15,10 @@
 - **changed**: the upload service also returns the storage path (`filename`) of the file (features-2612/multiple-attachments)
 - **bug-fixed**: an image spanning two columns in the attachments grid fills its tile (features-2612/multiple-attachments)
 - **changed**: attachment preview like WhatsApp: the image always fits the preview area, thumbnails shrink to fit the width (no horizontal scroll bar), delete icon on the selected thumbnail (features-2612/multiple-attachments)
+# 5.5.0-rc1
+- **added** (features-2612/multiple-attachments): up to 10 attachments in one message (choose, drop or paste), sent like emails with `attributes.attachments`
+- **added** (features-2612/multiple-attachments): preview with thumbnails to remove or add files; image grid and file cards in the messages, inbound emails included
+- **bug-fixed** (features-2612/multiple-attachments): several dropped or pasted files are kept together; no more "undefined" in a file sent without a caption
 
 # 5.4.2-rc1
 - **bug-fixed**: voice mode shows "Listening..." only once, in the message box
