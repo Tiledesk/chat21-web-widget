@@ -1,5 +1,5 @@
 import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
   SpeechToTextProvider,
@@ -10,6 +10,7 @@ import {
   type TextToSpeechResult,
 } from './speech-provider.abstract';
 import { AppConfigService } from '../../app-config.service';
+import { TiledeskAuthService } from 'src/chat21-core/providers/tiledesk/tiledesk-auth.service';
 
 /**
  * Routes STT and TTS calls through the tiledesk-speech-proxy.
@@ -19,6 +20,8 @@ import { AppConfigService } from '../../app-config.service';
  */
 @Injectable({ providedIn: 'root' })
 export class OpenAiVoiceProviderService extends SpeechToTextProvider implements TextToSpeechProvider {
+  private readonly tiledeskAuth = inject(TiledeskAuthService, { optional: true });
+
   constructor(
     private readonly httpClient: HttpClient,
     private readonly appConfig: AppConfigService,
@@ -27,6 +30,7 @@ export class OpenAiVoiceProviderService extends SpeechToTextProvider implements 
   }
 
   async transcribe(request: SpeechToTextRequest): Promise<SpeechToTextResult> {
+    this.assertVoiceAvailable();
     const proxyBase = this.proxyBase();
     if (!proxyBase) {
       return { text: '' };
@@ -65,6 +69,7 @@ export class OpenAiVoiceProviderService extends SpeechToTextProvider implements 
   }
 
   async synthesize(request: TextToSpeechRequest): Promise<TextToSpeechResult> {
+    this.assertVoiceAvailable();
     const proxyBase = this.proxyBase();
     if (!proxyBase) {
       throw new Error('voiceProxyApiBaseUrl not configured');
@@ -96,6 +101,13 @@ export class OpenAiVoiceProviderService extends SpeechToTextProvider implements 
         throw new Error(`Speech proxy TTS ${e.status}: ${errText || e.statusText}`);
       }
       throw this.mapHttpError('Speech proxy TTS', e);
+    }
+  }
+
+  /** Voice is off in a visitor-token session: the visitor token never goes to the speech proxy (Plan 8). */
+  private assertVoiceAvailable(): void {
+    if (this.tiledeskAuth && this.tiledeskAuth.isVisitorSession()) {
+      throw new Error('voice unavailable in visitor-token sessions');
     }
   }
 

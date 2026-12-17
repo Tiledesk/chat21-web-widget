@@ -124,6 +124,7 @@
   "SKIP_TO_COMPOSER": "Aller à la zone de message",
   "STREAM_AUDIO": "Utiliser le mode vocal",
   "VOICE_CONNECTING": "Connexion...",
+  "VOICE_UNAVAILABLE": "La voix n'est pas disponible",
   "VOICE_LISTENING": "Écoute...",
   "VOICE_PROCESSING": "Traitement..."
 }

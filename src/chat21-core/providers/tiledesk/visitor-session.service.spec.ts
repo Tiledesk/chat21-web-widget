@@ -610,4 +610,58 @@ describe('VisitorSessionService', () => {
     expect(logged).not.toMatch(/jwt-|cred-|customer-jwt|Bearer/);
     http.verify();
   });
+
+  describe('renew refused (400 / 403 / 404): token() does not renew per call (M3)', () => {
+    [400, 403, 404].forEach(status => {
+      it(status + ': current token until expiry, then VisitorUnavailable, with no further renew', async () => {
+        await startAnonymous(1);
+        jasmine.clock().mockDate(new Date(T0.getTime() + 870000));
+        const a = service.token();
+        fail(await expectReq(RENEW), status);
+        expect(await a).toBe('Bearer jwt-1');
+        expect(await service.token()).toBe('Bearer jwt-1');
+        expect(await service.token()).toBe('Bearer jwt-1');
+        await flush();
+        http.expectNone(RENEW);
+        jasmine.clock().mockDate(new Date(T0.getTime() + 901000));
+        await expectAsync(service.token()).toBeRejectedWith(jasmine.any(VisitorUnavailable));
+        await flush();
+        http.verify();
+      });
+    });
+
+    it('an explicit renewNow() still tries, and a successful renew clears the refusal', async () => {
+      await startAnonymous(1);
+      jasmine.clock().mockDate(new Date(T0.getTime() + 870000));
+      const a = service.token();
+      fail(await expectReq(RENEW), 404);
+      await a;
+      const b = service.renewNow();
+      (await expectReq(RENEW)).flush(ok(2));
+      expect(await b).toBe('Bearer jwt-2');
+      jasmine.clock().mockDate(new Date(T0.getTime() + 870000 + 870000));
+      const c = service.token();
+      (await expectReq(RENEW)).flush(ok(3));
+      expect(await c).toBe('Bearer jwt-3');
+      http.verify();
+    });
+  });
+
+  it('isOwnToken: current and previous bearers (with or without a scheme), never a foreign token', async () => {
+    expect(service.isOwnToken('Bearer jwt-1')).toBeFalse();
+    await startAnonymous(1);
+    expect(service.isOwnToken('Bearer jwt-1')).toBeTrue();
+    expect(service.isOwnToken('JWT jwt-1')).toBeTrue();
+    expect(service.isOwnToken('jwt-1')).toBeTrue();
+    const p = service.renewNow();
+    (await expectReq(RENEW)).flush(ok(2));
+    await p;
+    expect(service.isOwnToken('Bearer jwt-1')).toBeTrue();
+    expect(service.isOwnToken('Bearer jwt-2')).toBeTrue();
+    service.end();
+    expect(service.isOwnToken('Bearer jwt-2')).toBeTrue();
+    expect(service.isOwnToken('Bearer someone-else')).toBeFalse();
+    expect(service.isOwnToken('')).toBeFalse();
+    expect(service.isOwnToken(null as any)).toBeFalse();
+  });
 });

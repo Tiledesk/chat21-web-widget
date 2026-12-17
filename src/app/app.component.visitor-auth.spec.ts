@@ -607,4 +607,80 @@ describe('AppComponent sign-in on visitor tokens', () => {
       expect(messaging.createCustomToken).toHaveBeenCalledOnceWith(LEGACY_TOKEN);
     });
   });
+
+  describe('R10: wake check keeps g.tiledeskToken fresh for launch.js /events', () => {
+    function nearExpiry(visitorId: string, n: number) {
+      return { ...session(visitorId, n), expiresAt: Date.now() + 30000 };
+    }
+
+    // today's title/presence handler of document:visibilitychange is out of scope here
+    beforeEach(() => spyOn(component, 'visibilitychange').and.stub());
+    afterEach(() => component.ngOnDestroy());
+
+    async function signIn(s: any) {
+      visitor.resolveWith('start', s);
+      (component as any).authenticate();
+      await flush();
+    }
+
+    it('visitor session, token within 60 s of expiry: visibilitychange → token() renews; g.tiledeskToken is the new bearer', async () => {
+      initAuth('keycloak');
+      await signIn(nearExpiry('v-1', 1));
+      expect(component.g.tiledeskToken).toBe('Bearer jwt-1');
+      visitor.token.and.callFake(async () => { visitor.emit(session('v-1', 2)); return 'Bearer jwt-2'; });
+      document.dispatchEvent(new Event('visibilitychange'));
+      await flush();
+      expect(visitor.token).toHaveBeenCalledTimes(1);
+      expect(component.g.tiledeskToken).toBe('Bearer jwt-2');
+    });
+
+    it('window focus does the same', async () => {
+      initAuth('dual');
+      await signIn(nearExpiry('v-1', 1));
+      visitor.token.and.callFake(async () => { visitor.emit(session('v-1', 2)); return 'Bearer jwt-2'; });
+      window.dispatchEvent(new Event('focus'));
+      await flush();
+      expect(visitor.token).toHaveBeenCalledTimes(1);
+      expect(component.g.tiledeskToken).toBe('Bearer jwt-2');
+    });
+
+    it('token far from expiry, or no visitor session yet: no token() call', async () => {
+      initAuth('keycloak');
+      window.dispatchEvent(new Event('focus'));
+      visitor.emit(session('v-1', 1));
+      document.dispatchEvent(new Event('visibilitychange'));
+      await flush();
+      expect(visitor.token).not.toHaveBeenCalled();
+    });
+
+    it('a failing token() on wake is swallowed (no sign-out)', async () => {
+      initAuth('keycloak');
+      visitor.emit(nearExpiry('v-1', 1));
+      visitor.token.and.returnValue(Promise.reject(new VisitorSessionEnded()));
+      const signOut = spyOn(component, 'signOut').and.callThrough();
+      window.dispatchEvent(new Event('focus'));
+      await flush();
+      expect(signOut).not.toHaveBeenCalled();
+    });
+
+    it('legacy mode: no wake listener effect', async () => {
+      initAuth('legacy');
+      visitor.emit(nearExpiry('v-1', 1));
+      window.dispatchEvent(new Event('focus'));
+      document.dispatchEvent(new Event('visibilitychange'));
+      await flush();
+      expect(visitor.token).not.toHaveBeenCalled();
+      expect(visitor.current).not.toHaveBeenCalled();
+    });
+
+    it('initAuth twice registers the listeners once', async () => {
+      initAuth('keycloak');
+      initAuth('keycloak');
+      visitor.emit(nearExpiry('v-1', 1));
+      visitor.token.and.returnValue(Promise.resolve('Bearer jwt-1'));
+      window.dispatchEvent(new Event('focus'));
+      await flush();
+      expect(visitor.token).toHaveBeenCalledTimes(1);
+    });
+  });
 });

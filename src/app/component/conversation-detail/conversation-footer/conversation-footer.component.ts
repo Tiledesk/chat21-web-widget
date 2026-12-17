@@ -127,6 +127,21 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
     return this.translationMap?.get('VOICE_LISTENING') || 'Listening...';
   }
 
+  /** Voice is off in a visitor-token session (no token in URLs; the voice proxy moves in Plan 8). */
+  get voiceUnavailable(): boolean {
+    return !!this.tiledeskAuthService && typeof this.tiledeskAuthService.isVisitorSession === 'function'
+      && this.tiledeskAuthService.isVisitorSession();
+  }
+
+  get streamButtonLabel(): string {
+    if (this.voiceUnavailable) {
+      return this.translationMap?.get('VOICE_UNAVAILABLE') || 'Voice is not available';
+    }
+    return (this.isStreamAudioActive || this.isStreamAudioConnecting)
+      ? (this.translationMap?.get('CLOSE') || 'Chiudi stream')
+      : (this.translationMap?.get('STREAM_AUDIO') || 'Stream audio');
+  }
+
   get maxAttachmentLabel(): string {
     const template = this.translationMap?.get('MAX_ATTACHMENT')
       || `Max allowed size {{FILE_SIZE_LIMIT}}Mb`;
@@ -205,6 +220,9 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
    * Senza ingresso WSS: VAD + upload per segmento.
    */
   async initVoice() {
+    if (this.voiceUnavailable) {
+      throw new Error('voice unavailable in visitor-token sessions');
+    }
     this.voiceAudioSubscription?.unsubscribe();
     this.voiceVolumeSubscription?.unsubscribe();
     this.botSpeakingSub?.unsubscribe();
@@ -876,6 +894,10 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
     this.logger.log('[CONV-FOOTER] onStreamPressed:event', event);
     event.preventDefault();
     if (this.showAlertEmoji) {
+      return;
+    }
+    if (this.voiceUnavailable && !this.isStreamAudioActive && !this.isStreamAudioConnecting) {
+      // visitor-token session: the button shows voice is unavailable, nothing starts
       return;
     }
     // Treat a click during connecting as a cancel request (same as turning off).

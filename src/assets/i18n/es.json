@@ -124,6 +124,7 @@
   "SKIP_TO_COMPOSER": "Saltar al cuadro de mensaje",
   "STREAM_AUDIO": "Usar modo de voz",
   "VOICE_CONNECTING": "Conectando...",
+  "VOICE_UNAVAILABLE": "La voz no está disponible",
   "VOICE_LISTENING": "Escuchando...",
   "VOICE_PROCESSING": "Procesando..."
 }

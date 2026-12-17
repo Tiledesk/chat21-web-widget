@@ -88,6 +88,13 @@ export class VisitorSessionService {
   /** Bumped by end() and exchange(): responses of an older generation are ignored. */
   private generation = 0;
   private listeners = new Set<(bearer: string | null) => void>();
+  /**
+   * Set when a renew was refused for good (400 / 403 / 404 …): no timer is left, and token() must not
+   * turn every API call into another renew. Cleared by a successful response, end(), exchange().
+   */
+  private renewRefused = false;
+  /** Raw JWTs of the last few visitor tokens of this page (for isOwnToken). */
+  private issued: string[] = [];
 
   constructor(
     private http: HttpClient,
@@ -127,6 +134,7 @@ export class VisitorSessionService {
     this.clearTimers();
     this.inflight = null;
     this.backoffStep = 0;
+    this.renewRefused = false;
     this.clearCredential();
     if (hadToken) {
       this.notify(null);
@@ -158,6 +166,13 @@ export class VisitorSessionService {
     if (!this.inflight && !this.projectId) {
       throw new VisitorSessionEnded('no visitor session');
     }
+    if (!this.inflight && s && this.renewRefused) {
+      // the last renew was refused for good: keep the current token until it expires, no renew per call
+      if (s.expiresAt > Date.now()) {
+        return s.bearer;
+      }
+      throw new VisitorUnavailable('visitor token expired and its renewal was refused');
+    }
     try {
       return await this.renewNow();
     } catch (e) {
@@ -173,6 +188,16 @@ export class VisitorSessionService {
   tokenSync(): string | null {
     const s = this.session;
     return s && s.expiresAt > Date.now() ? s.bearer : null;
+  }
+
+  /**
+   * true when an Authorization value carries a visitor token this page received (the current one or
+   * one of the last few), with or without its scheme. The interceptor strips such values from
+   * requests to other hosts. Memory only.
+   */
+  isOwnToken(value: string): boolean {
+    const raw = rawToken(value);
+    return !!raw && this.issued.includes(raw);
   }
 
   /** A copy of the live session (visitor id, kind, …), or null when there is none. */
@@ -206,6 +231,7 @@ export class VisitorSessionService {
     this.clearTimers();
     this.inflight = null;
     this.backoffStep = 0;
+    this.renewRefused = false;
     this.customerJwt = null;
     this.kind = 'anonymous';
     this.clearCredential();
@@ -312,7 +338,9 @@ export class VisitorSessionService {
       this.scheduleBackoff();
       throw new VisitorUnavailable();
     }
-    // 400 / 403 / 404 (a server in legacy mode) / other 4xx: no retry loop, no new visitor
+    // 400 / 403 / 404 (a server in legacy mode) / other 4xx: no retry loop, no new visitor,
+    // and token() keeps the current token without renewing on every call
+    this.renewRefused = true;
     throw new VisitorUnavailable();
   }
 
@@ -360,6 +388,8 @@ export class VisitorSessionService {
       kind: this.kind,
     };
     this.backoffStep = 0;
+    this.renewRefused = false;
+    this.remember(res.token);
     this.clearTimers();
     this.scheduleRenew(expiresIn);
     this.notify(res.token);
@@ -493,8 +523,19 @@ export class VisitorSessionService {
       this.memCredential = null;
       this.memVisitorId = null;
       this.backoffStep = 0;
+      this.renewRefused = false;
     }
     this.projectId = projectId;
+  }
+
+  private remember(bearer: string): void {
+    const raw = rawToken(bearer);
+    if (raw && !this.issued.includes(raw)) {
+      this.issued.push(raw);
+      if (this.issued.length > 10) {
+        this.issued.shift();
+      }
+    }
   }
 
   private snapshot(): VisitorSession {
@@ -552,6 +593,11 @@ export function isVisitorSessionOver(e: any): boolean {
 /** Customer visitors (exchanged JWT) have ids `c-<base32>`; anonymous visitors have UUIDs. */
 export function isCustomerVisitorId(visitorId: string | null | undefined): boolean {
   return typeof visitorId === 'string' && visitorId.startsWith('c-');
+}
+
+/** The token part of an Authorization value ("Bearer x", "JWT x" or "x"). */
+function rawToken(value: string): string {
+  return typeof value === 'string' ? value.trim().replace(/^(Bearer|JWT)\s+/i, '').trim() : '';
 }
 
 function statusOf(e: any): number {

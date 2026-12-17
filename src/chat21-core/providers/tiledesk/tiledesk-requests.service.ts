@@ -1,10 +1,11 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { map } from 'rxjs/operators';
 import { AppStorageService } from '../abstract/app-storage.service';
 import { LoggerService } from '../abstract/logger.service';
 import { LoggerInstance } from '../logger/loggerInstance';
 import { LOCALSTORAGE_KEYS } from 'src/app/utils/constants';
+import { TiledeskAuthService } from './tiledesk-auth.service';
 
 @Injectable()
 export class TiledeskRequestsService {
@@ -17,7 +18,8 @@ export class TiledeskRequestsService {
   private tiledeskToken: string;
 
   private logger: LoggerService = LoggerInstance.getInstance()
-  
+  private tiledeskAuth = inject(TiledeskAuthService, { optional: true });
+
   constructor(
     public http: HttpClient,
     public appStorage: AppStorageService
@@ -30,10 +32,21 @@ export class TiledeskRequestsService {
   }
 
 
+  /** visitor-token session: Authorization is left to the visitor auth interceptor, storage is not read. */
+  private isVisitorSession(): boolean {
+    return !!this.tiledeskAuth && this.tiledeskAuth.isVisitorSession();
+  }
+
   closeSupportGroup(supportgroupid: string): Promise<string> {
-    this.tiledeskToken = this.appStorage.getItem(LOCALSTORAGE_KEYS.TILEDESK_TOKEN)
+    const visitor = this.isVisitorSession();
+    if (!visitor) {
+      this.tiledeskToken = this.appStorage.getItem(LOCALSTORAGE_KEYS.TILEDESK_TOKEN)
+    }
     this.logger.debug('[TILEDESK-REQUEST-SERV] - closeSupportGroup', supportgroupid);
-    const headers = new HttpHeaders({
+    const headers = new HttpHeaders(visitor ? {
+      'Accept': 'application/json',
+      'Content-Type': 'application/json',
+    } : {
       'Accept': 'application/json',
       'Content-Type': 'application/json',
       Authorization: this.tiledeskToken,
@@ -55,8 +68,11 @@ export class TiledeskRequestsService {
   public sendMessageToRequest(request_id: string, token: string, message: any): Promise<any> {
     const url = this.URL_TILEDESK_REQUEST + request_id + '/messages'
     this.logger.log('[TILEDESK-SERVICE] - SEND MESSAGE TO A REQUEST url ', url);
+    // visitor-token session: the token passed in (captured earlier, maybe stale) is not used
     const httpOptions = {
-      headers: new HttpHeaders({
+      headers: new HttpHeaders(this.isVisitorSession() ? {
+        'Content-Type': 'application/json',
+      } : {
         'Content-Type': 'application/json',
         Authorization: token
       })
@@ -71,11 +87,16 @@ export class TiledeskRequestsService {
   }
 
   public getMyRequests(): Promise<{ requests: Array<any>}> {
-    this.tiledeskToken = this.appStorage.getItem(LOCALSTORAGE_KEYS.TILEDESK_TOKEN)
+    const visitor = this.isVisitorSession();
+    if (!visitor) {
+      this.tiledeskToken = this.appStorage.getItem(LOCALSTORAGE_KEYS.TILEDESK_TOKEN)
+    }
     const url = this.URL_TILEDESK_REQUEST + 'me?preflight=true'
     this.logger.log('[TILEDESK-SERVICE] - GET REQUEST url ', url);
     const httpOptions = {
-      headers: new HttpHeaders({
+      headers: new HttpHeaders(visitor ? {
+        'Content-Type': 'application/json',
+      } : {
         'Content-Type': 'application/json',
         Authorization: this.tiledeskToken
       })

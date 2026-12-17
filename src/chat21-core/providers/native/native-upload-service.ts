@@ -1,12 +1,13 @@
 import { UploadService } from '../abstract/upload.service';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { BehaviorSubject, first } from 'rxjs';
 import { UploadModel } from '../../models/upload';
 import { AppStorageService } from '../abstract/app-storage.service';
 import { LoggerService } from '../abstract/logger.service';
 import { LoggerInstance } from '../logger/loggerInstance';
 import { LOCALSTORAGE_KEYS } from 'src/app/utils/constants';
+import { TiledeskAuthService } from '../tiledesk/tiledesk-auth.service';
 
 // @Injectable({ providedIn: 'root' })
 @Injectable()
@@ -18,6 +19,7 @@ export class NativeUploadService extends UploadService {
     private URL_TILEDESK_FILE: string;
     private URL_TILEDESK_UPLOAD: string;
     private logger: LoggerService = LoggerInstance.getInstance()
+    private tiledeskAuth = inject(TiledeskAuthService, { optional: true });
 
     constructor(
         public http: HttpClient,
@@ -32,16 +34,31 @@ export class NativeUploadService extends UploadService {
             this.URL_TILEDESK_FILE = this.getBaseUrl() + projectId + '/files'
         }
         this.URL_TILEDESK_UPLOAD = this.getBaseUrl();
-        this.tiledeskToken = this.appStorage.getItem(LOCALSTORAGE_KEYS.TILEDESK_TOKEN)
+        if (!this.isVisitorSession()) {
+            // legacy: captured once, as today
+            this.tiledeskToken = this.appStorage.getItem(LOCALSTORAGE_KEYS.TILEDESK_TOKEN)
+        }
+    }
+
+    /** visitor-token session: no token is captured; each call leaves Authorization to the interceptor. */
+    private isVisitorSession(): boolean {
+        return !!this.tiledeskAuth && this.tiledeskAuth.isVisitorSession();
+    }
+
+    /** Legacy: today's header (with the token captured in initialize()); visitor session: no Authorization. */
+    private authHeaders(): HttpHeaders {
+        if (this.isVisitorSession()) {
+            return new HttpHeaders({});
+        }
+        return new HttpHeaders({
+            Authorization: this.tiledeskToken,
+        });
     }
 
 
     upload(userId: string, upload: UploadModel): Promise<{downloadURL: string, src: string}>  {
         this.logger.log('[NATIVE UPLOAD] - upload new image/file ... upload', upload)
-        const headers = new HttpHeaders({
-            Authorization: this.tiledeskToken,
-            //'Content-Type': 'multipart/form-data',
-        });
+        const headers = this.authHeaders();
         const requestOptions = { headers: headers };
         const formData = new FormData();
         formData.append('file', upload.file);
@@ -85,10 +102,7 @@ export class NativeUploadService extends UploadService {
 
     uploadFile(userId: string, upload: UploadModel): Promise<{downloadURL: string, src: string}>  {
         this.logger.log('[NATIVE UPLOAD] - upload new image/file ... upload', upload)
-        const headers = new HttpHeaders({
-            Authorization: this.tiledeskToken,
-            //'Content-Type': 'multipart/form-data',
-        });
+        const headers = this.authHeaders();
         const requestOptions = { headers: headers };
         const formData = new FormData();
         formData.append('file', upload.file);
@@ -111,9 +125,7 @@ export class NativeUploadService extends UploadService {
 
     uploadAsset(userId: string, upload: UploadModel, expiration: number = 60): Promise<{downloadURL: string, src: string}> {
         this.logger.log('[NATIVE UPLOAD] - upload new asset ... upload', upload, 'expiration:', expiration)
-        const headers = new HttpHeaders({
-            Authorization: this.tiledeskToken,
-        });
+        const headers = this.authHeaders();
         const requestOptions = { headers: headers };
         const formData = new FormData();
         formData.append('file', upload.file);
@@ -137,10 +149,7 @@ export class NativeUploadService extends UploadService {
 
     uploadProfile(userId: string, upload: UploadModel): Promise<any> {
         this.logger.log('[NATIVE UPLOAD] - upload new photo profile  ... upload', upload)
-        const headers = new HttpHeaders({
-          Authorization: this.tiledeskToken,
-          // 'Content-Type': 'multipart/form-data',
-        });
+        const headers = this.authHeaders();
         const requestOptions = { headers: headers };
         const formData = new FormData();
         formData.append('file', upload.file);
@@ -165,10 +174,7 @@ export class NativeUploadService extends UploadService {
 
     delete(userId: string, path: string): Promise<any>{
         this.logger.log('[NATIVE UPLOAD] - delete image ... upload', userId)
-        const headers = new HttpHeaders({
-            Authorization: this.tiledeskToken,
-            //'Content-Type': 'multipart/form-data',
-        });
+        const headers = this.authHeaders();
         const requestOptions = { headers: headers };
 
         //USE IMAGE API
@@ -190,10 +196,7 @@ export class NativeUploadService extends UploadService {
 
     deleteFile(userId: string, path: string): Promise<any>{
         this.logger.log('[NATIVE UPLOAD] - delete image ... upload', userId)
-        const headers = new HttpHeaders({
-            Authorization: this.tiledeskToken,
-            //'Content-Type': 'multipart/form-data',
-        });
+        const headers = this.authHeaders();
         const requestOptions = { headers: headers };
 
         //USE IMAGE API
@@ -219,10 +222,7 @@ export class NativeUploadService extends UploadService {
 
     deleteProfile(userId: string, path: string): Promise<any>{
         this.logger.log('[NATIVE UPLOAD] - delete image ... upload', userId)
-        const headers = new HttpHeaders({
-            Authorization: this.tiledeskToken,
-            //'Content-Type': 'multipart/form-data',
-        });
+        const headers = this.authHeaders();
         const requestOptions = { headers: headers };
 
         //USE IMAGE API

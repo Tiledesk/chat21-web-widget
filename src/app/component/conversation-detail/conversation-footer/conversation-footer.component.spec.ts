@@ -37,6 +37,12 @@ describe('ConversationFooterComponent', () => {
     isTTSPlaying$: { subscribe: () => ({ unsubscribe: () => undefined }) },
   };
 
+  const authStub = {
+    getTiledeskToken: () => '',
+    getCurrentUser: () => ({ uid: 'user-1' }),
+    isVisitorSession: () => false,
+  };
+
   const ngxlogger = jasmine.createSpyObj('NGXLogger', ['log', 'trace', 'debug', 'warn', 'error', 'info']);
   const customLogger = new CustomLogger(ngxlogger);
 
@@ -72,7 +78,7 @@ describe('ConversationFooterComponent', () => {
         { provide: UploadService, useValue: uploadServiceStub as unknown as UploadService },
         { provide: VoiceService, useValue: voiceServiceMock },
         { provide: TtsAudioPlaybackCoordinator, useValue: ttsMock },
-        { provide: TiledeskAuthService, useValue: { getTiledeskToken: () => '' } },
+        { provide: TiledeskAuthService, useValue: authStub },
         { provide: AppStorageService, useValue: { getItem: () => null, setItem: () => undefined, removeItem: () => undefined } },
         provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
@@ -482,5 +488,42 @@ describe('ConversationFooterComponent', () => {
       const typeArg = (component.sendMessage as jasmine.Spy).calls.mostRecent().args[1];
       expect(typeArg).toBe('file');
     }));
+  });
+
+  describe('voice in a visitor-token session', () => {
+    beforeEach(() => {
+      spyOn(authStub, 'isVisitorSession').and.returnValue(true);
+      spyOn(authStub, 'getTiledeskToken').and.returnValue('Bearer visitor-jwt-1');
+    });
+
+    it('the footer shows voice unavailable', () => {
+      component.translationMap.set('VOICE_UNAVAILABLE', 'Voice is not available');
+      expect(component.voiceUnavailable).toBeTrue();
+      expect(component.streamButtonLabel).toBe('Voice is not available');
+    });
+
+    it('pressing the voice button starts nothing (no voice session, no WebSocket)', async () => {
+      const start = spyOn(voiceServiceMock, 'startSession').and.callThrough();
+      await component.onStreamPressed(new Event('click'));
+      expect(start).not.toHaveBeenCalled();
+      expect(component.isStreamAudioActive).toBeFalse();
+      expect(component.isStreamAudioConnecting).toBeFalse();
+    });
+
+    it('initVoice() refuses too (defence in depth)', async () => {
+      const start = spyOn(voiceServiceMock, 'startSession').and.callThrough();
+      await expectAsync(component.initVoice()).toBeRejected();
+      expect(start).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('voice in a legacy session', () => {
+    it('voice available; the stream button label is today\'s', async () => {
+      expect(component.voiceUnavailable).toBeFalse();
+      expect(component.streamButtonLabel).toBe('Stream audio');
+      const start = spyOn(voiceServiceMock, 'startSession').and.callThrough();
+      await component.onStreamPressed(new Event('click'));
+      expect(start).toHaveBeenCalled();
+    });
   });
 });

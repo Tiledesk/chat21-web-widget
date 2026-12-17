@@ -1,6 +1,6 @@
 import { ScriptService } from './../chat21-core/providers/scripts/script.service';
 /** ANGULAR MODULES */
-import { AfterViewInit, Component, ElementRef, HostListener, NgZone, OnDestroy, OnInit, ViewChild, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, HostListener, NgZone, OnDestroy, OnInit, ViewChild, ViewEncapsulation, ChangeDetectionStrategy, Injector, inject } from '@angular/core';
 import { environment } from 'src/environments/environment';
 import { Subscription } from 'rxjs/internal/Subscription';
 import { v4 as uuidv4 } from 'uuid';
@@ -17,7 +17,8 @@ import { LoggerInstance } from 'src/chat21-core/providers/logger/loggerInstance'
 /** TILEDESK SERVICES */
 import { TiledeskAuthService } from 'src/chat21-core/providers/tiledesk/tiledesk-auth.service';
 import { isVisitorTokenMode, resolveWidgetAuthMode, WidgetAuthMode } from 'src/chat21-core/providers/tiledesk/auth-mode';
-import { isVisitorSessionOver, isVisitorSessionReplaced } from 'src/chat21-core/providers/tiledesk/visitor-session.service';
+import { isVisitorSessionOver, isVisitorSessionReplaced, VISITOR_RENEW_MARGIN_MS, VisitorSessionService } from 'src/chat21-core/providers/tiledesk/visitor-session.service';
+import { fromEvent, merge } from 'rxjs';
 import { TiledeskRequestsService } from 'src/chat21-core/providers/tiledesk/tiledesk-requests.service';
 /** CONVERSATIONS - MESSAGE SERVICES */
 import { AppStorageService } from 'src/chat21-core/providers/abstract/app-storage.service';
@@ -77,6 +78,9 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
 
   // ========= begin:: sottoscrizioni ======= //
   subscriptions: Subscription[] = []; /** */
+  /** visibilitychange / focus listener of visitor-token sessions (R10) */
+  private wakeSubscription: Subscription | null = null;
+  private readonly injector = inject(Injector);
   // ========= end:: sottoscrizioni ======= //
 
   // ========= begin:: tabTitle and sounds ======= //
@@ -306,6 +310,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
                 }
             });
             this.tiledeskAuthService.onIdentityChange((bearer) => this.onVisitorIdentityChanged(bearer));
+            this.listenForWake();
         }
         const unavailable = this.messagingAuthService.BSMessagingUnavailable;
         if (unavailable) {
@@ -315,6 +320,36 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
                 }
             }));
         }
+    }
+
+    /**
+     * R10: launch.js (host page, outside Angular) POSTs /events with g.tiledeskToken as it is. After
+     * laptop sleep the renew timer may not have fired: when the page becomes visible or gets focus,
+     * a visitor token within 60 s of expiry is renewed (token() renews it), and the onToken
+     * subscription above puts the new bearer in g.tiledeskToken. Never starts a session.
+     */
+    private listenForWake() {
+        if (this.wakeSubscription && !this.wakeSubscription.closed) {
+            return;
+        }
+        this.wakeSubscription = merge(fromEvent(document, 'visibilitychange'), fromEvent(window, 'focus'))
+            .subscribe(() => this.onWidgetWake());
+        this.subscriptions.push(this.wakeSubscription);
+    }
+
+    private onWidgetWake() {
+        if (document.visibilityState === 'hidden' || !this.tiledeskAuthService.isVisitorSession()) {
+            return;
+        }
+        const visitor = this.injector.get(VisitorSessionService);
+        const current = visitor.current();
+        if (!current || current.expiresAt - Date.now() > VISITOR_RENEW_MARGIN_MS) {
+            return;
+        }
+        visitor.token().catch((error) => {
+            // backoff / end are handled by the session; the next API call or recover deals with it
+            this.logger.warn('[APP-COMP] wake: visitor token refresh failed', error && error.code);
+        });
     }
 
     /**

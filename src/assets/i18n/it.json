@@ -125,6 +125,7 @@
   "SKIP_TO_COMPOSER": "Salta al campo del messaggio",
   "STREAM_AUDIO": "Usa la modalità vocale",
   "VOICE_CONNECTING": "Connessione...",
+  "VOICE_UNAVAILABLE": "La voce non è disponibile",
   "VOICE_LISTENING": "In ascolto...",
   "VOICE_PROCESSING": "Elaborazione..."
 }

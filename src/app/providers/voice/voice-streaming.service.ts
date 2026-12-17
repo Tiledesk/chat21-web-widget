@@ -1,4 +1,5 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
+import { TiledeskAuthService } from 'src/chat21-core/providers/tiledesk/tiledesk-auth.service';
 import { Observable, Subject } from 'rxjs';
 import { LoggerInstance } from 'src/chat21-core/providers/logger/loggerInstance';
 import { LoggerService } from 'src/chat21-core/providers/abstract/logger.service';
@@ -66,6 +67,8 @@ export class VoiceStreamingService {
   /** Emits one debug log when the first chunk is dropped due to muting; reset on unmute. */
   private _mutedDropLogged = false;
 
+  private readonly tiledeskAuth = inject(TiledeskAuthService, { optional: true });
+
   constructor(private readonly appConfig: AppConfigService) { }
 
   readonly state$: Observable<VoiceStreamingConnectionState> = this._state$.asObservable();
@@ -106,6 +109,12 @@ export class VoiceStreamingService {
     config: VoiceStreamingSessionConfig,
     opts?: { sharedMediaStream?: MediaStream },
   ): Promise<void> {
+    if (this.tiledeskAuth && this.tiledeskAuth.isVisitorSession()) {
+      // no token in URLs: the voice WebSocket (?token=) does not start in a visitor-token session
+      // (the voice proxy moves to visitor tokens in Plan 8)
+      this.logger.warn('[VoiceStreaming] voice is not available in visitor-token sessions');
+      throw new Error('voice unavailable in visitor-token sessions');
+    }
     await this.stop({ discard: true });
     this.setState('connecting');
     this.localChunks = [];

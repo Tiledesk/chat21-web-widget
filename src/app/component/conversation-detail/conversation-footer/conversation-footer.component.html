@@ -170,7 +170,10 @@
           class="chat21-textarea-button chat21-stream-button"
           [class.active]="isStreamAudioActive || isStreamAudioConnecting || (!textInputTextArea && !hideTextReply)"
           [class.chat21-stream-button--expanded]="isStreamAudioActive || isStreamAudioConnecting"
-          (click)="onStreamPressed($event)" [attr.aria-label]="(isStreamAudioActive || isStreamAudioConnecting) ? (translationMap?.get('CLOSE') || 'Chiudi stream') : (translationMap?.get('STREAM_AUDIO') || 'Stream audio')">
+          [class.chat21-stream-button--unavailable]="voiceUnavailable"
+          [attr.aria-disabled]="voiceUnavailable ? 'true' : null"
+          [attr.title]="voiceUnavailable ? streamButtonLabel : null"
+          (click)="onStreamPressed($event)" [attr.aria-label]="streamButtonLabel">
           <chat-stream-audio-spectrum
             mode="button"
             [active]="isStreamAudioActive || isStreamAudioConnecting"

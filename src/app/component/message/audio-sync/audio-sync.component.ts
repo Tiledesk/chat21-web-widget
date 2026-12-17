@@ -8,13 +8,15 @@ import {
   OnDestroy,
   SimpleChanges,
   ViewChild,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
+  inject
 } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { MessageModel } from 'src/chat21-core/models/message';
 import { TtsAudioPlaybackCoordinator } from 'src/app/providers/tts-audio-playback-coordinator.service';
 import { VoiceService } from 'src/app/providers/voice/voice.service';
 import { Globals } from 'src/app/utils/globals';
+import { TiledeskAuthService } from 'src/chat21-core/providers/tiledesk/tiledesk-auth.service';
 
 /** HAVE_METADATA: metadati già disponibili (tipico audio servito da cache). */
 const HAVE_METADATA = 1;
@@ -61,6 +63,7 @@ export class AudioSyncComponent implements AfterViewInit, OnChanges, OnDestroy {
   private micSpeechSub?: Subscription;
   private stopAllSub?: Subscription;
   private preemptSub?: Subscription;
+  private readonly tiledeskAuth = inject(TiledeskAuthService, { optional: true });
 
   constructor(
     private readonly cdr: ChangeDetectorRef,
@@ -299,6 +302,16 @@ export class AudioSyncComponent implements AfterViewInit, OnChanges, OnDestroy {
 
   private startPlayback(audio: HTMLAudioElement): void {
     const messageSrc = (this.message as any)?.metadata?.src as string | undefined;
+
+    if (this.message?.type === 'tts' && this.tiledeskAuth && this.tiledeskAuth.isVisitorSession()) {
+      // voice off in a visitor-token session: never send the visitor token to the speech proxy
+      if (messageSrc) {
+        this.playDirectUrl(audio, messageSrc);
+        return;
+      }
+      this.handlePlaybackError();
+      return;
+    }
 
     if (this.message?.type === 'tts') {
       const streamEndpoint = this.voiceService.proxyTtsStreamUrl;

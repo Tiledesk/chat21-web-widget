@@ -57,7 +57,8 @@ import { IconComponent } from './component/icon/icon.component';
 import { AppConfigService } from './providers/app-config.service';
 import { BrowserModule } from '@angular/platform-browser';
 import { APP_INITIALIZER, NgModule } from '@angular/core';
-import { HttpClient, provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
+import { HttpClient, provideHttpClient, withInterceptors, withInterceptorsFromDi, withXhr } from '@angular/common/http';
+import { visitorAuthInterceptor } from 'src/chat21-core/providers/tiledesk/visitor-auth.interceptor';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { A11yModule } from '@angular/cdk/a11y';
 import { environment } from 'src/environments/environment';
@@ -422,7 +423,8 @@ export function uploadFactory(http: HttpClient, appConfig: AppConfigService, app
     BrandService,
     { provide: SpeechToTextProvider, useExisting: OpenAiVoiceProviderService },
     { provide: TextToSpeechProvider, useExisting: OpenAiVoiceProviderService },
-    provideHttpClient(withXhr(), withInterceptorsFromDi())
+    // visitorAuthInterceptor: a no-op in legacy (and for a legacy guest resumed in dual)
+    provideHttpClient(withXhr(), withInterceptors([visitorAuthInterceptor]), withInterceptorsFromDi())
   ],
   bootstrap: [AppComponent]
 })

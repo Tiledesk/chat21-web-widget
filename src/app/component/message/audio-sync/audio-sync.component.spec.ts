@@ -6,10 +6,12 @@ import { AudioSyncComponent } from './audio-sync.component';
 import { TtsAudioPlaybackCoordinator } from 'src/app/providers/tts-audio-playback-coordinator.service';
 import { VoiceService } from 'src/app/providers/voice/voice.service';
 import { Globals } from 'src/app/utils/globals';
+import { TiledeskAuthService } from 'src/chat21-core/providers/tiledesk/tiledesk-auth.service';
 
 describe('AudioSyncComponent', () => {
   let component: AudioSyncComponent;
   let fixture: ComponentFixture<AudioSyncComponent>;
+  let visitorSession = false;
   let voiceService: {
     proxyTtsStreamUrl: string | null;
     proxyTtsUrl: string | null;
@@ -45,9 +47,11 @@ describe('AudioSyncComponent', () => {
         },
         { provide: Globals, useValue: { tiledeskToken: 'JWT test-token', jwt: '' } },
         { provide: VoiceService, useValue: voiceService },
+        { provide: TiledeskAuthService, useValue: { isVisitorSession: () => visitorSession } },
       ],
     }).compileComponents();
 
+    visitorSession = false;
     fixture = TestBed.createComponent(AudioSyncComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -107,6 +111,40 @@ describe('AudioSyncComponent', () => {
     expect(body).toEqual({
       text: 'hello',
       outputFormat: 'pcm_16000',
+    });
+  });
+
+  describe('visitor-token session (voice off)', () => {
+    beforeEach(() => { visitorSession = true; });
+
+    it('TTS message with a src: plays the src directly, never calls the speech proxy with the visitor token', () => {
+      component.message = { uid: 'm1', type: 'tts', text: 'hello', metadata: { src: 'https://files.test/a.mp3' }, isJustRecived: true } as any;
+      const audio = document.createElement('audio');
+      const startStreaming = spyOn(component as any, 'startStreamingFromEndpoint').and.stub();
+      const fetchFull = spyOn(component as any, 'fetchFullFileFromEndpoint').and.stub();
+      const direct = spyOn(component as any, 'playDirectUrl').and.stub();
+      const fetchSpy = spyOn(window, 'fetch').and.stub();
+
+      (component as any).startPlayback(audio);
+
+      expect(startStreaming).not.toHaveBeenCalled();
+      expect(fetchFull).not.toHaveBeenCalled();
+      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(direct).toHaveBeenCalledWith(audio, 'https://files.test/a.mp3');
+    });
+
+    it('TTS message without a src: playback error, no proxy request', () => {
+      component.message = { uid: 'm1', type: 'tts', text: 'hello', metadata: {}, isJustRecived: true } as any;
+      const audio = document.createElement('audio');
+      const startStreaming = spyOn(component as any, 'startStreamingFromEndpoint').and.stub();
+      const fetchFull = spyOn(component as any, 'fetchFullFileFromEndpoint').and.stub();
+      const failed = spyOn(component as any, 'handlePlaybackError').and.stub();
+
+      (component as any).startPlayback(audio);
+
+      expect(startStreaming).not.toHaveBeenCalled();
+      expect(fetchFull).not.toHaveBeenCalled();
+      expect(failed).toHaveBeenCalled();
     });
   });
 });
