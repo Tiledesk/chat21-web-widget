@@ -10,6 +10,7 @@ import {
   VisitorSessionEnded,
   VisitorSessionService,
   VisitorUnavailable,
+  VISITOR_409_REREAD_MS,
 } from './visitor-session.service';
 
 const API = 'http://api.test/api/';
@@ -166,6 +167,33 @@ describe('VisitorSessionService', () => {
     http.verify();
   });
 
+  describe('waitForRetry()', () => {
+    it('rejects at once when no retry is scheduled', async () => {
+      await startAnonymous(1);
+      await expectAsync(service.waitForRetry()).toBeRejectedWith(jasmine.any(VisitorUnavailable));
+      http.verify();
+    });
+
+    it('settles with the scheduled attempt, not with an expired current token', async () => {
+      await startAnonymous(1);
+      jasmine.clock().tick(840000);
+      fail(await expectReq(RENEW), 503); // timer renew fails, backoff 2 s
+      await flush();
+      jasmine.clock().tick(60000 - 1000); // the old token has expired, the retry is still due
+      fail(await expectReq(RENEW), 503);
+      await flush();
+      const waited = service.waitForRetry();
+      const done = jasmine.createSpy('done');
+      waited.then(done);
+      await flush();
+      expect(done).not.toHaveBeenCalled();
+      jasmine.clock().tick(30000);
+      (await expectReq(RENEW)).flush(ok(2));
+      expect(await waited).toBe('Bearer jwt-2');
+      http.verify();
+    });
+  });
+
   describe('two tabs: 409 re-reads storage', () => {
     it('retries once with the credential the other tab stored', async () => {
       await startAnonymous(1);
@@ -180,6 +208,42 @@ describe('VisitorSessionService', () => {
       expect(await p).toBe('Bearer jwt-3');
       expect(storage.data['visitorCredential']).toBe('cred-3');
       http.expectNone(ISSUE);
+      http.verify();
+    });
+
+    it('409 and storage still holds the credential just sent → wait, re-read, then renew with what the other tab stored', async () => {
+      await startAnonymous(1);
+      const p = service.renewNow();
+      fail(await expectReq(RENEW), 409); // the other tab's answer has not been stored yet
+      await flush();
+      http.expectNone(RENEW); // no immediate replay of the same credential
+      storage.data['visitorCredential'] = 'cred-2'; // the other tab stores its answer
+      jasmine.clock().tick(VISITOR_409_REREAD_MS);
+      const retry = await expectReq(RENEW);
+      expect(retry.request.body).toEqual({ visitorCredential: 'cred-2' });
+      retry.flush(ok(3));
+      expect(await p).toBe('Bearer jwt-3');
+      http.expectNone(ISSUE);
+      http.verify();
+    });
+
+    it('409 and storage unchanged after the wait → backoff with the stored credential (README contract), no new visitor', async () => {
+      await startAnonymous(1);
+      const p = service.renewNow();
+      fail(await expectReq(RENEW), 409);
+      await flush();
+      jasmine.clock().tick(VISITOR_409_REREAD_MS);
+      await expectAsync(p).toBeRejectedWith(jasmine.any(VisitorUnavailable));
+      http.expectNone(RENEW);
+      http.expectNone(ISSUE);
+      expect(service.isRetryScheduled()).toBeTrue();
+      jasmine.clock().tick(2000);
+      const again = await expectReq(RENEW);
+      expect(again.request.body).toEqual({ visitorCredential: 'cred-1' });
+      again.flush(ok(4));
+      await flush();
+      expect(service.tokenSync()).toBe('Bearer jwt-4');
+      expect(service.isRetryScheduled()).toBeFalse();
       http.verify();
     });
 
@@ -525,6 +589,33 @@ describe('VisitorSessionService', () => {
     http.verify();
   });
 
+  describe('storage setItem throws (quota exceeded, …) (T1 M4)', () => {
+    for (const which of ['visitorCredential', 'visitorId']) {
+      it('writing ' + which + ' throws → the rotated credential is kept in memory, no raw DOMException, the next renew uses it', async () => {
+        storage.data['visitorCredential'] = 'cred-0';
+        storage.data['visitorId'] = 'v-1';
+        const realSet = storage.setItem.bind(storage);
+        spyOn(storage, 'setItem').and.callFake((key: string, value: any) => {
+          if (key === which) {
+            throw new DOMException('quota', 'QuotaExceededError');
+          }
+          realSet(key, value);
+        });
+        const p = service.start('proj1');
+        (await expectReq(RENEW)).flush(ok(1));
+        const s1 = await p;
+        expect(s1.bearer).toBe('Bearer jwt-1');
+        const r = service.renewNow();
+        const req = await expectReq(RENEW);
+        expect(req.request.body).toEqual({ visitorCredential: 'cred-1' });
+        req.flush(ok(2));
+        expect(await r).toBe('Bearer jwt-2');
+        expect(JSON.stringify(logger.warn.calls.allArgs())).not.toMatch(/cred-|jwt-/);
+        http.verify();
+      });
+    }
+  });
+
   it('site storage cleared by the customer → the next renew starts a new anonymous visitor', async () => {
     await startAnonymous(1);
     storage.clear();
@@ -582,7 +673,9 @@ describe('VisitorSessionService', () => {
     await startAnonymous(1);
     // 409 → retry → 401 → new visitor
     let p: Promise<any> = service.renewNow();
-    fail(await expectReq(RENEW), 409);
+    const first = await expectReq(RENEW);
+    storage.data['visitorCredential'] = 'cred-x'; // another tab rotated it
+    fail(first, 409);
     fail(await expectReq(RENEW), 401);
     (await expectReq(ISSUE)).flush(ok(2));
     await p;

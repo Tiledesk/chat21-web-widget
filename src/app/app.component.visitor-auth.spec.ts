@@ -29,6 +29,7 @@ import { LocalSessionStorage } from 'src/chat21-core/providers/localSessionStora
 import {
   VisitorSessionEnded,
   VisitorSessionService,
+  VisitorUnavailable,
 } from 'src/chat21-core/providers/tiledesk/visitor-session.service';
 
 const API = 'http://api.test/api/';
@@ -47,7 +48,8 @@ function fakeVisitor(storage: LocalSessionStorage) {
   const listeners: Array<(b: string | null) => void> = [];
   let current: any = null;
   const v = jasmine.createSpyObj('VisitorSessionService',
-    ['start', 'exchange', 'token', 'tokenSync', 'onToken', 'renewNow', 'end', 'current']);
+    ['start', 'exchange', 'token', 'tokenSync', 'onToken', 'renewNow', 'end', 'current', 'isRetryScheduled', 'waitForRetry']);
+  v.isRetryScheduled.and.returnValue(false);
   v.onToken.and.callFake((cb: any) => { listeners.push(cb); return () => { }; });
   v.tokenSync.and.callFake(() => current ? current.bearer : null);
   v.current.and.callFake(() => current ? { ...current } : null);
@@ -336,6 +338,47 @@ describe('AppComponent sign-in on visitor tokens', () => {
       await flush();
       http.expectNone(API + 'auth/signinAnonymously');
       expect(messaging.createCustomToken).not.toHaveBeenCalled();
+    });
+
+    describe('A-I1: the first renew fails transiently and the session retries in the background', () => {
+      let retry: { resolve: (b: string) => void, reject: (e: any) => void };
+
+      beforeEach(() => {
+        visitor.start.and.returnValue(Promise.reject(new VisitorUnavailable()));
+        visitor.isRetryScheduled.and.returnValue(true);
+        visitor.waitForRetry.and.callFake(() => new Promise<string>((resolve, reject) => { retry = { resolve, reject }; }));
+      });
+
+      it('the retry succeeds → sign-in completes once (createCustomToken with the new bearer), even after another authenticate()', async () => {
+        (component as any).authenticate();
+        await flush();
+        expect(messaging.createCustomToken).not.toHaveBeenCalled();
+        // a launcher click while waiting must not start a second sign-in
+        (component as any).authenticate();
+        await flush();
+        expect(visitor.start).toHaveBeenCalledTimes(1);
+        visitor.isRetryScheduled.and.returnValue(false);
+        visitor.emit(session('v-1', 2));
+        retry.resolve('Bearer jwt-2');
+        await flush();
+        expect(messaging.createCustomToken).toHaveBeenCalledOnceWith('Bearer jwt-2');
+        expect(component.g.tiledeskToken).toBe('Bearer jwt-2');
+        expect(component.tiledeskAuthService.getCurrentUser().uid).toBe('v-1');
+        // after completion a new authenticate() runs normally again
+        visitor.resolveWith('start', session('v-1', 3));
+        (component as any).authenticate();
+        await flush();
+        expect(visitor.start).toHaveBeenCalledTimes(2);
+      });
+
+      it('the session is ended while waiting → no sign-in completion', async () => {
+        (component as any).authenticate();
+        await flush();
+        retry.reject(new VisitorSessionEnded('visitor session replaced'));
+        await flush();
+        expect(messaging.createCustomToken).not.toHaveBeenCalled();
+        expect(component.g.tiledeskToken).toBeNull();
+      });
     });
 
     it('createCustomToken 410 → messaging-unavailable notice', () => {

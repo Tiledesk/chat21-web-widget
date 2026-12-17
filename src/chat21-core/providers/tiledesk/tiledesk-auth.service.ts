@@ -8,7 +8,7 @@ import { LoggerInstance } from '../logger/loggerInstance';
 import { clearStoredRecipientId } from '../../utils/recipient-id-storage';
 import { LOCALSTORAGE_KEYS } from '../../../app/utils/constants';
 import { isVisitorTokenMode, WidgetAuthMode } from './auth-mode';
-import { isVisitorSessionOver, VISITOR_CREDENTIAL_KEY, VisitorSession, VisitorSessionService } from './visitor-session.service';
+import { isVisitorSessionOver, VISITOR_CREDENTIAL_KEY, VisitorSession, VisitorSessionEnded, VisitorSessionService } from './visitor-session.service';
 // @Injectable({ providedIn: 'root' })
 @Injectable()
 export class TiledeskAuthService {
@@ -158,8 +158,10 @@ export class TiledeskAuthService {
   signInAnonymously(projectID: string): Promise<any> {
     this.logger.debug('[TILEDESK-AUTH] - signInAnonymously - projectID', projectID);
     if (this.isVisitorTokenMode()) {
-      // resume the stored visitor (renew) or issue a new anonymous visitor
-      return this.startVisitorSession(() => this.visitor().start(projectID)).then(() => this.tiledeskToken);
+      // resume the stored visitor (renew) or issue a new anonymous visitor; a transient failure of
+      // that first renew waits for the session's scheduled retry, so the sign-in still completes
+      return this.startVisitorSession(() => this.visitor().start(projectID)
+        .catch((error) => this.awaitScheduledRetry(error))).then(() => this.tiledeskToken);
     }
     const httpHeaders = new HttpHeaders();
 
@@ -351,6 +353,31 @@ export class TiledeskAuthService {
     }).finally(() => {
       this.signingIn--;
     });
+  }
+
+  /**
+   * start() failed transiently (409 → 409, 429 / 503 / network) and the session scheduled a backoff
+   * retry: wait for that attempt and resolve with the session it yields. Each
+   * further transient failure waits for the next attempt. Anything else (refused, ended, replaced by
+   * logout / exchange / project switch, no retry scheduled) rejects: the caller does not complete.
+   */
+  private async awaitScheduledRetry(error: any): Promise<VisitorSession> {
+    const visitor = this.visitor();
+    let last = error;
+    while (last && last.code === 'visitor_unavailable' && visitor.isRetryScheduled()) {
+      this.logger.warn('[TILEDESK-AUTH] visitor sign-in waits for the scheduled retry');
+      try {
+        await visitor.waitForRetry();
+        const current = visitor.current();
+        if (current) {
+          return current;
+        }
+        last = new VisitorSessionEnded();
+      } catch (e) {
+        last = e;
+      }
+    }
+    return Promise.reject(last);
   }
 
   /** true (and currentUser switched) when a new token belongs to another visitor than the signed-in one */

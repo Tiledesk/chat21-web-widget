@@ -16,6 +16,11 @@ export const VISITOR_ID_KEY = 'visitorId';
 export const VISITOR_RENEW_MARGIN_MS = 60 * 1000;
 /** Backoff after 429 / 503 / network errors on renew: 2, 4, 8, 16, then 30 s for every further try. */
 export const VISITOR_BACKOFF_SECONDS = [2, 4, 8, 16, 30];
+/**
+ * 409 while storage still holds the credential just sent: another tab's rotation may not have been
+ * stored yet. Wait this long and re-read storage before backing off (identity-service README contract).
+ */
+export const VISITOR_409_REREAD_MS = 1000;
 
 export type VisitorKind = 'anonymous' | 'customer';
 
@@ -211,6 +216,23 @@ export class VisitorSessionService {
     return () => { this.listeners.delete(cb); };
   }
 
+  /** true while a backoff retry is scheduled (a transient failure; token() waits for that attempt). */
+  isRetryScheduled(): boolean {
+    return !!this.retryTimer;
+  }
+
+  /**
+   * Settles with the scheduled backoff attempt: its new token, or its error (VisitorUnavailable when it
+   * failed transiently again and the next attempt is scheduled; VisitorSessionEnded when end(),
+   * exchange() or a project switch took over). Rejects at once when no retry is scheduled.
+   */
+  waitForRetry(): Promise<string> {
+    if (!this.retryTimer) {
+      return Promise.reject(new VisitorUnavailable('no retry scheduled'));
+    }
+    return this.nextAttempt();
+  }
+
   /** Renew now (single-flight: concurrent callers share one request). */
   renewNow(): Promise<string> {
     if (this.inflight) {
@@ -313,7 +335,18 @@ export class VisitorSessionService {
       // 409: this credential was rotated moments ago, most likely by another tab that stored
       // the successor. Retry once with what storage holds now, never the in-memory old value.
       this.log('debug', '[VisitorSession] renew 409, retrying with the stored credential');
-      const stored = this.readCredential();
+      let stored = this.readCredential();
+      if (stored === credential) {
+        // the other tab's answer may not be stored yet: wait briefly and re-read. Still the same
+        // credential → the answer was lost; back off with it (identity-service README contract),
+        // never replay it at once
+        await delay(VISITOR_409_REREAD_MS);
+        this.checkGeneration(gen);
+        stored = this.readCredential();
+        if (stored === credential) {
+          return this.onRenewFailure(503, gen);
+        }
+      }
       if (!stored) {
         return this.recoverEndedSession(gen);
       }
@@ -487,9 +520,16 @@ export class VisitorSessionService {
     if (this.memoryOnly()) {
       return;
     }
-    this.appStorage.setItem(VISITOR_CREDENTIAL_KEY, credential);
-    this.appStorage.setItem(VISITOR_ID_KEY, visitorId);
-    if (this.appStorage.getItem(VISITOR_CREDENTIAL_KEY) !== credential) {
+    let kept = false;
+    try {
+      this.appStorage.setItem(VISITOR_CREDENTIAL_KEY, credential);
+      this.appStorage.setItem(VISITOR_ID_KEY, visitorId);
+      kept = this.appStorage.getItem(VISITOR_CREDENTIAL_KEY) === credential;
+    } catch (e) {
+      // quota exceeded, storage blocked, …: the server already rotated, so never lose the new credential
+      kept = false;
+    }
+    if (!kept) {
       // storage unavailable (blocked third-party storage, …): keep the credential in memory for this page
       this.log('warn', '[VisitorSession] storage did not keep the visitor credential, using memory');
       this.storageBroken = true;
@@ -598,6 +638,10 @@ export function isCustomerVisitorId(visitorId: string | null | undefined): boole
 /** The token part of an Authorization value ("Bearer x", "JWT x" or "x"). */
 function rawToken(value: string): string {
   return typeof value === 'string' ? value.trim().replace(/^(Bearer|JWT)\s+/i, '').trim() : '';
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise(resolve => setTimeout(resolve, ms));
 }
 
 function statusOf(e: any): number {

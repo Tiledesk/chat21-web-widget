@@ -125,6 +125,8 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
   private recipientIdLegacyAllowed: boolean = false;
   /** visitor-token modes: the customer JWT (URL param or last signInWithCustomToken), memory only, never stored */
   private customerJwt: string | null = null;
+  /** an anonymous visitor sign-in is in progress (it may wait for the session's backoff retry) */
+  private visitorSignInPending = false;
 
   //network status
   isOnline: boolean = true;
@@ -772,6 +774,12 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
                 .catch(() => { /* logged, signed out */ });
             return;
         }
+        if (this.visitorSignInPending && this.injector.get(VisitorSessionService).isRetryScheduled()) {
+            // a sign-in is already waiting for the session's scheduled retry: it completes once
+            this.logger.debug('[APP-COMP] authenticate: visitor sign-in already in progress');
+            return;
+        }
+        this.visitorSignInPending = true;
         const previousUid = this.getCurrentUid();
         this.tiledeskAuthService.signInAnonymously(this.g.projectid).then((bearer) => {
             const user = this.tiledeskAuthService.getCurrentUser();
@@ -782,6 +790,8 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
             this.messagingAuthService.createCustomToken(bearer);
         }).catch((error) => {
             this.logger.error('[APP-COMP] authenticate: visitor sign-in failed', error && (error.code || error.status));
+        }).finally(() => {
+            this.visitorSignInPending = false;
         });
     }
 
