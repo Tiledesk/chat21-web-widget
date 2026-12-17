@@ -371,6 +371,40 @@ describe('AppComponent sign-in on visitor tokens', () => {
         expect(visitor.start).toHaveBeenCalledTimes(2);
       });
 
+      it('I-1: a launcher click while the retry attempt is in flight (no retry scheduled any more) → still one completion', async () => {
+        (component as any).authenticate();
+        await flush();
+        // the scheduled attempt fired: its request is in flight, so no retry is scheduled right now
+        visitor.isRetryScheduled.and.returnValue(false);
+        (component as any).authenticate();
+        await flush();
+        expect(visitor.start).toHaveBeenCalledTimes(1);
+        visitor.emit(session('v-1', 2));
+        retry.resolve('Bearer jwt-2');
+        await flush();
+        expect(messaging.createCustomToken).toHaveBeenCalledOnceWith('Bearer jwt-2');
+      });
+
+      it('I-1: sign-out while waiting, then a new sign-in → the old one never completes nor clears the new one\'s flag', async () => {
+        (component as any).authenticate();
+        await flush();
+        const oldRetry = retry;
+        component.signOut();
+        await flush();
+        // the new sign-in starts at once (not blocked by the old flag) and waits for its own retry
+        (component as any).authenticate();
+        await flush();
+        expect(visitor.start).toHaveBeenCalledTimes(2);
+        // the old sign-in settles late: it must not complete, and must not release the new sign-in's flag
+        visitor.emit(session('v-1', 2));
+        oldRetry.resolve('Bearer jwt-2');
+        await flush();
+        expect(messaging.createCustomToken).not.toHaveBeenCalled();
+        (component as any).authenticate();
+        await flush();
+        expect(visitor.start).toHaveBeenCalledTimes(2);
+      });
+
       it('the session is ended while waiting → no sign-in completion', async () => {
         (component as any).authenticate();
         await flush();

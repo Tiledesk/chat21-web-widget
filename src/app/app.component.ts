@@ -127,6 +127,8 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
   private customerJwt: string | null = null;
   /** an anonymous visitor sign-in is in progress (it may wait for the session's backoff retry) */
   private visitorSignInPending = false;
+  /** bumped by every visitor sign-in and by sign-out: only the latest sign-in completes or clears the flag */
+  private visitorSignInSeq = 0;
 
   //network status
   isOnline: boolean = true;
@@ -774,14 +776,21 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
                 .catch(() => { /* logged, signed out */ });
             return;
         }
-        if (this.visitorSignInPending && this.injector.get(VisitorSessionService).isRetryScheduled()) {
-            // a sign-in is already waiting for the session's scheduled retry: it completes once
+        if (this.visitorSignInPending) {
+            // a sign-in is in flight (first request, or waiting for / running the session's scheduled
+            // retry): it completes once; a sign-out resets the flag
             this.logger.debug('[APP-COMP] authenticate: visitor sign-in already in progress');
             return;
         }
+        const seq = ++this.visitorSignInSeq;
         this.visitorSignInPending = true;
         const previousUid = this.getCurrentUid();
         this.tiledeskAuthService.signInAnonymously(this.g.projectid).then((bearer) => {
+            if (seq !== this.visitorSignInSeq) {
+                // signed out (or superseded) meanwhile: this sign-in no longer completes
+                this.logger.debug('[APP-COMP] authenticate: stale visitor sign-in ignored');
+                return;
+            }
             const user = this.tiledeskAuthService.getCurrentUser();
             if (previousUid && user && previousUid !== user.uid) {
                 this.resetRecipientIdForNewIdentity();
@@ -791,7 +800,9 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         }).catch((error) => {
             this.logger.error('[APP-COMP] authenticate: visitor sign-in failed', error && (error.code || error.status));
         }).finally(() => {
-            this.visitorSignInPending = false;
+            if (seq === this.visitorSignInSeq) {
+                this.visitorSignInPending = false;
+            }
         });
     }
 
@@ -1314,6 +1325,10 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         if (forgetCustomerJwt) {
             this.customerJwt = null;
         }
+        // a visitor sign-in still in flight belongs to the session being ended: it must not complete,
+        // and must not block the next sign-in
+        this.visitorSignInSeq++;
+        this.visitorSignInPending = false;
         if (this.g.isLogged !== true && this.tiledeskAuthService.isVisitorSession()) {
             // visitor session not (yet) online on MQTT — keycloak 410, or dual before 'online':
             // still end it, so a shared device never resumes this visitor
