@@ -116,6 +116,7 @@ A few things are updated in the Chat dashboard when an agent starts chatting wit
 First, the agent will be able to tell the visitor is authenticated by the authenticated checkmark overlay on the visitor's avatar.
 
 <img src="https://raw.githubusercontent.com/Tiledesk/tiledesk-docs/master/docs/authuser.png"/>
+
 # Visitor tokens (`AUTH_MODE`)
 
 The widget's runtime config (`widget-config.json`, rendered from `src/widget-config-template.json`) has an `authMode` key, set by the `AUTH_MODE` environment variable of the container: `legacy`, `dual` or `keycloak`. A missing, empty or unknown value means `legacy`.
