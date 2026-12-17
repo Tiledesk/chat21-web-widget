@@ -524,8 +524,10 @@ export class VisitorSessionService {
     let before: any = null;
     try {
       before = this.appStorage.getItem(VISITOR_CREDENTIAL_KEY);
-      this.appStorage.setItem(VISITOR_CREDENTIAL_KEY, credential);
+      // visitorId first, credential last: a credential another tab writes in between always lands after
+      // its own visitorId, so the pair left in storage stays consistent
       this.appStorage.setItem(VISITOR_ID_KEY, visitorId);
+      this.appStorage.setItem(VISITOR_CREDENTIAL_KEY, credential);
       kept = this.appStorage.getItem(VISITOR_CREDENTIAL_KEY) === credential;
     } catch (e) {
       // quota exceeded, storage blocked, …: the server already rotated, so never lose the new credential

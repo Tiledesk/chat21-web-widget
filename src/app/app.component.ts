@@ -18,6 +18,7 @@ import { LoggerInstance } from 'src/chat21-core/providers/logger/loggerInstance'
 import { TiledeskAuthService } from 'src/chat21-core/providers/tiledesk/tiledesk-auth.service';
 import { isVisitorTokenMode, resolveWidgetAuthMode, WidgetAuthMode, withoutCustomerJwt } from 'src/chat21-core/providers/tiledesk/auth-mode';
 import { isVisitorSessionOver, isVisitorSessionReplaced, VISITOR_RENEW_MARGIN_MS, VisitorSessionService } from 'src/chat21-core/providers/tiledesk/visitor-session.service';
+
 import { fromEvent, merge } from 'rxjs';
 import { TiledeskRequestsService } from 'src/chat21-core/providers/tiledesk/tiledesk-requests.service';
 /** CONVERSATIONS - MESSAGE SERVICES */
@@ -63,6 +64,9 @@ interface MessageObj {
   projectid?: string;
   channelType?: string;
 }
+
+/** a visitor sign-in pending for longer than this (a request that never settles) no longer blocks authenticate() */
+const VISITOR_SIGN_IN_STALE_MS = 60000;
 
 @Component({
     selector: 'chat-root',
@@ -129,6 +133,8 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
   private visitorSignInPending = false;
   /** bumped by every visitor sign-in and by sign-out: only the latest sign-in completes or clears the flag */
   private visitorSignInSeq = 0;
+  /** Date.now() when the pending visitor sign-in started */
+  private visitorSignInSince = 0;
 
   //network status
   isOnline: boolean = true;
@@ -776,16 +782,19 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
                 .catch(() => { /* logged, signed out */ });
             return;
         }
-        if (this.visitorSignInPending) {
+        if (this.visitorSignInPending && Date.now() - this.visitorSignInSince < VISITOR_SIGN_IN_STALE_MS) {
             // a sign-in is in flight (first request, or waiting for / running the session's scheduled
-            // retry): it completes once; a sign-out resets the flag
+            // retry): it completes once; a sign-out or another sign-in releases it
             this.logger.debug('[APP-COMP] authenticate: visitor sign-in already in progress');
             return;
         }
+        // none in flight, or one hanging for longer than VISITOR_SIGN_IN_STALE_MS (a request that never
+        // settles): this one supersedes it
         const seq = ++this.visitorSignInSeq;
         this.visitorSignInPending = true;
+        this.visitorSignInSince = Date.now();
         const previousUid = this.getCurrentUid();
-        this.tiledeskAuthService.signInAnonymously(this.g.projectid).then((bearer) => {
+        Promise.resolve().then(() => this.tiledeskAuthService.signInAnonymously(this.g.projectid)).then((bearer) => {
             if (seq !== this.visitorSignInSeq) {
                 // signed out (or superseded) meanwhile: this sign-in no longer completes
                 this.logger.debug('[APP-COMP] authenticate: stale visitor sign-in ignored');
@@ -833,7 +842,21 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     /** dual / keycloak: exchange the customer JWT for a customer visitor (same JS API for the host page) */
+    /** A visitor sign-in still in flight no longer completes and no longer blocks authenticate(). */
+    private releaseVisitorSignIn(): void {
+        this.visitorSignInSeq++;
+        this.visitorSignInPending = false;
+    }
+
+    /** Ends the auth session (visitor: VisitorSessionService.end(); legacy: today's logOut). */
+    private endAuthSession(): void {
+        this.releaseVisitorSignIn();
+        this.tiledeskAuthService.logOut();
+    }
+
     private signInCustomerVisitor(customerJwt: string): Promise<UserModel> {
+        // a pending anonymous sign-in is superseded by the customer sign-in
+        this.releaseVisitorSignIn();
         this.customerJwt = customerJwt;
         this.recipientIdLegacyAllowed = false;
         if (!this.appStorageService.getItem(LOCALSTORAGE_KEYS.RECIPIENT_ID_OWNER)) {
@@ -859,6 +882,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     private signInWithLegacyToken(token: string, signIn: (token: string) => Promise<UserModel>):Promise<UserModel> {
+        this.releaseVisitorSignIn();
         const that = this;
         const storedTiledeskToken = this.appStorageService.getItem(LOCALSTORAGE_KEYS.TILEDESK_TOKEN);
         this.recipientIdLegacyAllowed = storedTiledeskToken === token;
@@ -897,7 +921,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         if (this.isVisitorMode()) {
             // as today: a new anonymous identity (end the current visitor, forget a customer JWT)
             this.customerJwt = null;
-            this.tiledeskAuthService.logOut();
+            this.endAuthSession();
         }
         return this.tiledeskAuthService.signInAnonymously(this.g.projectid).then((tiledeskToken) => {
             this.resetRecipientIdForNewIdentity();
@@ -1326,15 +1350,14 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
             this.customerJwt = null;
         }
         // a visitor sign-in still in flight belongs to the session being ended: it must not complete,
-        // and must not block the next sign-in
-        this.visitorSignInSeq++;
-        this.visitorSignInPending = false;
+        // and must not block the next sign-in (also when no logOut follows below)
+        this.releaseVisitorSignIn();
         if (this.g.isLogged !== true && this.tiledeskAuthService.isVisitorSession()) {
             // visitor session not (yet) online on MQTT — keycloak 410, or dual before 'online':
             // still end it, so a shared device never resumes this visitor
             this.logger.debug('[APP-COMP] SIGNOUT: visitor session not online, ending it');
             this.appStorageService.clear();
-            this.tiledeskAuthService.logOut();
+            this.endAuthSession();
             this.g.tiledeskToken = null;
             return Promise.resolve(true);
         }
@@ -1348,7 +1371,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
             this.appStorageService.clear();
             this.presenceService.removePresence();
             // visitor session: ends it (VisitorSessionService.end()); legacy: today's logOut
-            this.tiledeskAuthService.logOut();
+            this.endAuthSession();
             return this.messagingAuthService.logout();
             // this.authService.signOut(-2);
         }
@@ -1387,7 +1410,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         clearStoredRecipientId(this.appStorageService);
         this.g.tiledeskToken = null;
         this.g.setParameter('isLogged', false);
-        this.tiledeskAuthService.logOut();
+        this.endAuthSession();
         this.authenticate();
         return true;
     }
@@ -1418,7 +1441,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
             this.staleTokenRecovered = true;
             clearStoredRecipientId(this.appStorageService);
             this.g.setParameter('isLogged', false);
-            this.tiledeskAuthService.logOut();
+            this.endAuthSession();
             this.authenticate();
         });
         return true;
@@ -1544,7 +1567,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         if (!this.tiledeskAuthService.getCurrentUser()) {
             this.logger.debug('[APP-COMP] reInit ma NON SONO LOGGATO!');
         } else {
-            this.tiledeskAuthService.logOut();
+            this.endAuthSession();
             this.messagingAuthService.logout();
             // this.authService.signOut(-2);
             /** ho fatto un reinit */

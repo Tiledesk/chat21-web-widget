@@ -625,7 +625,9 @@ describe('VisitorSessionService', () => {
     const realSet = storage.setItem.bind(storage);
     spyOn(storage, 'setItem').and.callFake((key: string, value: any) => {
       realSet(key, value);
-      if (key === 'visitorId') {
+      if (key === 'visitorCredential') {
+        // another tab rotates right after this page's write: its visitorId, then its credential
+        storage.data['visitorId'] = 'v-other-tab';
         storage.data['visitorCredential'] = 'cred-other-tab';
       }
     });
@@ -633,6 +635,7 @@ describe('VisitorSessionService', () => {
     (await expectReq(RENEW)).flush(ok(1));
     expect((await p).bearer).toBe('Bearer jwt-1');
     expect(storage.data['visitorCredential']).toBe('cred-other-tab');
+    expect(storage.data['visitorId']).toBe('v-other-tab');
     const r = service.renewNow();
     const req = await expectReq(RENEW);
     expect(req.request.body).toEqual({ visitorCredential: 'cred-1' });

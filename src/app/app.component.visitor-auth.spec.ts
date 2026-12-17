@@ -405,6 +405,51 @@ describe('AppComponent sign-in on visitor tokens', () => {
         expect(visitor.start).toHaveBeenCalledTimes(2);
       });
 
+      it('I-1: a session ended without signOut() (reInit / token recovery: logOut() then authenticate()) → the new sign-in starts', async () => {
+        (component as any).authenticate();
+        await flush();
+        const oldRetry = retry;
+        // the paths that end the session directly, then authenticate() synchronously
+        (component as any).endAuthSession();
+        (component as any).authenticate();
+        await flush();
+        expect(visitor.start).toHaveBeenCalledTimes(2);
+        oldRetry.reject(new VisitorSessionEnded('visitor session replaced'));
+        await flush();
+        // the old sign-in's settling does not release the new one: a click still does not start a third
+        (component as any).authenticate();
+        await flush();
+        expect(visitor.start).toHaveBeenCalledTimes(2);
+      });
+
+      it('I-1: a customer sign-in supersedes a pending anonymous sign-in → one completion, with the customer bearer', async () => {
+        (component as any).authenticate();
+        await flush();
+        const oldRetry = retry;
+        visitor.resolveWith('exchange', session('c-aaa', 2, 'customer'));
+        await (component as any).signInWithCustomToken(CUSTOMER_JWT_A);
+        await flush();
+        // exchange() cleared the retry: the waiting anonymous sign-in sees the customer session
+        oldRetry.resolve('Bearer jwt-2');
+        await flush();
+        expect(messaging.createCustomToken).toHaveBeenCalledOnceWith('Bearer jwt-2');
+      });
+
+      it('I-1: a sign-in pending for longer than 60 s (request never settles) no longer blocks authenticate()', async () => {
+        const t0 = Date.now();
+        const now = spyOn(Date, 'now').and.returnValue(t0);
+        (component as any).authenticate();
+        await flush();
+        now.and.returnValue(t0 + 59000);
+        (component as any).authenticate();
+        await flush();
+        expect(visitor.start).toHaveBeenCalledTimes(1);
+        now.and.returnValue(t0 + 61000);
+        (component as any).authenticate();
+        await flush();
+        expect(visitor.start).toHaveBeenCalledTimes(2);
+      });
+
       it('the session is ended while waiting → no sign-in completion', async () => {
         (component as any).authenticate();
         await flush();
