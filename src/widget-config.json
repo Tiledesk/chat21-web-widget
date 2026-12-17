@@ -23,6 +23,7 @@
   "baseImageUrl": "http://localhost:3000/api/",
   "dashboardUrl": "/dashboard/",
   "authPersistence": "LOCAL",
+  "authMode": "legacy",
   "enbedJs": "true",
   "brandSrc": "",
   "voiceProxyWsBaseUrl": "ws://localhost:3000/ws/voice",

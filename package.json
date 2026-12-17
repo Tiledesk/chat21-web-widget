@@ -14,6 +14,7 @@
     "start": "ng serve",
     "build": "ng build",
     "test": "ng test",
+    "test:auth": "ng test --watch=false --browsers=ChromeHeadless --include=src/chat21-core/providers/tiledesk",
     "test:e2e": "playwright test",
     "lint": "ng lint",
     "e2e": "ng e2e",
