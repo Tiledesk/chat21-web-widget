@@ -12,6 +12,7 @@ import { LoggerInstance } from '../../chat21-core/providers/logger/loggerInstanc
 import { ensureAccessibleTextColor, invertColor, isAllowedUrlInText, isJsonArray, normalizeColorToHex } from '../../chat21-core/utils/utils';
 import { AppConfigService } from './app-config.service';
 import { LOCALSTORAGE_KEYS } from '../utils/constants';
+import { isVisitorTokenMode, resolveWidgetAuthMode } from '../../chat21-core/providers/tiledesk/auth-mode';
 
 
 @Injectable()
@@ -1966,7 +1967,13 @@ export class GlobalSettingsService {
      */
     setVariableFromStorage(globals: Globals) {
         this.logger.debug('[GLOBAL-SET] setVariableFromStorage :::::::: SET VARIABLE ---------->', Object.keys(globals));
+        // dual / keycloak: tiledeskToken is not read in a visitor-token session (the sign-in decides; dual resumes a
+        // stored legacy guest there). Copied here it would reach launch.js /events before the visitor token exists.
+        const visitorTokenMode = isVisitorTokenMode(resolveWidgetAuthMode(this.appConfigService.getConfig()));
         for (const key of Object.keys(globals)) {
+            if (visitorTokenMode && key === LOCALSTORAGE_KEYS.TILEDESK_TOKEN) {
+                continue;
+            }
             if (globals.isMobile === true && key === 'size') {
                 // On mobile we always open fullscreen, so legacy/persisted widget size must be ignored.
                 try {

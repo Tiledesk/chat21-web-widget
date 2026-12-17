@@ -57,7 +57,9 @@ function newGlobalsWithContext(windowContext: Record<string, unknown>): Globals 
 }
 
 describe('GlobalSettingsService', () => {
+  let authMode: string | undefined;
   beforeEach(() => {
+    authMode = undefined;
     LoggerInstance.setInstance(noopLogger);
     TestBed.configureTestingModule({
       providers: [
@@ -71,6 +73,7 @@ describe('GlobalSettingsService', () => {
               logLevel: 'Error',
               authPersistence: 'LOCAL',
               apiUrl: 'https://api.example/',
+              authMode,
             }),
           },
         },
@@ -95,6 +98,31 @@ describe('GlobalSettingsService', () => {
 
       expect(g.recipientId).toBeUndefined();
       expect(g.soundEnabled).toBe(false);
+    });
+
+    function loadWithStoredLegacyToken() {
+      const storage = TestBed.inject(AppStorageService);
+      const stored: Record<string, string> = { tiledeskToken: 'JWT stored-legacy-guest', soundEnabled: 'false' };
+      const getItem = spyOn(storage, 'getItem').and.callFake((key: string) => stored[key] ?? null);
+      const g = newGlobalsWithContext(fakeWindowUrlOnly('https://host.example/page'));
+      g.tiledeskToken = null;
+      TestBed.inject(GlobalSettingsService).setVariableFromStorage(g);
+      return { g, getItem };
+    }
+
+    for (const mode of ['keycloak', 'dual']) {
+      it(`${mode}: the stored legacy tiledeskToken is not read into Globals (visitor-token session; launch.js /events reads g.tiledeskToken)`, () => {
+        authMode = mode;
+        const { g, getItem } = loadWithStoredLegacyToken();
+        expect(g.tiledeskToken).toBeNull();
+        expect(getItem).not.toHaveBeenCalledWith('tiledeskToken');
+        expect(g.soundEnabled).toBe(false);
+      });
+    }
+
+    it('legacy: the stored tiledeskToken is loaded as today', () => {
+      const { g } = loadWithStoredLegacyToken();
+      expect(g.tiledeskToken).toBe('JWT stored-legacy-guest');
     });
   });
 
