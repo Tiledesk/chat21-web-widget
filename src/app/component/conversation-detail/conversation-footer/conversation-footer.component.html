@@ -144,45 +144,11 @@
 
         <div class="td-composer__spacer"></div>
 
-        <!-- VOICE: labelled pill at rest ("Parla"), "Chiudi" pill with the bars while the session is on -->
-        @if (showAudioStreamFooterButton && !isStopRec && !isStartRec) {
-          <div tabindex="0" role="button" id="chat21-button-stream"
-            class="chat21-textarea-button chat21-stream-button"
-            (keydown.enter)="onStreamPressed($event)"
-            (keydown.space)="onStreamPressed($event)"
-            [class.active]="isStreamAudioActive || isStreamAudioConnecting || !hideTextReply"
-            [class.chat21-stream-button--expanded]="isStreamAudioActive || isStreamAudioConnecting"
-            (click)="onStreamPressed($event)" [attr.aria-label]="(isStreamAudioActive || isStreamAudioConnecting) ? (translationMap?.get('CLOSE') || 'Chiudi stream') : (translationMap?.get('STREAM_AUDIO') || 'Stream audio')">
-            <chat-stream-audio-spectrum
-              mode="button"
-              [active]="isStreamAudioActive || isStreamAudioConnecting"
-              [volume]="currentVolume"
-              [translationMap]="translationMap">
-            </chat-stream-audio-spectrum>
-            @if (!(isStreamAudioActive || isStreamAudioConnecting)) {
-              <span class="td-voice-label" aria-hidden="true">{{ translationMap?.get('STREAM_AUDIO_SHORT') }}</span>
-            }
-          </div>
-        }
-
-        <!-- ONE SLOT, mic or send: mic while the box is empty, send as soon as there is text -->
-        <!-- ICON SEND: hidden in voice mode — the proxy sends the utterance on its own when the user stops speaking -->
-        @if (((textInputTextArea !== '' && !isStopRec) || !showAudioRecorderFooterButton) && !(isStreamAudioActive || isStreamAudioConnecting)) {
-          <button type="button"
-            class="chat21-textarea-button c21-button-clean"
-            [class.disabled]="showAlertEmoji"
-            [class.active]="textInputTextArea && !hideTextReply"
-            [attr.aria-label]="translationMap?.get('BUTTON_SEND_MESSAGE')"
-            [attr.disabled]="(showAlertEmoji || !textInputTextArea || hideTextReply) ? true : null"
-            id="chat21-button-send"
-            (click)="onSendPressed($event)">
-            <span class="v-align-center">
-              <chat-icon name="arrow-up" class="icon-lg"></chat-icon>
-            </span>
-          </button>
-        }
+        <!-- RIGHT SIDE, in ChatGPT's order: the mic as a plain glyph (audio message, also while typing),
+             then one round button: voice while the box is empty, send as soon as there is text
+             (always send when voice is off). In a voice session the round button becomes the "Chiudi" pill. -->
         <!-- ICON REC -->
-        @if (showAudioRecorderFooterButton && !textInputTextArea && !(isStreamAudioActive || isStreamAudioConnecting)) {
+        @if (showAudioRecorderFooterButton && !(isStreamAudioActive || isStreamAudioConnecting)) {
           <div
             class="chat21-audio-button"
             [class.active]="isStopRec"
@@ -197,28 +163,60 @@
             </chat-audio-recorder>
           </div>
         }
-        @if (closeChatInConversation && !isStopRec && !isStartRec) {
-          <div class="close-chat-container">
-            <button type="button" aflistconv #aflistconv  class="c21-button-primary c21-close td-btn-accent" (click)="onCloseChat($event)">
-              <span class="v-align-center">
-                <chat-icon name="archive" class="icon-xs"></chat-icon>
-              </span>
-              <span class="v-align-center c21-label-button">
-                {{translationMap?.get('CLOSE_CHAT')}}
-              </span>
-              <div class="clear"></div>
-            </button>
+        <!-- VOICE: accent circle with the waveform; "Chiudi" pill with the bars while the session is on -->
+        @if (showAudioStreamFooterButton && !isStopRec && !isStartRec && (isStreamAudioActive || isStreamAudioConnecting || !textInputTextArea)) {
+          <div tabindex="0" role="button" id="chat21-button-stream"
+            class="chat21-textarea-button chat21-stream-button"
+            (keydown.enter)="onStreamPressed($event)"
+            (keydown.space)="onStreamPressed($event)"
+            [class.active]="isStreamAudioActive || isStreamAudioConnecting || !hideTextReply"
+            [class.chat21-stream-button--expanded]="isStreamAudioActive || isStreamAudioConnecting"
+            (click)="onStreamPressed($event)"
+            [attr.title]="(isStreamAudioActive || isStreamAudioConnecting) ? null : (translationMap?.get('STREAM_AUDIO_SHORT') || translationMap?.get('STREAM_AUDIO'))"
+            [attr.aria-label]="(isStreamAudioActive || isStreamAudioConnecting) ? (translationMap?.get('CLOSE') || 'Chiudi stream') : (translationMap?.get('STREAM_AUDIO') || 'Stream audio')">
+            <chat-stream-audio-spectrum
+              mode="button"
+              [active]="isStreamAudioActive || isStreamAudioConnecting"
+              [volume]="currentVolume"
+              [translationMap]="translationMap">
+            </chat-stream-audio-spectrum>
           </div>
+        }
+
+        <!-- ICON SEND: same circle as voice; hidden in voice mode (the proxy sends the utterance on its own) -->
+        @if (!isStopRec && !isStartRec && !(isStreamAudioActive || isStreamAudioConnecting) && (textInputTextArea || !showAudioStreamFooterButton)) {
+          <button type="button"
+            class="chat21-textarea-button c21-button-clean"
+            [class.disabled]="showAlertEmoji"
+            [class.active]="textInputTextArea && !hideTextReply"
+            [attr.aria-label]="translationMap?.get('BUTTON_SEND_MESSAGE')"
+            [attr.disabled]="(showAlertEmoji || !textInputTextArea || hideTextReply) ? true : null"
+            id="chat21-button-send"
+            (click)="onSendPressed($event)">
+            <span class="v-align-center">
+              <chat-icon name="arrow-up" class="icon-lg"></chat-icon>
+            </span>
+          </button>
         }
       </div>
     </div>
   </div>
 }
 
-<!-- POWERED BY: under the input row (mockup conversazione.html) -->
-@if (!hideTextAreaContent && poweredBy) {
-  <div id="hiddenFooter" class="fade-in-bottom" [class.hideTextReply]="hideTextReply">
-    <div class="c21-powered-by" [innerHTML]="poweredBy" (click)="managePoweredBy($event)"></div>
+<!-- BOTTOM ROW under the input card (mockup conversazione.html): powered by on the left, "Chiudi chat" on the right -->
+@if (!hideTextAreaContent && (poweredBy || (closeChatInConversation && !hideTextReply))) {
+  <div id="hiddenFooter" class="fade-in-bottom"
+    [class.hideTextReply]="hideTextReply"
+    [class.with-close-chat]="closeChatInConversation && !hideTextReply">
+    @if (poweredBy) {
+      <div class="c21-powered-by" [innerHTML]="poweredBy" (click)="managePoweredBy($event)"></div>
+    }
+    @if (closeChatInConversation && !hideTextReply) {
+      <button type="button" aflistconv #aflistconv class="c21-close" (click)="onCloseChat($event)">
+        <chat-icon name="archive" class="icon-xs"></chat-icon>
+        <span class="c21-label-button">{{translationMap?.get('CLOSE_CHAT')}}</span>
+      </button>
+    }
   </div>
 }
 

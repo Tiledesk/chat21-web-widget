@@ -10,9 +10,9 @@ describe('ThemeService', () => {
 
   function settings(overrides: Partial<Globals> = {}): Globals {
     return {
-      themeColor: 'rgba(43,80,232,1)',
+      themeColor: 'rgba(19,89,189,1)',
       themeForegroundColor: 'rgba(255,255,255,1)',
-      bubbleSentBackground: 'rgba(43,80,232,1)',
+      bubbleSentBackground: 'rgba(19,89,189,1)',
       bubbleSentTextColor: 'rgba(255,255,255,1)',
       bubbleReceivedBackground: 'rgba(244,246,250,1)',
       bubbleReceivedTextColor: 'rgba(26,34,52,1)',
@@ -39,7 +39,7 @@ describe('ThemeService', () => {
   afterEach(() => {
     document.getElementById(ThemeService.STYLE_ID)?.remove();
     document.getElementById(ThemeService.CUSTOMER_CSS_ID)?.remove();
-    root.classList.remove('td-custom-theme', 'td-custom-ai-bubble', 'td-custom-ai-text');
+    root.classList.remove('td-custom-theme', 'td-custom-sent-bubble', 'td-custom-ai-bubble', 'td-custom-ai-text');
   });
 
   it('writes the --td-* tokens for the document root', () => {
@@ -65,16 +65,18 @@ describe('ThemeService', () => {
   describe('customer customization', () => {
 
     it('treats the defaults, new and old, as not customized: new look', () => {
-      expect(service.customization(settings())).toEqual({ theme: false, aiBubble: false, aiText: false, fontSize: false });
+      expect(service.customization(settings())).toEqual({ theme: false, sentBubble: false, aiBubble: false, aiText: false, fontSize: false });
       // the defaults before the redesign, as the dashboard and old pages still send them
       const old = settings({
         themeColor: '#2a6ac1', themeForegroundColor: '#FFFFFF', themeColorOpacity: 100,
+        bubbleSentBackground: 'linear-gradient( 135grad, rgba(42,106,193,1), rgba(42,106,193,0.8))',
         bubbleReceivedBackground: 'rgb(245, 245, 245)', bubbleReceivedTextColor: '#06132b',
       } as Partial<Globals>);
-      expect(service.customization(old)).toEqual({ theme: false, aiBubble: false, aiText: false, fontSize: false });
+      expect(service.customization(old)).toEqual({ theme: false, sentBubble: false, aiBubble: false, aiText: false, fontSize: false });
 
       service.apply(settings(), host);
       expect(root.classList.contains('td-custom-theme')).toBeFalse();
+      expect(root.classList.contains('td-custom-sent-bubble')).toBeFalse();
       expect(root.classList.contains('td-custom-ai-bubble')).toBeFalse();
       expect(root.classList.contains('td-custom-ai-text')).toBeFalse();
       expect(token('--td-ai-font-size')).toBe('');
@@ -97,6 +99,20 @@ describe('ThemeService', () => {
       // back to the default: the class goes away
       service.apply(settings(), host);
       expect(root.classList.contains('td-custom-theme')).toBeFalse();
+    });
+
+    it('shows the user message in the sent color only when bubbleSentBackground is customized', () => {
+      // the default, plain or as the gradient Globals builds from it: light tint
+      expect(service.customization(settings({ bubbleSentBackground: 'rgba(19,89,189,1)' })).sentBubble).toBeFalse();
+      expect(service.customization(settings({
+        bubbleSentBackground: 'linear-gradient( 135grad, rgba(19,89,189,1), rgba(19,89,189,0.8))',
+      })).sentBubble).toBeFalse();
+
+      service.apply(settings({ bubbleSentBackground: 'linear-gradient( 135grad, rgba(232,93,43,1), rgba(232,93,43,0.8))' }), host);
+      expect(root.classList.contains('td-custom-sent-bubble')).toBeTrue();
+
+      service.apply(settings(), host);
+      expect(root.classList.contains('td-custom-sent-bubble')).toBeFalse();
     });
 
     it('shows the AI answer in a bubble only when the received bubble color is customized', () => {
@@ -170,10 +186,10 @@ describe('ThemeService', () => {
         bubbleReceivedTextColor: '#06132b',
       } as unknown as Globals;
       replaceLegacyDefaultColors(g);
-      expect(g.themeColor).toBe('rgba(43,80,232,1)');
-      expect(g.bubbleSentBackground).toBe('rgba(43,80,232,1)');
-      expect(g.buttonTextColor).toBe('rgba(43,80,232,1)');
-      expect(g.buttonHoverBackgroundColor).toBe('rgba(43,80,232,1)');
+      expect(g.themeColor).toBe('rgba(19,89,189,1)');
+      expect(g.bubbleSentBackground).toBe('rgba(19,89,189,1)');
+      expect(g.buttonTextColor).toBe('rgba(19,89,189,1)');
+      expect(g.buttonHoverBackgroundColor).toBe('rgba(19,89,189,1)');
       expect(g.bubbleReceivedBackground).toBe('rgba(244,246,250,1)');
       expect(g.bubbleReceivedTextColor).toBe('rgba(26,34,52,1)');
     });

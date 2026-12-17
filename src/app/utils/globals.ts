@@ -323,7 +323,7 @@ export class Globals {
     (color of the header, color of the launcher button,
     other minor elements). Permitted values: Hex color
     codes, e.g. #87BC65 and RGB color codes, e.g. rgb(135,188,101) */
-    this.themeColor = convertColorToRGBA('#2B50E8', 100); // --td-accent (was #2a6ac1)
+    this.themeColor = convertColorToRGBA('#1359BD', 100); // --td-accent (was #2B50E8, before the redesign #2a6ac1)
     /**allows you to change opacity in background headers component 
     * Permitted values: [0..1] */
     this.themeColorOpacity = 100
@@ -380,7 +380,7 @@ export class Globals {
     /** set the preChatForm Json as default if preChatFormCustomFieldsEnabled is false or not exist */
     this.preChatFormJson = [{name: "userFullname", type:"text", mandatory:true, label:"LABEL_FIELD_NAME"},{name:"userEmail", type:"text", mandatory:true, regex:"/^(?=.{1,254}$)(?=.{1,64}@)[-!#$%&'*+/0-9=?A-Z^_`a-z{|}~]+(.[-!#$%&'*+/0-9=?A-Z^_`a-z{|}~]+)*@[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/", label:"LABEL_FIELD_EMAIL", errorLabel:"LABEL_ERROR_FIELD_EMAIL"}]
     /** set the background of bubble sent message */
-    this.bubbleSentBackground = convertColorToRGBA('#2B50E8', 100); // --td-accent (was #2a6ac1)
+    this.bubbleSentBackground = convertColorToRGBA('#1359BD', 100); // --td-accent (was #2B50E8, before the redesign #2a6ac1)
     /** set the text color of bubble sent message */
     this.bubbleSentTextColor = convertColorToRGBA('#ffffff', 100); //'#ffffff'
     /** set the background of bubble received message */
@@ -396,9 +396,9 @@ export class Globals {
     /** set the backgroundColor of attachment-buttons */
     this.buttonBackgroundColor = convertColorToRGBA('#ffffff', 100)
     /** set the text color of attachment-buttons */
-    this.buttonTextColor = convertColorToRGBA('#2B50E8', 100) // --td-accent (was #2a6ac1)
+    this.buttonTextColor = convertColorToRGBA('#1359BD', 100) // --td-accent (was #2B50E8, before the redesign #2a6ac1)
     /** set the text size of attachment-buttons */
-    this.buttonHoverBackgroundColor = convertColorToRGBA('#2B50E8', 100) // --td-accent (was #2a6ac1)
+    this.buttonHoverBackgroundColor = convertColorToRGBA('#1359BD', 100) // --td-accent (was #2B50E8, before the redesign #2a6ac1)
     /** set the text size of attachment-buttons */
     this.buttonHoverTextColor = convertColorToRGBA('#ffffff', 100);
     /** set the single conversation mode for the widget */

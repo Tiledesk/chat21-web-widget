@@ -9,8 +9,9 @@ import { convertColorToRGBA, normalizeColorToHex } from '../../chat21-core/utils
  * not save a color equal to its default). Hex, lower case.
  */
 const NOT_CUSTOMIZED_COLORS: Record<string, string[]> = {
-  themeColor: ['#2b50e8', '#2a6ac1'],
+  themeColor: ['#1359bd', '#2b50e8', '#2a6ac1'],
   themeForegroundColor: ['#ffffff'],
+  bubbleSentBackground: ['#1359bd', '#2b50e8', '#2a6ac1'],
   bubbleReceivedBackground: ['#f4f6fa', '#f5f5f5'],
   bubbleReceivedTextColor: ['#1a2234', '#06132b'],
 };
@@ -22,7 +23,9 @@ const NOT_CUSTOMIZED_COLORS: Record<string, string[]> = {
  * old colors. Hex, lower case.
  */
 const LEGACY_DEFAULT_COLORS: Array<{ keys: string[]; old: string; current: string }> = [
-  { keys: ['themeColor', 'bubbleSentBackground', 'buttonTextColor', 'buttonHoverBackgroundColor'], old: '#2a6ac1', current: '#2B50E8' },
+  { keys: ['themeColor', 'bubbleSentBackground', 'buttonTextColor', 'buttonHoverBackgroundColor'], old: '#2a6ac1', current: '#1359BD' },
+  // the first accent of the redesign (never released): a project saved with it gets the current one
+  { keys: ['themeColor', 'bubbleSentBackground', 'buttonTextColor', 'buttonHoverBackgroundColor'], old: '#2b50e8', current: '#1359BD' },
   { keys: ['bubbleReceivedBackground'], old: '#f5f5f5', current: '#F4F6FA' },
   { keys: ['bubbleReceivedTextColor'], old: '#06132b', current: '#1A2234' },
 ];
@@ -53,17 +56,20 @@ const DEFAULT_FONT_SIZE = '1.4em';
 export interface ThemeCustomization {
   /** themeColor, themeForegroundColor or themeColorOpacity: headers in the theme colors */
   theme: boolean;
+  /** bubbleSentBackground (or themeColor, which sets it): the user bubble in that color instead of the light tint */
+  sentBubble: boolean;
   /** bubbleReceivedBackground: the AI answer is shown in a bubble of that color */
   aiBubble: boolean;
   /** bubbleReceivedTextColor (or the background, which sets it): the AI answer takes that text color */
   aiText: boolean;
-  /** fontSize: the AI answer uses it as it is, instead of the 15px of the design */
+  /** fontSize: the AI answer uses it as it is, instead of the 14px of the design */
   fontSize: boolean;
 }
 
 /** Root classes, one per customization (see sass/_variables.scss). */
-const CUSTOMIZATION_CLASSES: Record<'theme' | 'aiBubble' | 'aiText', string> = {
+const CUSTOMIZATION_CLASSES: Record<'theme' | 'sentBubble' | 'aiBubble' | 'aiText', string> = {
   theme: 'td-custom-theme',
+  sentBubble: 'td-custom-sent-bubble',
   aiBubble: 'td-custom-ai-bubble',
   aiText: 'td-custom-ai-text',
 };
@@ -116,6 +122,7 @@ export class ThemeService {
       theme: this.isCustomColor('themeColor', g.themeColor)
         || this.isCustomColor('themeForegroundColor', g.themeForegroundColor)
         || this.isCustomOpacity(g.themeColorOpacity),
+      sentBubble: this.isCustomColor('bubbleSentBackground', g.bubbleSentBackground),
       aiBubble,
       aiText: aiBubble || this.isCustomColor('bubbleReceivedTextColor', g.bubbleReceivedTextColor),
       fontSize: !!g.fontSize && String(g.fontSize).trim() !== DEFAULT_FONT_SIZE,

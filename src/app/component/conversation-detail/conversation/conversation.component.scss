@@ -78,35 +78,66 @@
         padding: 0px;
     }
 
-    /* button scroll to bottom page */
+    /* button scroll to bottom (ChatGPT): white circle with shadow, centred just above the footer,
+       so it never sits on the last bubble; new messages show as an accent badge */
     #chat21-buttonToBottom {
-        display: flex;
-        position: relative;
-        margin-right: 10px; //-25px;
-        margin-top: -40px;
-        float: right;
-        width: 30px;
-        height: 30px;
-        border-radius: 50%;
+        position: absolute;
+        top: -44px;
+        left: 50%;
+        transform: translateX(-50%);
         z-index: 1;
-        cursor: pointer;
-        background-color: #ffffff;
-        border: 1px solid var(--trasp-light-gray);
-        // -webkit-box-shadow: 0 3px 2px $trasp-light-black;
-        // box-shadow: 0 3px 2px $trasp-light-black;
-        text-align: center;
+        display: flex;
         align-items: center;
         justify-content: center;
-        color: var(--gray);
-    }
-    #chat21-buttonToBottom:hover {
-        background-color: var(--themeColor);
-        opacity: 1!important;
-        transition: all .45s ease-in-out!important;
-        -moz-transition: all .45s ease-in-out!important;
-        -webkit-transition: all .45s ease-in-out!important;
-        border: 1px solid var(--foregroundColor);
-        color: var(--foregroundColor);
+        box-sizing: border-box;
+        width: 34px;
+        height: 34px;
+        margin: 0;
+        padding: 0;
+        border: 1px solid var(--td-border);
+        border-radius: 50%;
+        background-color: var(--td-surface);
+        color: var(--td-text);
+        box-shadow: 0 2px 8px rgba(14, 21, 37, 0.14);
+        cursor: pointer;
+        --chat-icon-size: 18px;
+        --chat-icon-stroke: 2.2;
+        transition: background-color 150ms ease-out, box-shadow 150ms ease-out;
+
+        &:hover {
+            background-color: var(--td-surface-2);
+            box-shadow: 0 3px 10px rgba(14, 21, 37, 0.18);
+        }
+        &:focus-visible {
+            outline: none;
+            box-shadow: var(--td-focus-ring), 0 2px 8px rgba(14, 21, 37, 0.14);
+        }
+        @media (pointer: coarse) {
+            width: 40px;
+            height: 40px;
+            top: -50px;
+        }
+
+        // unread messages: accent badge on the top-right of the circle
+        .c21-divBudge {
+            position: absolute;
+            top: -6px;
+            left: auto;
+            right: -6px;
+            min-width: 18px;
+            height: 18px;
+            margin: 0;
+            padding: 0 5px;
+            box-sizing: border-box;
+            border-radius: var(--td-radius-pill);
+            background-color: var(--td-accent);
+            color: var(--td-on-accent);
+            font-family: var(--td-font-body);
+            font-size: var(--td-text-xs);
+            font-weight: 600;
+            line-height: 18px;
+            text-align: center;
+        }
     }
 
 }
