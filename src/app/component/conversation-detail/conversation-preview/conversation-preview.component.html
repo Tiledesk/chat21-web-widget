@@ -27,12 +27,8 @@
 
     <div class="c21-content" #scrollMePreview id="scroll-me-preview">
       @if (selected?.isImage) {
-        <chat-image
-          [metadata]="selected.metadata"
-          [width]="$safeNavigationMigration(sizeImage?.width)"
-          [height]="$safeNavigationMigration(sizeImage?.height)"
-          (onImageRendered)="onImageRenderedFN($event)">
-        </chat-image>
+        <!-- come WhatsApp: l'immagine sta tutta nello spazio disponibile, senza tagli -->
+        <img class="c21-preview-main-img" [src]="selected.src" [alt]="selected.name" (load)="onImageRenderedFN($event)" />
       } @else if (selected) {
         <div class="c21-preview-file">
           <chat-icon name="file" class="icon-xl"></chat-icon>
@@ -54,21 +50,25 @@
               <img [src]="item.src" alt="" />
             } @else {
               <span class="c21-preview-thumb-file">
-                <chat-icon name="file" class="icon-sm"></chat-icon>
+                <chat-icon name="file" class="icon-xs"></chat-icon>
                 <span class="c21-preview-thumb-ext">{{ item.ext }}</span>
               </span>
             }
           </button>
-          <button type="button" class="c21-preview-thumb-remove c21-button-clean"
-            [attr.aria-label]="(translationMap?.get('BUTTON_REMOVE_ATTACHMENT') || 'Remove') + ' ' + item.name"
-            (click)="remove(i, $event)">
-            <chat-icon name="close" [size]="11"></chat-icon>
-          </button>
+          <!-- come WhatsApp: il cestino compare sulla miniatura selezionata -->
+          @if (i === selectedIndex) {
+            <button type="button" class="c21-preview-thumb-delete c21-button-clean"
+              [attr.aria-label]="(translationMap?.get('BUTTON_REMOVE_ATTACHMENT') || 'Remove') + ' ' + item.name"
+              [attr.title]="translationMap?.get('BUTTON_REMOVE_ATTACHMENT')"
+              (click)="remove(i, $event)">
+              <chat-icon name="trash-2" [size]="16"></chat-icon>
+            </button>
+          }
         </div>
       }
       @if (canAddMore) {
         <label class="c21-preview-add" [attr.title]="translationMap?.get('BUTTON_ADD_ATTACHMENT')">
-          <chat-icon name="plus"></chat-icon>
+          <chat-icon name="plus" [size]="18"></chat-icon>
           <input type="file" multiple
             class="c21-preview-add-input"
             [accept]="fileUploadAccept || '*/*'"
