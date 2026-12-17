@@ -11,7 +11,7 @@ import { classifyMessageSender } from 'src/app/utils/conversation-sender-classif
 import { isCarousel, isEmojii, isFirstMessage, isFrame, isImage, isInfo, isLastMessage, isMine, isSameSender, messageType } from 'src/chat21-core/utils/utils-message';
 
 /** Same value as the --td-text default, used until the token can be read. */
-const AI_TEXT_COLOR_FALLBACK = '#1A2234';
+const AI_TEXT_COLOR_FALLBACK = '#0D0D0D';
 
 @Component({
     selector: 'chat-conversation-content',
@@ -92,6 +92,8 @@ export class ConversationContentComponent implements OnInit, OnDestroy {
 
   /** Text color of the AI messages: the --td-ai-message-text token (--td-text, or the customer's received text color), as a real color for the sub-components that need one. */
   aiTextColor: string = AI_TEXT_COLOR_FALLBACK;
+  /** Text color of the user's messages: the --td-user-message-text token (--td-text on the light tint, or the customer's sent text color). */
+  userTextColor: string = AI_TEXT_COLOR_FALLBACK;
   private aiMessageCache = new WeakMap<object, boolean>();
 
   constructor(private cdref: ChangeDetectorRef,
@@ -111,6 +113,7 @@ export class ConversationContentComponent implements OnInit, OnDestroy {
     // nothing to write here any more. Re-read the AI text color in case the theme changed.
     if (changes['stylesMap']) {
       this.aiTextColor = this.themeService.readToken('--td-ai-message-text') || AI_TEXT_COLOR_FALLBACK;
+      this.userTextColor = this.themeService.readToken('--td-user-message-text') || this.stylesMap?.get('bubbleSentTextColor') || AI_TEXT_COLOR_FALLBACK;
     }
   }
 

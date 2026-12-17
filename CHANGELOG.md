@@ -6,6 +6,17 @@
 ### **Copyrigth**: 
 *Tiledesk SRL*
 
+# features-2612/generative-ui-v1 17/12/2026
+- **changed** (features-2612/generative-ui-v1): composer laid out as in ChatGPT: attachment and emoji on the left; mic, then one round button on the right (voice while the field is empty, send as soon as there is text); no "Parla" label
+- **changed** (features-2612/generative-ui-v1): "Chiudi chat" moved from the composer to the bottom row: powered by on the left, "Chiudi chat" on the right, both quiet text links with the same roll over (darker text, underlined label)
+- **changed** (features-2612/generative-ui-v1): messages as in ChatGPT: user bubble #E4F1FE with #092241 text, 18px radius without tail; AI answer as plain text #0D0D0D; Inter 14px with 22px lines for user, AI and the prompt field (16px on touch screens, so iOS does not zoom the page)
+- **changed** (features-2612/generative-ui-v1): accent #1359BD for send, voice and buttons (was #2B50E8); projects saved with #2B50E8 or #2a6ac1 get the new one, a customized color stays
+- **added** (features-2612/generative-ui-v1): td-custom-sent-bubble: a project with its own sent bubble color (or theme color) keeps the solid bubble in that color
+- **changed** (features-2612/generative-ui-v1): markdown in messages: space between paragraphs, lists and headings, 600 weight for bold and headings, rounded code blocks; more space when the turn changes
+- **changed** (features-2612/generative-ui-v1): scroll to bottom as in ChatGPT: white circle with shadow and a dark arrow, centered above the composer (it no longer covers the last bubble), unread count in an accent badge
+- **fixed** (features-2612/generative-ui-v1): the prompt field had the same 16px as every textarea (global rule) and a lighter 300 placeholder: now the same size, color and weight as the messages
+- **fixed** (features-2612/generative-ui-v1): during a voice session the messages kept a different layout (no side margins, no avatar, no grouping): now the same as the archived conversation
+
 # features-2612/generative-ui-v1 14/12/2026
 - **added** (features-2612/generative-ui-v1): design tokens (--td-*) for colors, type, radii and shadows, written in one place by the new ThemeService from the widget settings
 - **added** (features-2612/generative-ui-v1): Inter and Space Grotesk fonts, self-hosted (no request to Google Fonts from the customers' sites)

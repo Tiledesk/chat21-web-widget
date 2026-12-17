@@ -63,18 +63,6 @@
     display: none;
 }
 
-.close-chat-container{
-    display: flex;
-    align-items: center;
-    .c21-close{
-        height: var(--td-composer-target) !important;
-        margin: 0px !important;
-        padding: 0 12px;
-        border-radius: var(--td-radius-pill);
-        font-size: var(--td-text-sm);
-    }
-}
-
 .icons-container{
     display: flex;
     gap: 2px;
@@ -145,38 +133,34 @@
     }
 }
 
-// voice: the strategic control, a labelled pill in the AI colour ("Parla")
+// voice (ChatGPT): the round button at the far right, accent circle with the waveform glyph,
+// the same circle the send arrow takes as soon as there is text
 .chat21-stream-button.chat21-textarea-button {
-    width: auto;
+    width: var(--td-composer-target);
     min-width: 0;
     height: var(--td-composer-target);
     gap: 6px;
-    padding: 0 11px 0 9px;
-    border: 1px solid color-mix(in srgb, var(--td-ai) 22%, #fff);
+    padding: 0;
+    border: none;
     border-radius: var(--td-radius-pill);
-    background: color-mix(in srgb, var(--td-ai) 7%, #fff);
-    color: color-mix(in srgb, var(--td-ai) 80%, #000);
-    --icon-fill-color: color-mix(in srgb, var(--td-ai) 80%, #000);
-    --chat-icon-size: 15px;
+    background: var(--td-accent);
+    color: var(--td-on-accent);
+    --icon-fill-color: var(--td-on-accent);
+    --chat-icon-size: 16px;
     overflow: hidden;
-    transition: background-color 150ms ease-out, border-color 150ms ease-out;
+    transition: background-color 150ms ease-out, width 150ms ease-out;
 
     chat-stream-audio-spectrum {
         width: auto;
     }
-    .td-voice-label {
-        font-family: var(--td-font-body);
-        font-size: var(--td-text-sm);
-        font-weight: 500;
-        white-space: nowrap;
-    }
     &.active:hover {
-        background: color-mix(in srgb, var(--td-ai) 12%, #fff);
-        color: color-mix(in srgb, var(--td-ai) 80%, #000);
+        background: var(--td-accent-hover);
+        color: var(--td-on-accent);
     }
 
     // session on (connecting or talking): dark "Chiudi" pill, always reachable
     &.chat21-stream-button--expanded {
+        width: auto;
         padding: 0 14px;
         min-width: 104px;
         border-color: var(--td-ink);
@@ -205,12 +189,14 @@ textarea:active{
     resize: horizontal;
     overflow-y: auto;
     box-sizing: border-box;
-    color: var(--td-text);
+    // same font, size and color as the messages (--td-text-message: 14px, 16px on touch screens);
+    // !important beats the global 16px of app.component.scss, which stays for the other fields
+    color: var(--td-message-text);
     font-family: var(--td-font-body);
     min-width: 100%;
     outline: 0;
     resize: none;
-    font-size: var(--td-text-md);
+    font-size: var(--td-text-message) !important;
     line-height: 20px;
     font-weight: 400;
     max-height: 110px;
@@ -220,6 +206,13 @@ textarea:active{
     margin: 0px;
     border: none;
     display: inline-block;
+
+    // placeholder: same weight as the text, a lighter tone of it (was 300 and #aaa from app.component.scss)
+    &::placeholder {
+        color: color-mix(in srgb, var(--td-text-muted) 75%, #fff);
+        font-weight: 400;
+        opacity: 1;
+    }
 
     &::-webkit-scrollbar {
         width: 6px;
@@ -325,8 +318,9 @@ textarea:active{
     }
 }
 
-// audio message: at rest the mic sits in the slot; while recording it takes the whole card
+// audio message: a plain glyph just before the round button (ChatGPT); while recording it takes the whole card
 #chat21-button-rec {
+    margin-right: 4px;
     display: flex;
     box-sizing: border-box;
     align-items: center;
@@ -414,6 +408,56 @@ textarea:active{
         position: unset;
         box-shadow: none;
     }
+    // with "Chiudi chat": powered by on the left, the button on the right (alone, it still goes right)
+    &.with-close-chat{
+        justify-content: space-between;
+        .c21-close{
+            margin-left: auto;
+        }
+    }
+    // "Chiudi chat" and powered by: two quiet text links, same size, tone and roll over
+    // (no background box: the text darkens and its label is underlined)
+    .c21-close{
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 16px;
+        margin: 0;
+        padding: 0 4px;
+        border: none;
+        border-radius: var(--td-radius-sm);
+        background: transparent;
+        color: var(--td-text-muted);
+        font-family: var(--td-font-body);
+        font-size: var(--td-text-xs);
+        font-weight: 400;
+        line-height: 16px;
+        letter-spacing: 0.1px;
+        -webkit-font-smoothing: antialiased;
+        cursor: pointer;
+        transition: color 150ms ease-out;
+        chat-icon {
+            --chat-icon-size: 13px;
+        }
+        // bigger hit area without growing the row (WCAG 2.5.8: 24px)
+        position: relative;
+        &::after{
+            content: "";
+            position: absolute;
+            inset: -4px 0;
+        }
+        &:hover{
+            color: var(--td-text);
+            .c21-label-button{
+                text-decoration: underline;
+                text-underline-offset: 2px;
+            }
+        }
+        &:focus-visible{
+            outline: none;
+            box-shadow: var(--td-focus-ring);
+        }
+    }
     .c21-powered-by {
         // height: 40px;
         text-align: center;
@@ -433,18 +477,34 @@ textarea:active{
             cursor: pointer;
             display: inline-block;
             color: var(--td-text-muted);
-            font-size: 10px;
+            font-size: var(--td-text-xs);
             font-weight: 400;
-            line-height: 14px;
+            line-height: 16px;
 
             font-family: var(--td-font-body);
             letter-spacing: 0.1px;
             -webkit-font-smoothing: antialiased;
-            padding: 1px 8px;
-            
+            padding: 0 4px;
+            border-radius: var(--td-radius-sm);
+            transition: color 150ms ease-out;
+
+            img {
+                opacity: 0.75;
+                transition: opacity 150ms ease-out;
+            }
             &:hover{
-                background: var(--td-surface-2);
-                border-radius: var(--td-radius-pill);
+                color: var(--td-text);
+                span{
+                    text-decoration: underline;
+                    text-underline-offset: 2px;
+                }
+                img{
+                    opacity: 1;
+                }
+            }
+            &:focus-visible{
+                outline: none;
+                box-shadow: var(--td-focus-ring);
             }
             span {
                 display: inline-block;

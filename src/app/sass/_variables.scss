@@ -9,8 +9,8 @@
 // stylesheet (cssSource), which would otherwise lose to these defaults.
 :where(:root){
     /** color */
-    --td-accent: #2B50E8;               // actions, user bubble, launcher
-    --td-accent-hover: color-mix(in srgb, var(--td-accent) 78%, #000);   // #1E3BB0 with the default accent
+    --td-accent: #1359BD;               // actions (send, voice, buttons), launcher (was #2B50E8)
+    --td-accent-hover: color-mix(in srgb, var(--td-accent) 78%, #000);   // #0F4694 with the default accent
     --td-accent-soft: color-mix(in srgb, var(--td-accent) 9%, #fff);     // tinted backgrounds (announcements, chips)
     --td-on-accent: #FFFFFF;            // text and icons on accent
     --td-ai: #7B5BF0;                   // AI agent presence (avatar, voice orb)
@@ -36,8 +36,12 @@
     --td-text-xs: 11px;
     --td-text-sm: 12px;
     --td-text-md: 14px;
-    --td-text-lg: 15px;                 // AI agent answer, no bubble
+    --td-text-lg: 15px;                 // home cards
+    --td-text-message: 14px;            // message text, user and AI, and the prompt field (reference: langchain.com chat)
     --td-line-height: 1.5;
+    --td-line-height-message: 1.57;     // 22px lines at 14px (reference: langchain.com chat)
+    --td-message-text: #0D0D0D;         // message text (AI answer, prompt field), as in ChatGPT
+    --td-paragraph-gap: 0.75em;         // space between paragraphs, lists and headings in a message
 
     /** shape */
     --td-radius-panel: 20px;
@@ -47,6 +51,7 @@
     --td-radius-pill: 999px;
     --td-bubble-radius: 14px;
     --td-bubble-radius-tail: 4px;
+    --td-user-message-radius: 18px;     // user bubble: fully rounded, no tail (ChatGPT / Claude)
 
     /** size */
     --td-touch-target: 44px;
@@ -75,11 +80,22 @@
     --td-home-btn-hover: rgba(255, 255, 255, 0.18);
     // voice: AI color
     --td-voice-accent: var(--td-ai);
+    // user message: light blue with dark navy text, as in ChatGPT
+    --td-user-message-bg: #E4F1FE;
+    --td-user-message-text: #092241;
     // AI agent answer: plain text, no bubble
     --td-ai-message-bg: transparent;
-    --td-ai-message-text: var(--td-text);
+    --td-ai-message-text: var(--td-message-text);
     --td-ai-message-radius: 0;
     --td-ai-message-padding: 2px 0;
+}
+
+// touch screens: messages and prompt field at 16px, the same size, because iOS zooms the page
+// on a field under 16px (see the textarea rule in app.component.scss)
+@media (pointer: coarse) {
+    :where(:root) {
+        --td-text-message: 16px;
+    }
 }
 
 // =========== CUSTOMER COLORS =============== //
@@ -107,6 +123,13 @@
     --td-home-btn-bg: color-mix(in srgb, var(--td-on-accent) 12%, transparent);
     --td-home-btn-hover: color-mix(in srgb, var(--td-on-accent) 20%, transparent);
     --td-voice-accent: var(--td-accent);
+}
+
+// bubbleSentBackground customized (or themeColor, which sets it): the user bubble in
+// that color with its text color, as before the redesign
+:where(:root.td-custom-sent-bubble) {
+    --td-user-message-bg: var(--td-bubble-sent-bg);
+    --td-user-message-text: var(--td-bubble-sent-text);
 }
 
 // bubbleReceivedTextColor customized: the AI answer takes that text color

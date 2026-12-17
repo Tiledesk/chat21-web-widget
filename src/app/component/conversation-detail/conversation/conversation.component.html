@@ -135,7 +135,7 @@
       class="c21-button-clean"
       [attr.aria-label]="translationMapContent?.get('BUTTON_SCROLL_TO_BOTTOM') || 'Scroll to last message'"
       (click)="scrollToBottom()">
-      <chat-icon name="chevron-down" class="icon-lg"></chat-icon>
+      <chat-icon name="arrow-down"></chat-icon>
       @if (messagesBadgeCount!=0) {
         <span id="chat21-divBudge" class="c21-divBudge" aria-hidden="true">{{messagesBadgeCount}}</span>
       }

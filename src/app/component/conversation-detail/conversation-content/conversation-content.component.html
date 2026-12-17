@@ -27,7 +27,8 @@
 
             <div id="{{idDivScroll}}" class="c21-contentScroll" > <!-- (resized)="onResized($event)" -->
               @for (message of messages; track message; let first = $first; let last = $last; let i = $index) {
-                <div class="rowMsg">
+                <!-- new-turn: the other side starts speaking, more space above (ChatGPT / Claude) -->
+                <div class="rowMsg" [class.new-turn]="i > 0 && !isSameSender($safeNavigationMigration(message?.sender), i)">
                   <!-- message SENDER:: -->
                   @if (messageType(MESSAGE_TYPE_MINE, message) && !message.isJustRecived) {
                     <div role="article" class="msg_container base_sent">
@@ -38,7 +39,7 @@
                         [class.emoticon]="isEmojii($safeNavigationMigration(message?.text))"
                         [ngClass]="{'button-in-msg' : message?.metadata && message?.metadata?.button}"
                         [message]="message"
-                        [fontColor]="stylesMap.get('bubbleSentTextColor')"
+                        [fontColor]="userTextColor"
                         [stylesMap]="stylesMap"
                         [translationMap]="translationMap"
                         (onBeforeMessageRender)="onBeforeMessageRenderFN($event)"
@@ -54,7 +55,8 @@
                   <!-- message RECIPIENT:: -->
                   @if (messageType(MESSAGE_TYPE_OTHERS, message)) {
                     <div role="article" class="msg_container base_receive" [class.msg_ai_container]="isAiMessage(message)">
-                      @if (!isSameSender($safeNavigationMigration(message?.sender), i) && !isStreamAudioActive) {
+                      <!-- same layout in voice mode as in the archived conversation: avatar, grouping and margins do not change -->
+                      @if (!isSameSender($safeNavigationMigration(message?.sender), i)) {
                         <!-- AI agent: the avatar shows only in the wide modes (see .msg_ai_container in the scss) -->
                         <chat-avatar-image
                           [class.ai-avatar]="isAiMessage(message)"
@@ -70,9 +72,8 @@
                         [ngClass]="{'slide-in-left': false}"
                         [class.no-background]="(isImage(message) || isFrame(message) || isCarousel(message)) && ((message?.text && message?.text.trim() === '') || !message?.text)"
                         [class.emoticon]="isEmojii($safeNavigationMigration(message?.text))"
-                        [class.fullSizeMessage]="isStreamAudioActive"
                         [class.msg_ai]="isAiMessage(message)"
-                        [class.same-sender]="isSameSender($safeNavigationMigration(message?.sender), i) && !isStreamAudioActive"
+                        [class.same-sender]="isSameSender($safeNavigationMigration(message?.sender), i)"
                         [style.width]="isFrame(message) ? '100%' : null"
                         [isSameSender]="isSameSender($safeNavigationMigration(message?.sender), i)"
                         [message]="message"
@@ -168,9 +169,7 @@
               @if (showThinkingMessage && lastServerSenderKind === 'bot') {
                 <div class="msg_container base_receive thinking_receive">
                   <user-typing class="loading thinking-dots"
-                    [class.fullSize]="isStreamAudioActive"
                     [color]="'var(--td-text-muted)'"
-                    [class.fullSize]="isStreamAudioActive"
                     [translationMap]="translationMap"
                     [idUserTypingNow]="idUserTypingNow"
                     [nameUserTypingNow]="nameUserTypingNow">
