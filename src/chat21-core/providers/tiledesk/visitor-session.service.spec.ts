@@ -605,6 +605,9 @@ describe('VisitorSessionService', () => {
         (await expectReq(RENEW)).flush(ok(1));
         const s1 = await p;
         expect(s1.bearer).toBe('Bearer jwt-1');
+        // I-2: no stale credential is left in storage for a later page load to present
+        expect(storage.data['visitorCredential']).toBeUndefined();
+        expect(storage.data['visitorId']).toBeUndefined();
         const r = service.renewNow();
         const req = await expectReq(RENEW);
         expect(req.request.body).toEqual({ visitorCredential: 'cred-1' });
@@ -614,6 +617,39 @@ describe('VisitorSessionService', () => {
         http.verify();
       });
     }
+  });
+
+  it('I-2: read-back finds a credential another tab wrote meanwhile → memory for this page, the other tab\'s credential is left alone', async () => {
+    storage.data['visitorCredential'] = 'cred-0';
+    storage.data['visitorId'] = 'v-1';
+    const realSet = storage.setItem.bind(storage);
+    spyOn(storage, 'setItem').and.callFake((key: string, value: any) => {
+      realSet(key, value);
+      if (key === 'visitorId') {
+        storage.data['visitorCredential'] = 'cred-other-tab';
+      }
+    });
+    const p = service.start('proj1');
+    (await expectReq(RENEW)).flush(ok(1));
+    expect((await p).bearer).toBe('Bearer jwt-1');
+    expect(storage.data['visitorCredential']).toBe('cred-other-tab');
+    const r = service.renewNow();
+    const req = await expectReq(RENEW);
+    expect(req.request.body).toEqual({ visitorCredential: 'cred-1' });
+    req.flush(ok(2));
+    expect(await r).toBe('Bearer jwt-2');
+    http.verify();
+  });
+
+  it('I-2: storage keeps nothing (read-back null) and removeItem throws → no raw error, memory credential used', async () => {
+    storage.data['visitorCredential'] = 'cred-0';
+    spyOn(storage, 'setItem').and.stub();
+    spyOn(storage, 'removeItem').and.throwError('blocked');
+    const p = service.start('proj1');
+    (await expectReq(RENEW)).flush(ok(1));
+    expect((await p).bearer).toBe('Bearer jwt-1');
+    expect(storage.removeItem).toHaveBeenCalled();
+    http.verify();
   });
 
   it('site storage cleared by the customer → the next renew starts a new anonymous visitor', async () => {

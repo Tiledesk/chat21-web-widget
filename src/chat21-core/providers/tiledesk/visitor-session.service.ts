@@ -521,7 +521,9 @@ export class VisitorSessionService {
       return;
     }
     let kept = false;
+    let before: any = null;
     try {
+      before = this.appStorage.getItem(VISITOR_CREDENTIAL_KEY);
       this.appStorage.setItem(VISITOR_CREDENTIAL_KEY, credential);
       this.appStorage.setItem(VISITOR_ID_KEY, visitorId);
       kept = this.appStorage.getItem(VISITOR_CREDENTIAL_KEY) === credential;
@@ -533,11 +535,37 @@ export class VisitorSessionService {
       // storage unavailable (blocked third-party storage, …): keep the credential in memory for this page
       this.log('warn', '[VisitorSession] storage did not keep the visitor credential, using memory');
       this.storageBroken = true;
+      // never leave the previous (now rotated) credential behind: a later page load would present it
+      // and get a theft verdict that revokes this visitor
+      this.removeOwnStoredCredential([before, credential]);
       return;
     }
     // stored: the in-memory copy must never be used instead of storage (another tab may rotate it)
     this.memCredential = null;
     this.memVisitorId = null;
+  }
+
+  /**
+   * Best effort: removes the stored credential and visitorId when the stored credential is one of ours
+   * (the one this page held before, or the one it just tried to write); a newer one another tab wrote
+   * meanwhile is left alone.
+   */
+  private removeOwnStoredCredential(ours: any[]): void {
+    try {
+      const stored = this.appStorage.getItem(VISITOR_CREDENTIAL_KEY);
+      if (stored !== null && stored !== undefined && ours.indexOf(stored) === -1) {
+        return;
+      }
+    } catch (e) {
+      // unreadable: try to remove anyway
+    }
+    for (const key of [VISITOR_CREDENTIAL_KEY, VISITOR_ID_KEY]) {
+      try {
+        this.appStorage.removeItem(key);
+      } catch (e) {
+        // storage fully unavailable: nothing stored can be read back either
+      }
+    }
   }
 
   private clearCredential(): void {
