@@ -116,3 +116,21 @@ A few things are updated in the Chat dashboard when an agent starts chatting wit
 First, the agent will be able to tell the visitor is authenticated by the authenticated checkmark overlay on the visitor's avatar.
 
 <img src="https://raw.githubusercontent.com/Tiledesk/tiledesk-docs/master/docs/authuser.png"/>
+# Visitor tokens (`AUTH_MODE`)
+
+The widget's runtime config (`widget-config.json`, rendered from `src/widget-config-template.json`) has an `authMode` key, set by the `AUTH_MODE` environment variable of the container: `legacy`, `dual` or `keycloak`. A missing, empty or unknown value means `legacy`.
+
+| Mode | Anonymous visitor | `signInWithCustomToken` / `?tiledesk_jwt=` | Live messages (Chat21) |
+|---|---|---|---|
+| `legacy` | `auth/signinAnonymously`, guest JWT stored as `tiledeskToken` (as before) | `auth/signinWithCustomToken` (as before) | `createCustomToken` with the guest JWT |
+| `dual` | `auth/visitor` (short-lived visitor token, renewed with a rotating credential). A guest that still has a stored legacy `tiledeskToken` and no visitor credential keeps working on the legacy path | `auth/visitor/exchange` | `createCustomToken` with the visitor token; MQTT unchanged |
+| `keycloak` | `auth/visitor`; a stored legacy `tiledeskToken` is ignored | `auth/visitor/exchange` | not available yet: the server answers 410 and the widget shows a notice that live messages are unavailable (no retry) |
+
+## What the widget stores
+
+- `legacy`: as before (`tiledeskToken`, `currentUser`, ...).
+- `dual` / `keycloak` visitor session: only `visitorCredential` and `visitorId`, under the same per-project prefix (`widget_sv5_<projectid>_`). The access token lives in memory only. The customer JWT is never stored: it is kept in memory for this page, to exchange it again if the visitor session ends. With persistence `none` the credential is kept in memory too.
+
+## Customer JWT exchange
+
+Nothing changes for the host page: call `window.tiledesk.signInWithCustomToken(jwt)` or pass `?tiledesk_jwt=` exactly as above. In `dual` and `keycloak` the widget exchanges the JWT for a customer visitor token; a refused JWT leaves the widget signed out (no anonymous fallback). `window.tiledesk.logout()` ends the visitor session and removes its credential, so a different customer signed in next never sees the previous visitor's conversations.

@@ -968,7 +968,7 @@ class Chat21Client {
         this.jwt = jwt
         if (this.log) {
             console.log("connecting user_id:", user_id)
-            console.log("using jwt token:", jwt)
+            // never print the token
         }
         
         if (this.client) {

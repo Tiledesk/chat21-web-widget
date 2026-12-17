@@ -16,6 +16,8 @@ import { LoggerService } from 'src/chat21-core/providers/abstract/logger.service
 import { LoggerInstance } from 'src/chat21-core/providers/logger/loggerInstance';
 /** TILEDESK SERVICES */
 import { TiledeskAuthService } from 'src/chat21-core/providers/tiledesk/tiledesk-auth.service';
+import { isVisitorTokenMode, resolveWidgetAuthMode, WidgetAuthMode } from 'src/chat21-core/providers/tiledesk/auth-mode';
+import { isVisitorSessionOver, isVisitorSessionReplaced } from 'src/chat21-core/providers/tiledesk/visitor-session.service';
 import { TiledeskRequestsService } from 'src/chat21-core/providers/tiledesk/tiledesk-requests.service';
 /** CONVERSATIONS - MESSAGE SERVICES */
 import { AppStorageService } from 'src/chat21-core/providers/abstract/app-storage.service';
@@ -117,6 +119,8 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
   private lastOnlineUid: string = null;
   /** true only if the current user signed in with the tiledeskToken already in storage */
   private recipientIdLegacyAllowed: boolean = false;
+  /** visitor-token modes: the customer JWT (URL param or last signInWithCustomToken), memory only, never stored */
+  private customerJwt: string | null = null;
 
   //network status
   isOnline: boolean = true;
@@ -276,11 +280,49 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
 
         });
         this.appStorageService.initialize(environment.storage_prefix, this.g.persistence, this.g.projectid)
-        this.tiledeskAuthService.initialize(this.appConfigService.getConfig().apiUrl)
+        this.initAuth();
         this.messagingAuthService.initialize();
         this.chatManager.initialize();
     }
 
+
+    /** auth mode from widget-config.json (legacy unless dual / keycloak) */
+    private authMode(): WidgetAuthMode {
+        return resolveWidgetAuthMode(this.appConfigService.getConfig());
+    }
+
+    private isVisitorMode(): boolean {
+        return isVisitorTokenMode(this.authMode());
+    }
+
+    private initAuth() {
+        const mode = this.authMode();
+        this.tiledeskAuthService.initialize(this.appConfigService.getConfig().apiUrl, mode, this.g.projectid);
+        if (isVisitorTokenMode(mode)) {
+            // g.tiledeskToken always equals the current visitor bearer (launch.js /events reads it)
+            this.tiledeskAuthService.onTokenChange((bearer) => {
+                if (this.tiledeskAuthService.isVisitorSession()) {
+                    this.g.tiledeskToken = bearer;
+                }
+            });
+        }
+        const unavailable = this.messagingAuthService.BSMessagingUnavailable;
+        if (unavailable) {
+            this.subscriptions.push(unavailable.subscribe((isUnavailable) => {
+                if (isUnavailable) {
+                    this.showMessagingUnavailable();
+                }
+            }));
+        }
+    }
+
+    /** keycloak mode: createCustomToken answered 410, live messages are unavailable (Plan 7) */
+    private showMessagingUnavailable() {
+        this.isShowErrorMessage = true;
+        this.errorMessage = null;
+        this.errorKeyMessage = 'LIVE_MESSAGES_UNAVAILABLE';
+        this.errorParams = {};
+    }
 
     saveBadgeNewConverstionNumber(){
         let badgeNewConverstionNumber = this.conversationsHandlerService.countIsNew() 
@@ -348,22 +390,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
 
                 /**CHECK IF JWT IS IN URL PARAMETERS */
                 this.logger.debug('[APP-COMP] check if token is passed throw url: ', this.g.jwt);
-                if (this.g.jwt) {
-                    // logging in with custom token from url
-                    // add JWY token to localstorage and authenticate with it           this.logger.debug('[APP-COMP] token from url. isShown:', this.g.isShown, 'autostart:', this.g.autoStart)
-                    this.logger.debug('[APP-COMP]  ----------------  logging in with custom token from url ---------------- ');
-                    //   this.g.autoStart = false;
-                    const storedTiledeskToken = this.appStorageService.getItem(LOCALSTORAGE_KEYS.TILEDESK_TOKEN)
-                    if (storedTiledeskToken !== this.g.jwt) {
-                        // a recipientId without owner cannot be attributed to the user of the new token
-                        if (!this.appStorageService.getItem(LOCALSTORAGE_KEYS.RECIPIENT_ID_OWNER)) {
-                            clearStoredRecipientId(this.appStorageService);
-                        }
-                        this.appStorageService.setItem(LOCALSTORAGE_KEYS.TILEDESK_TOKEN, this.g.jwt);
-                    }
-                    this.g.tiledeskToken = this.g.jwt;
-                    // this.signInWithCustomToken(this.g.jwt) // moved to authenticate() in else(tiledeskToken)
-                }
+                this.applyJwtFromUrl();
 
                 /** INIT LABELS TRANSLATIONS */
                 this.translatorService.initI18n().then((result) => {
@@ -388,6 +415,36 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         this.subscriptions.push(obsSettingsService);
         this.globalSettingsService.initWidgetParamiters(this.g, this.el);
 
+    }
+
+    /** ?tiledesk_jwt= : the sign-in itself happens in authenticate() */
+    private applyJwtFromUrl() {
+        if (!this.g.jwt) {
+            return;
+        }
+        if (this.isVisitorMode()) {
+            // exchanged in authenticate(); kept in memory only, never stored, never sent as the API token
+            this.logger.debug('[APP-COMP]  ----------------  customer token from url: visitor exchange ---------------- ');
+            this.customerJwt = this.g.jwt;
+            if (!this.appStorageService.getItem(LOCALSTORAGE_KEYS.RECIPIENT_ID_OWNER)) {
+                clearStoredRecipientId(this.appStorageService);
+            }
+            return;
+        }
+        // logging in with custom token from url
+        // add JWY token to localstorage and authenticate with it           this.logger.debug('[APP-COMP] token from url. isShown:', this.g.isShown, 'autostart:', this.g.autoStart)
+        this.logger.debug('[APP-COMP]  ----------------  logging in with custom token from url ---------------- ');
+        //   this.g.autoStart = false;
+        const storedTiledeskToken = this.appStorageService.getItem(LOCALSTORAGE_KEYS.TILEDESK_TOKEN)
+        if (storedTiledeskToken !== this.g.jwt) {
+            // a recipientId without owner cannot be attributed to the user of the new token
+            if (!this.appStorageService.getItem(LOCALSTORAGE_KEYS.RECIPIENT_ID_OWNER)) {
+                clearStoredRecipientId(this.appStorageService);
+            }
+            this.appStorageService.setItem(LOCALSTORAGE_KEYS.TILEDESK_TOKEN, this.g.jwt);
+        }
+        this.g.tiledeskToken = this.g.jwt;
+        // this.signInWithCustomToken(this.g.jwt) // moved to authenticate() in else(tiledeskToken)
     }
 
     private scheduleCalloutFromSettings() {
@@ -464,9 +521,13 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         
         const subAuthStateChanged = this.messagingAuthService.BSAuthStateChanged.subscribe(state => {
 
-            const tiledeskTokenTEMP = this.appStorageService.getItem(LOCALSTORAGE_KEYS.TILEDESK_TOKEN)
-            if (tiledeskTokenTEMP && tiledeskTokenTEMP !== undefined) {
-                that.g.tiledeskToken = tiledeskTokenTEMP;
+            // visitor session: g.tiledeskToken follows the visitor token, tiledeskToken is not read
+            // (legacy mode, and a legacy guest resumed in dual, keep today's copy)
+            if (!this.tiledeskAuthService.isVisitorSession()) {
+                const tiledeskTokenTEMP = this.appStorageService.getItem(LOCALSTORAGE_KEYS.TILEDESK_TOKEN)
+                if (tiledeskTokenTEMP && tiledeskTokenTEMP !== undefined) {
+                    that.g.tiledeskToken = tiledeskTokenTEMP;
+                }
             }
 
             const autoStart = this.g.autoStart;
@@ -620,6 +681,10 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
          *  4 - controllo se esiste currentUser
          */
 
+        if (this.isVisitorMode()) {
+            this.authenticateVisitor();
+            return;
+        }
         const tiledeskToken = this.g.tiledeskToken;
         const user = this.appStorageService.getItem(LOCALSTORAGE_KEYS.CURRENT_USER)
         this.logger.debug('[APP-COMP] tiledesktokennn', tiledeskToken, user)
@@ -634,34 +699,103 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
             this.logger.debug('[APP-COMP]  ---------------- 14 ---------------- ');
             this.logger.debug('[APP-COMP]  authenticateFirebaseAnonymously');
             this.tiledeskAuthService.signInAnonymously(this.g.projectid).then(token => {
-                this.resetRecipientIdForNewIdentity();
-                this.messagingAuthService.createCustomToken(token)
-                const user = this.tiledeskAuthService.getCurrentUser();
-                //check if tiledesk_userFullname exist (passed from URL or tiledeskSettings) before update userFullname parameter
-                //if tiledesk_userFullname not exist--> update parameter with tiledesk user returned from auth
-                if ((user.firstname || user.lastname) && !this.g.userFullname) {
-                    const fullName = user.firstname + ' ' + user.lastname;
-                    this.g.setParameter('userFullname', fullName);
-                    this.g.setAttributeParameter('userFullname', fullName);
-                }
-                //check if tiledesk_userEmail exist (passed from URL or tiledeskSettings) before update userEmail parameter
-                //if tiledesk_userEmail not exist--> update parameter with tiledesk user returned from auth
-                if (user.email && !this.g.userEmail) {
-                    this.g.setParameter('userEmail', user.email);
-                    this.g.setAttributeParameter('userEmail', user.email);
-                }
+                this.onAnonymousSignedIn(token);
+            }).catch((error) => {
+                this.logger.error('[APP-COMP] authenticate: signInAnonymously failed', error && (error.status || error.code));
             });
         }
     }
 
+    /** dual / keycloak: customer JWT → exchange; dual legacy guest → today's path; else visitor start */
+    private authenticateVisitor() {
+        if (this.customerJwt) {
+            this.signInWithCustomToken(this.customerJwt).catch(() => { /* logged, signed out */ });
+            return;
+        }
+        // dual: a stored legacy guest token and no visitor credential keeps working on legacy tokens
+        const legacyToken = this.tiledeskAuthService.storedLegacyToken();
+        if (legacyToken) {
+            this.logger.debug('[APP-COMP] authenticate: dual mode, resuming the stored legacy guest');
+            this.g.tiledeskToken = legacyToken;
+            this.signInWithLegacyToken(legacyToken, (t) => this.tiledeskAuthService.signInWithLegacyToken(t))
+                .catch(() => { /* logged, signed out */ });
+            return;
+        }
+        const previousUid = this.getCurrentUid();
+        this.tiledeskAuthService.signInAnonymously(this.g.projectid).then((bearer) => {
+            const user = this.tiledeskAuthService.getCurrentUser();
+            if (previousUid && user && previousUid !== user.uid) {
+                this.resetRecipientIdForNewIdentity();
+            }
+            this.g.tiledeskToken = bearer;
+            this.messagingAuthService.createCustomToken(bearer);
+        }).catch((error) => {
+            this.logger.error('[APP-COMP] authenticate: visitor sign-in failed', error && (error.code || error.status));
+        });
+    }
+
+    private onAnonymousSignedIn(token: string) {
+        this.resetRecipientIdForNewIdentity();
+        this.messagingAuthService.createCustomToken(token)
+        const user = this.tiledeskAuthService.getCurrentUser();
+        //check if tiledesk_userFullname exist (passed from URL or tiledeskSettings) before update userFullname parameter
+        //if tiledesk_userFullname not exist--> update parameter with tiledesk user returned from auth
+        if ((user.firstname || user.lastname) && !this.g.userFullname) {
+            const fullName = user.firstname + ' ' + user.lastname;
+            this.g.setParameter('userFullname', fullName);
+            this.g.setAttributeParameter('userFullname', fullName);
+        }
+        //check if tiledesk_userEmail exist (passed from URL or tiledeskSettings) before update userEmail parameter
+        //if tiledesk_userEmail not exist--> update parameter with tiledesk user returned from auth
+        if (user.email && !this.g.userEmail) {
+            this.g.setParameter('userEmail', user.email);
+            this.g.setAttributeParameter('userEmail', user.email);
+        }
+    }
+
     private signInWithCustomToken(token: string):Promise<UserModel> {
+        if (this.isVisitorMode()) {
+            return this.signInCustomerVisitor(token);
+        }
+        return this.signInWithLegacyToken(token, (t) => this.tiledeskAuthService.signInWithCustomToken(t));
+    }
+
+    /** dual / keycloak: exchange the customer JWT for a customer visitor (same JS API for the host page) */
+    private signInCustomerVisitor(customerJwt: string): Promise<UserModel> {
+        this.customerJwt = customerJwt;
+        this.recipientIdLegacyAllowed = false;
+        if (!this.appStorageService.getItem(LOCALSTORAGE_KEYS.RECIPIENT_ID_OWNER)) {
+            clearStoredRecipientId(this.appStorageService);
+        }
+        return this.tiledeskAuthService.signInWithCustomToken(customerJwt).then((user: UserModel) => {
+            const bearer = this.tiledeskAuthService.getTiledeskToken();
+            this.g.tiledeskToken = bearer;
+            this.messagingAuthService.createCustomToken(bearer);
+            return user;
+        }).catch((error) => {
+            // never log the customer JWT
+            this.logger.warn('[APP-COMP] signInWithCustomToken: customer visitor sign-in failed', error && error.code);
+            if (isVisitorSessionReplaced(error)) {
+                // a newer sign-in took over: leave it alone
+                return Promise.reject(error);
+            }
+            if (isVisitorSessionOver(error)) {
+                // refused: no anonymous fallback, and the refused JWT is not tried again
+                this.customerJwt = null;
+            }
+            this.signOut();
+            return Promise.reject(error);
+        });
+    }
+
+    private signInWithLegacyToken(token: string, signIn: (token: string) => Promise<UserModel>):Promise<UserModel> {
         const that = this;
         const storedTiledeskToken = this.appStorageService.getItem(LOCALSTORAGE_KEYS.TILEDESK_TOKEN);
         this.recipientIdLegacyAllowed = storedTiledeskToken === token;
         if (!this.recipientIdLegacyAllowed) {
             clearStoredRecipientId(this.appStorageService);
         }
-        return this.tiledeskAuthService.signInWithCustomToken(token).then((user: UserModel) => {
+        return signIn(token).then((user: UserModel) => {
             this.messagingAuthService.createCustomToken(token)
             this.logger.debug('[APP-COMP] signInWithCustomToken user::', user, this.g.userFullname)
             //check if tiledesk_userFullname exist (passed from URL or tiledeskSettings) before update userFullname parameter
@@ -690,6 +824,11 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
 
     private signInAnonymous(): Promise<UserModel> {
         this.logger.debug('[APP-COMP] signInAnonymous');
+        if (this.isVisitorMode()) {
+            // as today: a new anonymous identity (end the current visitor, forget a customer JWT)
+            this.customerJwt = null;
+            this.tiledeskAuthService.logOut();
+        }
         return this.tiledeskAuthService.signInAnonymously(this.g.projectid).then((tiledeskToken) => {
             this.resetRecipientIdForNewIdentity();
             this.messagingAuthService.createCustomToken(tiledeskToken)
@@ -1112,7 +1251,9 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
             // this.g.setParameter('userEmail', null);
             this.appStorageService.clear();
             this.presenceService.removePresence();
+            // visitor session: ends it (VisitorSessionService.end()); legacy: today's logOut
             this.tiledeskAuthService.logOut();
+            this.customerJwt = null;
             return this.messagingAuthService.logout();
             // this.authService.signOut(-2);
         }
@@ -1133,6 +1274,9 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
      */
     private staleTokenRecovered = false;
     recoverFromRejectedToken(): boolean {
+        if (this.tiledeskAuthService.isVisitorSession()) {
+            return this.recoverVisitorSession();
+        }
         if (this.g.jwt) {
             this.logger.warn('[APP-COMP] recoverFromRejectedToken: custom-auth token rejected, not recovering');
             return false;
@@ -1151,6 +1295,54 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         this.tiledeskAuthService.logOut();
         this.authenticate();
         return true;
+    }
+
+    /**
+     * Visitor session: the token was refused (most likely expired after sleep). Renew once; only if
+     * that ends the session does a new anonymous visitor start (never for custom auth, as today).
+     */
+    private recoverVisitorSession(): boolean {
+        const customAuth = !!(this.customerJwt || this.g.jwt);
+        this.logger.warn('[APP-COMP] recoverFromRejectedToken: visitor token rejected, renewing');
+        this.tiledeskAuthService.renewVisitorSession().then(({ bearer, identityChanged }) => {
+            this.g.tiledeskToken = bearer;
+            if (identityChanged) {
+                // the server replaced the anonymous visitor: Chat21 follows the new uid
+                this.onAnonymousSignedIn(bearer);
+            }
+        }).catch((error) => {
+            if (!isVisitorSessionOver(error)) {
+                this.logger.warn('[APP-COMP] recoverFromRejectedToken: renew failed', error && error.code);
+                return;
+            }
+            if (customAuth) {
+                this.logger.warn('[APP-COMP] recoverFromRejectedToken: customer visitor ended, not recovering');
+                return;
+            }
+            if (this.staleTokenRecovered) {
+                this.logger.warn('[APP-COMP] recoverFromRejectedToken: already recovered once on this page');
+                return;
+            }
+            this.staleTokenRecovered = true;
+            clearStoredRecipientId(this.appStorageService);
+            this.g.setParameter('isLogged', false);
+            this.tiledeskAuthService.logOut();
+            this.authenticate();
+        });
+        return true;
+    }
+
+    /** Chat21 reconnect after an idle disconnect: legacy as today, visitor session with a fresh token */
+    private reconnectMessaging() {
+        if (!this.tiledeskAuthService.isVisitorSession()) {
+            this.messagingAuthService.createCustomToken(this.g.tiledeskToken);
+            return;
+        }
+        this.tiledeskAuthService.freshToken().then((bearer) => {
+            this.messagingAuthService.createCustomToken(bearer);
+        }).catch((error) => {
+            this.logger.warn('[APP-COMP] reconnect: no visitor token', error && error.code);
+        });
     }
 
     /** show widget */
@@ -1268,7 +1460,9 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
             this.g.setParameter('isLogged', false);
             this.hideWidget();
             // that.g.setParameter('isShown', false, true);
-            this.appStorageService.removeItem(LOCALSTORAGE_KEYS.TILEDESK_TOKEN);
+            if (!this.tiledeskAuthService.isVisitorSession()) {
+                this.appStorageService.removeItem(LOCALSTORAGE_KEYS.TILEDESK_TOKEN);
+            }
             if (this.g.autoStart !== false) {
                 this.authenticate();
                 this.initAll();
@@ -1814,7 +2008,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
             this.enforceMobileFullscreenOnOpen();
             if(this.forceDisconnect){
                 this.logger.log('[FORCE] onOpenCloseWidget --> reconnect', this.forceDisconnect)
-                this.messagingAuthService.createCustomToken(this.g.tiledeskToken)
+                this.reconnectMessaging()
                 this.forceDisconnect = false;
             }
             if (!currentUid) {
@@ -1955,7 +2149,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
 
                 if(this.forceDisconnect){
                     this.logger.log('[FORCE] onSelectedConversation --> reconnect', this.forceDisconnect)
-                    this.messagingAuthService.createCustomToken(this.g.tiledeskToken)
+                    this.reconnectMessaging()
                     this.forceDisconnect = false;
                 }
                 //this.f21_open();

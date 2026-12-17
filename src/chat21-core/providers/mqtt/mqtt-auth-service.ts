@@ -125,6 +125,11 @@ z
   }
 
   createCustomToken(tiledeskToken: any): void {
+    if (this.BSMessagingUnavailable.getValue()) {
+      // the server retired createCustomToken (keycloak mode): no retry loop
+      this.logger.warn('[MQTTAuthService] createCustomToken skipped: live messages unavailable');
+      return;
+    }
     this.connectWithCustomToken(tiledeskToken)
   }
 
@@ -251,16 +256,23 @@ z
     // const that = this;
     this.http.post(this.URL_TILEDESK_CREATE_CUSTOM_TOKEN, postData, { headers, responseType})
     .subscribe(data =>  {
-      this.logger.debug("[MQTTAuthService] connectWithCustomToken: **** data", data)
+      // never log the response: it carries the Chat21 token
+      this.logger.debug("[MQTTAuthService] connectWithCustomToken: token received")
       const result = JSON.parse(data);
       this.connectMQTT(result);
     }, error => {
+      if (error instanceof HttpErrorResponse && error.status === 410) {
+        // keycloak mode: the server no longer mints Chat21 tokens (live messages move in Plan 7)
+        this.logger.warn('[MQTTAuthService] createCustomToken retired (410): live messages unavailable');
+        this.BSMessagingUnavailable.next(true);
+        return;
+      }
       this.logger.error(error);
     });
   }
 
   connectMQTT(credentials: any): any {
-    this.logger.debug('[MQTTAuthService] connectMQTT: **** credentials:', credentials);
+    this.logger.debug('[MQTTAuthService] connectMQTT: userid', credentials && credentials.userid);
     const userid = credentials.userid;
     this.chat21Service.chatClient.connect(userid, credentials.token, () => {
       this.logger.debug('[MQTTAuthService] connectMQTT: Chat connected');

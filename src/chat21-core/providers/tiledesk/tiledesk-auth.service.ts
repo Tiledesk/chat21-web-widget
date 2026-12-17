@@ -1,12 +1,14 @@
 import { LoggerService } from '../../providers/abstract/logger.service';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, Injector } from '@angular/core';
 import { UserModel } from '../../models/user';
 import { avatarPlaceholder, getColorBck } from '../../utils/utils-user';
 import { AppStorageService } from '../abstract/app-storage.service';
 import { LoggerInstance } from '../logger/loggerInstance';
 import { clearStoredRecipientId } from '../../utils/recipient-id-storage';
 import { LOCALSTORAGE_KEYS } from '../../../app/utils/constants';
+import { isVisitorTokenMode, WidgetAuthMode } from './auth-mode';
+import { isVisitorSessionOver, VISITOR_CREDENTIAL_KEY, VisitorSession, VisitorSessionService } from './visitor-session.service';
 // @Injectable({ providedIn: 'root' })
 @Injectable()
 export class TiledeskAuthService {
@@ -22,19 +24,86 @@ export class TiledeskAuthService {
   private tiledeskToken: string;
   private currentUser: UserModel;
   private logger: LoggerService = LoggerInstance.getInstance()
-  
+
+  /** widget-config.json authMode; dual / keycloak run sign-in on Keycloak visitor tokens. */
+  private authMode: WidgetAuthMode = 'legacy';
+  private projectId: string;
+  /** true while the current session runs on legacy guest JWTs (always in legacy mode; in dual for a stored legacy guest). */
+  private legacySession = true;
+  private visitorTokenUnsubscribe: (() => void) | null = null;
+  private tokenListeners = new Set<(token: string | null) => void>();
+
   constructor(
     public http: HttpClient,
-    public appStorage: AppStorageService
+    public appStorage: AppStorageService,
+    private injector?: Injector
   ) { }
 
 
-  initialize(serverBaseUrl: string) {
-    this.logger.log('[TILEDESK-AUTH-SERV] - initialize serverBaseUrl', serverBaseUrl);
+  initialize(serverBaseUrl: string, authMode: WidgetAuthMode = 'legacy', projectId?: string) {
+    this.logger.log('[TILEDESK-AUTH-SERV] - initialize serverBaseUrl', serverBaseUrl, 'authMode', authMode);
     this.SERVER_BASE_URL = serverBaseUrl;
     this.URL_TILEDESK_SIGNIN = this.SERVER_BASE_URL + 'auth/signin';
     this.URL_TILEDESK_SIGNIN_ANONYMOUSLY = this.SERVER_BASE_URL + 'auth/signinAnonymously'
     this.URL_TILEDESK_SIGNIN_WITH_CUSTOM_TOKEN = this.SERVER_BASE_URL + 'auth/signinWithCustomToken';
+    this.authMode = authMode;
+    this.projectId = projectId;
+    this.legacySession = !isVisitorTokenMode(authMode);
+  }
+
+  /** true when widget-config says dual / keycloak. */
+  isVisitorTokenMode(): boolean {
+    return isVisitorTokenMode(this.authMode);
+  }
+
+  /** true when the current session runs on Keycloak visitor tokens. */
+  isVisitorSession(): boolean {
+    return !this.legacySession;
+  }
+
+  /**
+   * dual mode only: the stored legacy guest token when there is no visitor credential
+   * (legacy guests keep working in dual). keycloak never reads it; legacy mode does not use this.
+   */
+  storedLegacyToken(): string | null {
+    if (this.authMode !== 'dual') {
+      return null;
+    }
+    if (this.appStorage.getItem(VISITOR_CREDENTIAL_KEY)) {
+      return null;
+    }
+    const token = this.appStorage.getItem(LOCALSTORAGE_KEYS.TILEDESK_TOKEN);
+    return typeof token === 'string' && token ? token : null;
+  }
+
+  /** Called with every new visitor token (memory only), and with null when the visitor session ends. */
+  onTokenChange(cb: (token: string | null) => void): () => void {
+    this.tokenListeners.add(cb);
+    return () => { this.tokenListeners.delete(cb); };
+  }
+
+  /** A token for the next call: in a visitor session renewed first when close to expiry. */
+  freshToken(): Promise<string> {
+    if (this.legacySession) {
+      return Promise.resolve(this.tiledeskToken);
+    }
+    return this.visitor().token();
+  }
+
+  /**
+   * Visitor session only: renew now. identityChanged is true when the session now belongs to
+   * another visitor (an anonymous visitor whose credential was refused gets a new one).
+   */
+  async renewVisitorSession(): Promise<{ bearer: string, identityChanged: boolean }> {
+    const visitor = this.visitor();
+    const bearer = await visitor.renewNow();
+    const current = visitor.current();
+    const previousUid = this.currentUser ? this.currentUser.uid : null;
+    const identityChanged = !!current && current.visitorId !== previousUid;
+    if (current) {
+      this.applyVisitorSession(current);
+    }
+    return { bearer, identityChanged };
   }
 
 
@@ -74,6 +143,10 @@ export class TiledeskAuthService {
    */
   signInAnonymously(projectID: string): Promise<any> {
     this.logger.debug('[TILEDESK-AUTH] - signInAnonymously - projectID', projectID);
+    if (this.isVisitorTokenMode()) {
+      // resume the stored visitor (renew) or issue a new anonymous visitor
+      return this.startVisitorSession(() => this.visitor().start(projectID)).then(() => this.tiledeskToken);
+    }
     const httpHeaders = new HttpHeaders();
 
     httpHeaders.append('Accept', 'application/json');
@@ -90,6 +163,8 @@ export class TiledeskAuthService {
           that.createCompleteUser(data['user']);
           that.appStorage.setItem(LOCALSTORAGE_KEYS.TILEDESK_TOKEN, that.tiledeskToken);
           resolve(that.tiledeskToken)
+        } else {
+          reject(new Error('signinAnonymously: no token in the response'))
         }
       }, (error) => {
         reject(error)
@@ -102,6 +177,15 @@ export class TiledeskAuthService {
    * @param tiledeskToken
    */
   signInWithCustomToken(tiledeskToken: string): Promise<any> {
+    if (this.isVisitorTokenMode()) {
+      return this.exchangeCustomerToken(tiledeskToken);
+    }
+    return this.signInWithLegacyToken(tiledeskToken);
+  }
+
+  /** today's auth/signinWithCustomToken (legacy mode, and a stored legacy guest token in dual). */
+  signInWithLegacyToken(tiledeskToken: string): Promise<any> {
+    this.legacySession = true;
     const headers = new HttpHeaders({
       'Content-type': 'application/json',
       Authorization: tiledeskToken
@@ -129,6 +213,14 @@ export class TiledeskAuthService {
 
   logOut(){
     this.logger.debug('[TILEDESK-AUTH] logOut()');
+    if (!this.legacySession) {
+      // visitor session: end it (removes visitorCredential / visitorId); legacy keys are not touched
+      this.visitor().end();
+      clearStoredRecipientId(this.appStorage);
+      this.setCurrentUser(null);
+      this.setTiledeskToken(null);
+      return;
+    }
     this.appStorage.removeItem(LOCALSTORAGE_KEYS.TILEDESK_TOKEN);
     this.appStorage.removeItem(LOCALSTORAGE_KEYS.CURRENT_USER);
     clearStoredRecipientId(this.appStorage);
@@ -191,7 +283,67 @@ export class TiledeskAuthService {
     this.currentUser = user;
   }
   getTiledeskToken(): string {
+    if (!this.legacySession) {
+      return this.visitor().tokenSync();
+    }
     return this.tiledeskToken;
+  }
+
+  // ---------- visitor tokens (dual / keycloak) ---------- //
+
+  private visitor(): VisitorSessionService {
+    return this.injector.get(VisitorSessionService);
+  }
+
+  private exchangeCustomerToken(customerJwt: string): Promise<UserModel> {
+    const projectId = this.projectId;
+    return this.startVisitorSession(() => this.visitor().exchange(projectId, customerJwt))
+      .then(() => this.currentUser)
+      .catch((error) => {
+        // never log the customer JWT: the error code only
+        this.logger.warn('[TILEDESK-AUTH] signInWithCustomToken: visitor exchange failed', error && error.code);
+        if (isVisitorSessionOver(error)) {
+          this.logOut();
+        }
+        return Promise.reject(error);
+      });
+  }
+
+  private startVisitorSession(run: () => Promise<VisitorSession>): Promise<VisitorSession> {
+    this.legacySession = false;
+    const visitor = this.visitor();
+    if (!this.visitorTokenUnsubscribe) {
+      this.visitorTokenUnsubscribe = visitor.onToken((bearer) => {
+        if (this.legacySession) {
+          return;
+        }
+        this.tiledeskToken = bearer;
+        this.tokenListeners.forEach(cb => {
+          try { cb(bearer); } catch (e) { this.logger.error('[TILEDESK-AUTH] token listener failed'); }
+        });
+      });
+    }
+    return run().then((session) => {
+      this.applyVisitorSession(session);
+      return session;
+    });
+  }
+
+  /** The visitor's UserModel: id = visitorId. Neither the token nor the user is stored. */
+  private applyVisitorSession(session: VisitorSession) {
+    this.tiledeskToken = session.bearer;
+    if (this.currentUser && this.currentUser.uid === session.visitorId) {
+      return;
+    }
+    const member = new UserModel(session.visitorId);
+    member.uid = session.visitorId;
+    member.email = '';
+    member.firstname = '';
+    member.lastname = '';
+    member.fullname = '';
+    member.avatar = avatarPlaceholder('');
+    member.color = getColorBck('');
+    this.currentUser = member;
   }
 
   setTiledeskToken(token: string) {

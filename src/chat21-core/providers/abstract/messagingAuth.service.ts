@@ -11,6 +11,8 @@ export abstract class MessagingAuthService {
   // BehaviorSubject
   abstract BSAuthStateChanged: BehaviorSubject<any>;
   abstract BSSignOut: BehaviorSubject<any>;
+  /** true when the server refuses to mint Chat21 tokens (410 in keycloak mode): live messages are unavailable. */
+  BSMessagingUnavailable: BehaviorSubject<boolean> = new BehaviorSubject<boolean>(false);
 
   // params
   public DEFAULT_PERSISTENCE: string = 'NONE';

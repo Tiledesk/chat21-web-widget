@@ -169,4 +169,6 @@ docker run -p 4200:80 --env-file .env chat21/chat21-web-widget
 
 ```
 
+`AUTH_MODE` (`legacy` by default, `dual` or `keycloak`) selects how visitors sign in: `legacy` keeps the guest JWTs of `auth/signinAnonymously`; `dual` and `keycloak` use short-lived visitor tokens from the server's `auth/visitor` endpoints and store only `visitorCredential` and `visitorId`. Customer JWTs (`signInWithCustomToken`, `?tiledesk_jwt=`) work the same for the host page. In `keycloak` mode live messages are not available yet. See [docs/auth.md](docs/auth.md#visitor-tokens-auth_mode).
+
 

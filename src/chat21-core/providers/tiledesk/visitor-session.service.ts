@@ -107,7 +107,11 @@ export class VisitorSessionService {
       await this.inflight;
     } else {
       const gen = this.generation;
-      await this.exclusive(() => this.readCredential() ? this.renewFlow(gen) : this.issue(gen));
+      // no credential but a customer JWT in memory (e.g. a failed exchange, or storage cleared):
+      // exchange it again, never issue an anonymous visitor labelled customer
+      await this.exclusive(() => this.readCredential()
+        ? this.renewFlow(gen)
+        : (this.customerJwt ? this.doExchange(gen) : this.issue(gen)));
     }
     return this.snapshot();
   }
@@ -169,6 +173,11 @@ export class VisitorSessionService {
   tokenSync(): string | null {
     const s = this.session;
     return s && s.expiresAt > Date.now() ? s.bearer : null;
+  }
+
+  /** A copy of the live session (visitor id, kind, …), or null when there is none. */
+  current(): VisitorSession | null {
+    return this.session ? { ...this.session } : null;
   }
 
   /** Called with every new token, and with null when the session ends. Returns an unsubscribe function. */
@@ -525,6 +534,19 @@ export class VisitorSessionService {
       logger[level](...args);
     }
   }
+}
+
+/**
+ * A VisitorSessionEnded that only means "another flow (exchange, end, project switch) took over while
+ * this call was waiting": retryable, not a refusal.
+ */
+export function isVisitorSessionReplaced(e: any): boolean {
+  return !!e && e.code === 'visitor_session_ended' && typeof e.message === 'string' && e.message.includes('replaced');
+}
+
+/** A VisitorSessionEnded that means the session is over (credential or customer JWT refused). */
+export function isVisitorSessionOver(e: any): boolean {
+  return !!e && e.code === 'visitor_session_ended' && !isVisitorSessionReplaced(e);
 }
 
 /** Customer visitors (exchanged JWT) have ids `c-<base32>`; anonymous visitors have UUIDs. */

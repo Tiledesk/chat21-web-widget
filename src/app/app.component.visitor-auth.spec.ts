@@ -1,0 +1,475 @@
+import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { Triggerhandler } from './../chat21-core/utils/triggerHandler';
+import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
+import { RouterTestingModule } from '@angular/router/testing';
+import { AppComponent } from './app.component';
+import { GlobalSettingsService } from './providers/global-settings.service';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { AppStorageService } from 'src/chat21-core/providers/abstract/app-storage.service';
+import { TranslatorService } from './providers/translator.service';
+import { TranslateModule } from '@ngx-translate/core';
+import { CustomTranslateService } from '../chat21-core/providers/custom-translate.service';
+import { ConversationsHandlerService } from '../chat21-core/providers/abstract/conversations-handler.service';
+import { ArchivedConversationsHandlerService } from '../chat21-core/providers/abstract/archivedconversations-handler.service';
+import { TiledeskRequestsService } from 'src/chat21-core/providers/tiledesk/tiledesk-requests.service';
+import { TiledeskAuthService } from 'src/chat21-core/providers/tiledesk/tiledesk-auth.service';
+import { MessagingAuthService } from 'src/chat21-core/providers/abstract/messagingAuth.service';
+import { ConversationHandlerBuilderService } from 'src/chat21-core/providers/abstract/conversation-handler-builder.service';
+import { ImageRepoService } from 'src/chat21-core/providers/abstract/image-repo.service';
+import { TypingService } from 'src/chat21-core/providers/abstract/typing.service';
+import { PresenceService } from 'src/chat21-core/providers/abstract/presence.service';
+import { UploadService } from 'src/chat21-core/providers/abstract/upload.service';
+import { AppConfigService } from './providers/app-config.service';
+import { ChatManager } from 'src/chat21-core/providers/chat-manager';
+import { Globals } from './utils/globals';
+import { LoggerInstance } from 'src/chat21-core/providers/logger/loggerInstance';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
+import { BehaviorSubject, of } from 'rxjs';
+import { LocalSessionStorage } from 'src/chat21-core/providers/localSessionStorage';
+import {
+  VisitorSessionEnded,
+  VisitorSessionService,
+} from 'src/chat21-core/providers/tiledesk/visitor-session.service';
+
+const API = 'http://api.test/api/';
+const PROJECT = 'proj-123';
+/** Fake values only. */
+const LEGACY_TOKEN = 'JWT legacy-guest-token';
+const CUSTOMER_JWT_A = 'customer-jwt-a';
+const CUSTOMER_JWT_B = 'customer-jwt-b';
+
+function session(visitorId: string, n: number, kind: 'anonymous' | 'customer' = 'anonymous') {
+  return { visitorId, projectId: PROJECT, bearer: 'Bearer jwt-' + n, expiresAt: Date.now() + 900000, kind };
+}
+
+/** A fake VisitorSessionService that writes its two keys into the real widget storage. */
+function fakeVisitor(storage: LocalSessionStorage) {
+  const listeners: Array<(b: string | null) => void> = [];
+  let current: any = null;
+  const v = jasmine.createSpyObj('VisitorSessionService',
+    ['start', 'exchange', 'token', 'tokenSync', 'onToken', 'renewNow', 'end', 'current']);
+  v.onToken.and.callFake((cb: any) => { listeners.push(cb); return () => { }; });
+  v.tokenSync.and.callFake(() => current ? current.bearer : null);
+  v.current.and.callFake(() => current ? { ...current } : null);
+  v.emit = (s: any) => {
+    current = s;
+    if (s) {
+      storage.setItem('visitorCredential', 'cred-' + s.visitorId);
+      storage.setItem('visitorId', s.visitorId);
+    }
+    listeners.forEach(cb => cb(s ? s.bearer : null));
+  };
+  v.end.and.callFake(() => {
+    current = null;
+    storage.removeItem('visitorCredential');
+    storage.removeItem('visitorId');
+    listeners.forEach(cb => cb(null));
+  });
+  v.resolveWith = (method: 'start' | 'exchange', s: any) => {
+    v[method].and.callFake(async () => { v.emit(s); return { ...s }; });
+  };
+  return v;
+}
+
+async function flush() {
+  for (let i = 0; i < 20; i++) {
+    await Promise.resolve();
+  }
+}
+
+describe('AppComponent sign-in on visitor tokens', () => {
+  let component: AppComponent;
+  let fixture: ComponentFixture<AppComponent>;
+  let http: HttpTestingController;
+  let storage: LocalSessionStorage;
+  let visitor: any;
+  let messaging: any;
+  let config: any;
+  let logger: jasmine.SpyObj<any>;
+
+  function loggedText(): string {
+    return ['debug', 'log', 'warn', 'info', 'error']
+      .map(m => logger[m].calls.allArgs().map((args: any[]) => args.map(a => {
+        try { return typeof a === 'string' ? a : JSON.stringify(a) + String(a && a.message); } catch (e) { return String(a); }
+      }).join(' ')).join('\n'))
+      .join('\n');
+  }
+
+  beforeEach(waitForAsync(() => {
+    logger = jasmine.createSpyObj('logger', ['debug', 'log', 'warn', 'info', 'error', 'setLoggerConfig', 'getLoggerConfig']);
+    LoggerInstance.setInstance(logger);
+    localStorage.clear();
+    storage = new LocalSessionStorage();
+    storage.initialize('widget_sv5', 'local', PROJECT);
+    visitor = fakeVisitor(storage);
+    spyOn(AppComponent.prototype, 'ngAfterViewInit').and.stub();
+    TestBed.configureTestingModule({
+      declarations: [AppComponent],
+      imports: [RouterTestingModule, TranslateModule.forRoot()],
+      schemas: [NO_ERRORS_SCHEMA],
+      providers: [
+        Globals, Triggerhandler, GlobalSettingsService, AppStorageService, AppConfigService,
+        TranslatorService, CustomTranslateService, ChatManager, ConversationsHandlerService,
+        ConversationHandlerBuilderService, ArchivedConversationsHandlerService, TiledeskRequestsService,
+        TiledeskAuthService, MessagingAuthService, ImageRepoService, TypingService, PresenceService, UploadService,
+        { provide: VisitorSessionService, useValue: visitor },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
+    }).compileComponents();
+  }));
+
+  beforeEach(() => {
+    spyOn(TestBed.inject(GlobalSettingsService), 'getProjectParametersById').and.returnValue(of({ project: null }) as any);
+    spyOn(TestBed.inject(GlobalSettingsService), 'manageLoadingDomains').and.returnValue(true);
+    const translator = TestBed.inject(TranslatorService);
+    spyOn(translator, 'initI18n').and.returnValue(Promise.resolve(undefined));
+    spyOn(translator, 'translate').and.stub();
+    spyOn(translator, 'getLanguage').and.returnValue('en');
+    config = { apiUrl: API, authMode: 'keycloak', firebaseConfig: { tenant: 'tilechat' } };
+    spyOn(TestBed.inject(AppConfigService), 'getConfig').and.callFake(() => config);
+
+    fixture = TestBed.createComponent(AppComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    http = TestBed.inject(HttpTestingController);
+
+    component.g.projectid = PROJECT;
+    component.g.attributes = {};
+    component.g.jwt = null;
+    component.g.tiledeskToken = null;
+    (component as any).appStorageService = storage;
+    component.tiledeskAuthService.appStorage = storage;
+    messaging = {
+      BSAuthStateChanged: new BehaviorSubject<any>(null),
+      BSSignOut: new BehaviorSubject<any>(null),
+      BSMessagingUnavailable: new BehaviorSubject<boolean>(false),
+      createCustomToken: jasmine.createSpy('createCustomToken'),
+      logout: jasmine.createSpy('logout').and.returnValue(Promise.resolve(true)),
+    };
+    component.messagingAuthService = messaging;
+    const presence = jasmine.createSpyObj('PresenceService', ['removePresence', 'initialize', 'setPresence']);
+    presence.initialize.and.returnValue(Promise.resolve());
+    component.presenceService = presence;
+    component.chatManager.initialize();
+    // host-page events and widget DOM are out of scope here
+    spyOn(component as any, 'triggerOnAuthStateChanged').and.stub();
+    spyOn(component as any, 'hideWidget').and.stub();
+    spyOn(component as any, 'showWidget').and.stub();
+  });
+
+  afterEach(() => {
+    http.verify();
+    localStorage.clear();
+  });
+
+  function initAuth(mode: string | undefined) {
+    config.authMode = mode;
+    (component as any).initAuth();
+  }
+
+  describe('keycloak mode', () => {
+    beforeEach(() => initAuth('keycloak'));
+
+    it('authenticate() with no stored state → visitor issue, never auth/signinAnonymously; uid = visitorId', async () => {
+      visitor.resolveWith('start', session('v-1', 1));
+      (component as any).authenticate();
+      await flush();
+      expect(visitor.start).toHaveBeenCalledOnceWith(PROJECT);
+      http.expectNone(API + 'auth/signinAnonymously');
+      expect(component.tiledeskAuthService.getCurrentUser().uid).toBe('v-1');
+      expect(component.g.tiledeskToken).toBe('Bearer jwt-1');
+      expect(messaging.createCustomToken).toHaveBeenCalledOnceWith('Bearer jwt-1');
+    });
+
+    it('stored legacy tiledeskToken → ignored (not read, not deleted), new visitor issued', async () => {
+      storage.setItem('tiledeskToken', LEGACY_TOKEN);
+      const getItem = spyOn(storage, 'getItem').and.callThrough();
+      visitor.resolveWith('start', session('v-1', 1));
+      (component as any).setAuthSubscription();
+      component.g.autoStart = true;
+      messaging.BSAuthStateChanged.next('offline');
+      await flush();
+      expect(getItem).not.toHaveBeenCalledWith('tiledeskToken');
+      expect(visitor.start).toHaveBeenCalledOnceWith(PROJECT);
+      http.expectNone(API + 'auth/signinWithCustomToken');
+      getItem.and.callThrough();
+      expect(localStorage.getItem('widget_sv5_' + PROJECT + '_tiledeskToken')).toBe(LEGACY_TOKEN);
+      expect(component.g.tiledeskToken).toBe('Bearer jwt-1');
+    });
+
+    it('?tiledesk_jwt= → exchange; the JWT is not written to storage and is not the API token', async () => {
+      component.g.jwt = CUSTOMER_JWT_A;
+      visitor.resolveWith('exchange', session('c-aaa', 2, 'customer'));
+      (component as any).applyJwtFromUrl();
+      expect(component.g.tiledeskToken).not.toBe(CUSTOMER_JWT_A);
+      (component as any).authenticate();
+      await flush();
+      expect(visitor.exchange).toHaveBeenCalledOnceWith(PROJECT, CUSTOMER_JWT_A);
+      expect(visitor.start).not.toHaveBeenCalled();
+      expect(JSON.stringify(localStorage)).not.toContain(CUSTOMER_JWT_A);
+      expect(component.g.tiledeskToken).toBe('Bearer jwt-2');
+      expect(messaging.createCustomToken).toHaveBeenCalledOnceWith('Bearer jwt-2');
+    });
+
+    it('window.tiledesk.signInWithCustomToken(jwt) → exchange', async () => {
+      visitor.resolveWith('exchange', session('c-aaa', 2, 'customer'));
+      const user = await (component as any).signInWithCustomToken(CUSTOMER_JWT_A);
+      expect(visitor.exchange).toHaveBeenCalledOnceWith(PROJECT, CUSTOMER_JWT_A);
+      expect(user.uid).toBe('c-aaa');
+      http.expectNone(API + 'auth/signinWithCustomToken');
+      expect(messaging.createCustomToken).toHaveBeenCalledOnceWith('Bearer jwt-2');
+    });
+
+    it('switching customer user clears the old visitor: logout() then signInWithCustomToken(B)', async () => {
+      const initConv = spyOn(component as any, 'initConversationsHandler').and.stub();
+      spyOn(component as any, 'startUI').and.stub();
+      spyOn(component as any, 'initAudioNotification').and.stub();
+      component.typingService = jasmine.createSpyObj('TypingService', ['initialize']);
+      spyOn((component as any).tiledeskRequestsService, 'initialize').and.stub();
+      component.uploadService = jasmine.createSpyObj('UploadService', ['initialize']);
+      (component as any).setAuthSubscription();
+
+      visitor.resolveWith('exchange', session('c-aaa', 2, 'customer'));
+      await (component as any).signInWithCustomToken(CUSTOMER_JWT_A);
+      messaging.BSAuthStateChanged.next('online');
+      expect(initConv).toHaveBeenCalledWith(component.g.tenant, 'c-aaa');
+      storage.setItem('recipientId', 'support-group-of-A');
+      storage.setItem('recipientIdOwner', 'c-aaa');
+
+      component.g.isLogged = true;
+      await (component as any).logout();
+      expect(visitor.end).toHaveBeenCalled();
+      expect(storage.getItem('visitorCredential')).toBeNull();
+      expect(storage.getItem('visitorId')).toBeNull();
+      expect(storage.getItem('recipientId')).toBeNull();
+
+      visitor.resolveWith('exchange', session('c-bbb', 3, 'customer'));
+      await (component as any).signInWithCustomToken(CUSTOMER_JWT_B);
+      expect(visitor.exchange.calls.mostRecent().args).toEqual([PROJECT, CUSTOMER_JWT_B]);
+      expect(messaging.createCustomToken.calls.mostRecent().args).toEqual(['Bearer jwt-3']);
+      messaging.BSAuthStateChanged.next('online');
+      expect(initConv.calls.mostRecent().args).toEqual([component.g.tenant, 'c-bbb']);
+      expect(storage.getItem('visitorId')).toBe('c-bbb');
+    });
+
+    it('custom JWT refused (401/403) → no anonymous fallback, signed out, error logged without the JWT', async () => {
+      visitor.exchange.and.returnValue(Promise.reject(new VisitorSessionEnded('customer token refused')));
+      const signOut = spyOn(component, 'signOut').and.callThrough();
+      await expectAsync((component as any).signInWithCustomToken(CUSTOMER_JWT_A)).toBeRejected();
+      await flush();
+      expect(visitor.start).not.toHaveBeenCalled();
+      expect(messaging.createCustomToken).not.toHaveBeenCalled();
+      expect(signOut).toHaveBeenCalled();
+      expect(component.tiledeskAuthService.getCurrentUser()).toBeFalsy();
+      expect(loggedText()).not.toContain(CUSTOMER_JWT_A);
+      // a later authenticate() does not reuse the refused JWT and does not fall back on its own
+      expect((component as any).customerJwt).toBeNull();
+    });
+
+    it('authenticate(): a visitor endpoint failure is caught (no unhandled rejection), no legacy fallback', async () => {
+      visitor.start.and.returnValue(Promise.reject(Object.assign(new Error('x'), { code: 'visitor_unavailable' })));
+      (component as any).authenticate();
+      await flush();
+      http.expectNone(API + 'auth/signinAnonymously');
+      expect(messaging.createCustomToken).not.toHaveBeenCalled();
+    });
+
+    it('createCustomToken 410 → messaging-unavailable notice', () => {
+      messaging.BSMessagingUnavailable.next(true);
+      expect(component.isShowErrorMessage).toBeTrue();
+      expect(component.errorKeyMessage).toBe('LIVE_MESSAGES_UNAVAILABLE');
+    });
+
+    describe('recoverFromRejectedToken()', () => {
+      beforeEach(async () => {
+        visitor.resolveWith('start', session('v-1', 1));
+        (component as any).authenticate();
+        await flush();
+        visitor.start.calls.reset();
+        messaging.createCustomToken.calls.reset();
+      });
+
+      it('one renewNow(); same visitor → nothing else', async () => {
+        visitor.renewNow.and.callFake(async () => { visitor.emit(session('v-1', 4)); return 'Bearer jwt-4'; });
+        expect(component.recoverFromRejectedToken()).toBeTrue();
+        await flush();
+        expect(visitor.renewNow).toHaveBeenCalledTimes(1);
+        expect(visitor.start).not.toHaveBeenCalled();
+        expect(component.g.tiledeskToken).toBe('Bearer jwt-4');
+        http.expectNone(API + 'auth/signinAnonymously');
+      });
+
+      it('renew replaced the visitor (401 → new anonymous) → Chat21 reconnects as the new visitor', async () => {
+        visitor.renewNow.and.callFake(async () => { visitor.emit(session('v-2', 5)); return 'Bearer jwt-5'; });
+        component.recoverFromRejectedToken();
+        await flush();
+        expect(component.tiledeskAuthService.getCurrentUser().uid).toBe('v-2');
+        expect(messaging.createCustomToken).toHaveBeenCalledOnceWith('Bearer jwt-5');
+      });
+
+      it('renew ends the session → a new anonymous visitor', async () => {
+        visitor.renewNow.and.callFake(async () => { visitor.end(); throw new VisitorSessionEnded(); });
+        visitor.resolveWith('start', session('v-3', 6));
+        component.recoverFromRejectedToken();
+        await flush();
+        expect(visitor.renewNow).toHaveBeenCalledTimes(1);
+        expect(visitor.start).toHaveBeenCalledOnceWith(PROJECT);
+        expect(messaging.createCustomToken).toHaveBeenCalledOnceWith('Bearer jwt-6');
+      });
+
+      it('custom auth: renew ends the session → no anonymous visitor (as today)', async () => {
+        (component as any).customerJwt = CUSTOMER_JWT_A;
+        visitor.renewNow.and.callFake(async () => { visitor.end(); throw new VisitorSessionEnded(); });
+        component.recoverFromRejectedToken();
+        await flush();
+        expect(visitor.start).not.toHaveBeenCalled();
+        expect(visitor.exchange).not.toHaveBeenCalled();
+      });
+    });
+
+    it('signOut() → VisitorSessionService.end(); customer JWT forgotten', async () => {
+      visitor.resolveWith('exchange', session('c-aaa', 2, 'customer'));
+      await (component as any).signInWithCustomToken(CUSTOMER_JWT_A);
+      component.g.isLogged = true;
+      await component.signOut();
+      expect(visitor.end).toHaveBeenCalled();
+      expect((component as any).customerJwt).toBeNull();
+      expect(messaging.logout).toHaveBeenCalled();
+    });
+
+    it('idle reconnect asks the session for a fresh token', async () => {
+      visitor.resolveWith('start', session('v-1', 1));
+      (component as any).authenticate();
+      await flush();
+      messaging.createCustomToken.calls.reset();
+      visitor.token.and.returnValue(Promise.resolve('Bearer jwt-7'));
+      (component as any).reconnectMessaging();
+      await flush();
+      expect(messaging.createCustomToken).toHaveBeenCalledOnceWith('Bearer jwt-7');
+    });
+  });
+
+  describe('dual mode', () => {
+    beforeEach(() => initAuth('dual'));
+
+    it('stored legacy tiledeskToken and no credential → legacy signinWithCustomToken path unchanged', async () => {
+      storage.setItem('tiledeskToken', LEGACY_TOKEN);
+      (component as any).authenticate();
+      await flush();
+      const req = http.expectOne(API + 'auth/signinWithCustomToken');
+      expect(req.request.headers.get('Authorization')).toBe(LEGACY_TOKEN);
+      req.flush({ success: true, token: LEGACY_TOKEN, user: { _id: 'guest-1' } });
+      await flush();
+      expect(visitor.start).not.toHaveBeenCalled();
+      expect(messaging.createCustomToken).toHaveBeenCalledOnceWith(LEGACY_TOKEN);
+      expect(component.g.tiledeskToken).toBe(LEGACY_TOKEN);
+    });
+
+    it('no legacy token → visitor issue; createCustomToken called with the visitor bearer', async () => {
+      visitor.resolveWith('start', session('v-1', 1));
+      (component as any).authenticate();
+      await flush();
+      http.expectNone(API + 'auth/signinAnonymously');
+      expect(messaging.createCustomToken).toHaveBeenCalledOnceWith('Bearer jwt-1');
+    });
+
+    it('a visitor credential wins over a stored legacy token', async () => {
+      storage.setItem('tiledeskToken', LEGACY_TOKEN);
+      storage.setItem('visitorCredential', 'cred-x');
+      visitor.resolveWith('start', session('v-1', 1));
+      (component as any).authenticate();
+      await flush();
+      http.expectNone(API + 'auth/signinWithCustomToken');
+      expect(visitor.start).toHaveBeenCalled();
+    });
+  });
+
+  describe('legacy mode: every entry point calls exactly today\'s endpoints with today\'s headers', () => {
+    beforeEach(() => initAuth(undefined));
+
+    afterEach(() => {
+      expect(visitor.start).not.toHaveBeenCalled();
+      expect(visitor.exchange).not.toHaveBeenCalled();
+      expect(visitor.end).not.toHaveBeenCalled();
+      expect(visitor.onToken).not.toHaveBeenCalled();
+    });
+
+    it('authenticate() without a token → POST auth/signinAnonymously; createCustomToken with the guest JWT', async () => {
+      (component as any).authenticate();
+      const req = http.expectOne(API + 'auth/signinAnonymously');
+      expect(req.request.body).toEqual({ id_project: PROJECT });
+      expect(req.request.headers.has('Authorization')).toBeFalse();
+      req.flush({ success: true, token: LEGACY_TOKEN, user: { _id: 'guest-1', firstname: 'Guest' } });
+      await flush();
+      expect(messaging.createCustomToken).toHaveBeenCalledOnceWith(LEGACY_TOKEN);
+      expect(storage.getItem('tiledeskToken')).toBe(LEGACY_TOKEN);
+    });
+
+    it('authenticate(): signinAnonymously success:false is caught (no createCustomToken)', async () => {
+      (component as any).authenticate();
+      http.expectOne(API + 'auth/signinAnonymously').flush({ success: false });
+      await flush();
+      expect(messaging.createCustomToken).not.toHaveBeenCalled();
+    });
+
+    it('BSAuthStateChanged copies the stored tiledeskToken; authenticate() → auth/signinWithCustomToken', async () => {
+      storage.setItem('tiledeskToken', LEGACY_TOKEN);
+      (component as any).setAuthSubscription();
+      component.g.autoStart = true;
+      messaging.BSAuthStateChanged.next('offline');
+      expect(component.g.tiledeskToken).toBe(LEGACY_TOKEN);
+      const req = http.expectOne(API + 'auth/signinWithCustomToken');
+      expect(req.request.headers.get('Authorization')).toBe(LEGACY_TOKEN);
+      req.flush({ success: true, token: LEGACY_TOKEN, user: { _id: 'guest-1' } });
+      await flush();
+      expect(messaging.createCustomToken).toHaveBeenCalledOnceWith(LEGACY_TOKEN);
+    });
+
+    it('?tiledesk_jwt= is stored as tiledeskToken and used as the token (today)', () => {
+      component.g.jwt = LEGACY_TOKEN;
+      (component as any).applyJwtFromUrl();
+      expect(storage.getItem('tiledeskToken')).toBe(LEGACY_TOKEN);
+      expect(component.g.tiledeskToken).toBe(LEGACY_TOKEN);
+    });
+
+    it('window.tiledesk.signInWithCustomToken → auth/signinWithCustomToken; createCustomToken with the input token', async () => {
+      const p = (component as any).signInWithCustomToken(LEGACY_TOKEN);
+      const req = http.expectOne(API + 'auth/signinWithCustomToken');
+      expect(req.request.headers.get('Authorization')).toBe(LEGACY_TOKEN);
+      req.flush({ success: true, token: 'JWT server-token', user: { _id: 'user-1' } });
+      await p;
+      expect(messaging.createCustomToken).toHaveBeenCalledOnceWith(LEGACY_TOKEN);
+    });
+
+    it('window.tiledesk.signInAnonymous → auth/signinAnonymously', async () => {
+      const p = (component as any).signInAnonymous();
+      http.expectOne(API + 'auth/signinAnonymously').flush({ success: true, token: LEGACY_TOKEN, user: { _id: 'guest-2' } });
+      await p;
+      expect(messaging.createCustomToken).toHaveBeenCalledOnceWith(LEGACY_TOKEN);
+    });
+
+    it('recoverFromRejectedToken() → drops the stored token and signs in anonymously again', async () => {
+      storage.setItem('tiledeskToken', LEGACY_TOKEN);
+      expect(component.recoverFromRejectedToken()).toBeTrue();
+      expect(storage.getItem('tiledeskToken')).toBeNull();
+      http.expectOne(API + 'auth/signinAnonymously').flush({ success: true, token: LEGACY_TOKEN, user: { _id: 'guest-3' } });
+      await flush();
+      expect(visitor.renewNow).not.toHaveBeenCalled();
+    });
+
+    it('signOut() → today\'s logOut (legacy keys removed), no visitor session', async () => {
+      storage.setItem('tiledeskToken', LEGACY_TOKEN);
+      component.g.isLogged = true;
+      await component.signOut();
+      expect(storage.getItem('tiledeskToken')).toBeNull();
+      expect(messaging.logout).toHaveBeenCalled();
+    });
+
+    it('idle reconnect → createCustomToken(g.tiledeskToken) as today', () => {
+      component.g.tiledeskToken = LEGACY_TOKEN;
+      (component as any).reconnectMessaging();
+      expect(messaging.createCustomToken).toHaveBeenCalledOnceWith(LEGACY_TOKEN);
+    });
+  });
+});

@@ -422,6 +422,23 @@ describe('VisitorSessionService', () => {
       http.verify();
     });
 
+    it('R7: start() with a customer JWT in memory and no credential re-exchanges, never issues an anonymous visitor', async () => {
+      const ex = service.exchange('proj1', 'customer-jwt-b');
+      fail(await expectReq(EXCHANGE), 503);
+      await expectAsync(ex).toBeRejectedWith(jasmine.any(VisitorUnavailable));
+      expect(storage.data).toEqual({});
+
+      const s = service.start('proj1');
+      const again = await expectReq(EXCHANGE);
+      expect(again.request.body).toEqual({ token: 'customer-jwt-b', id_project: 'proj1' });
+      http.expectNone(ISSUE);
+      again.flush(ok(2, { visitorId: 'c-bbb' }));
+      const session = await s;
+      expect(session.kind).toBe('customer');
+      expect(session.visitorId).toBe('c-bbb');
+      http.verify();
+    });
+
     it('while the exchange is in flight, token() waits for it instead of returning the previous token', async () => {
       await customerA();
       const ex = service.exchange('proj1', 'customer-jwt-b');
@@ -539,6 +556,18 @@ describe('VisitorSessionService', () => {
     await expectAsync(p).toBeRejectedWith(jasmine.any(VisitorSessionEnded));
     expect(storage.data).toEqual({});
     expect(service.tokenSync()).toBeNull();
+  });
+
+  it('current() returns a copy of the live session, null when there is none', async () => {
+    expect(service.current()).toBeNull();
+    await startAnonymous(1);
+    const c = service.current() as any;
+    expect(c.visitorId).toBe('v-1');
+    expect(c.kind).toBe('anonymous');
+    c.visitorId = 'changed';
+    expect((service.current() as any).visitorId).toBe('v-1');
+    service.end();
+    expect(service.current()).toBeNull();
   });
 
   it('onToken returns an unsubscribe function', async () => {
