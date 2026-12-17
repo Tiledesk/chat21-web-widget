@@ -305,6 +305,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
                     this.g.tiledeskToken = bearer;
                 }
             });
+            this.tiledeskAuthService.onIdentityChange((bearer) => this.onVisitorIdentityChanged(bearer));
         }
         const unavailable = this.messagingAuthService.BSMessagingUnavailable;
         if (unavailable) {
@@ -314,6 +315,19 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
                 }
             }));
         }
+    }
+
+    /**
+     * The visitor identity changed inside the session (renew 401 → new anonymous visitor, re-exchange
+     * → another visitorId). currentUser is already the new visitor: drop the old conversation and
+     * reconnect Chat21 as the new uid; the 'online' state then re-runs sign-in completion
+     * (senderId, conversations handler, presence) for it. keycloak: the 410 notice path, no loop.
+     */
+    private onVisitorIdentityChanged(bearer: string) {
+        this.logger.warn('[APP-COMP] visitor identity changed: reconnecting as the new visitor');
+        this.resetRecipientIdForNewIdentity();
+        this.g.tiledeskToken = bearer;
+        this.messagingAuthService.switchIdentity(bearer);
     }
 
     /** keycloak mode: createCustomToken answered 410, live messages are unavailable (Plan 7) */
@@ -1304,12 +1318,9 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
     private recoverVisitorSession(): boolean {
         const customAuth = !!(this.customerJwt || this.g.jwt);
         this.logger.warn('[APP-COMP] recoverFromRejectedToken: visitor token rejected, renewing');
-        this.tiledeskAuthService.renewVisitorSession().then(({ bearer, identityChanged }) => {
+        this.tiledeskAuthService.renewVisitorSession().then(({ bearer }) => {
+            // a replaced visitor is handled by onVisitorIdentityChanged (identity listener)
             this.g.tiledeskToken = bearer;
-            if (identityChanged) {
-                // the server replaced the anonymous visitor: Chat21 follows the new uid
-                this.onAnonymousSignedIn(bearer);
-            }
         }).catch((error) => {
             if (!isVisitorSessionOver(error)) {
                 this.logger.warn('[APP-COMP] recoverFromRejectedToken: renew failed', error && error.code);

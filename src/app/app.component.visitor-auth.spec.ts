@@ -146,6 +146,7 @@ describe('AppComponent sign-in on visitor tokens', () => {
       BSMessagingUnavailable: new BehaviorSubject<boolean>(false),
       createCustomToken: jasmine.createSpy('createCustomToken'),
       logout: jasmine.createSpy('logout').and.returnValue(Promise.resolve(true)),
+      switchIdentity: jasmine.createSpy('switchIdentity'),
     };
     component.messagingAuthService = messaging;
     const presence = jasmine.createSpyObj('PresenceService', ['removePresence', 'initialize', 'setPresence']);
@@ -305,7 +306,8 @@ describe('AppComponent sign-in on visitor tokens', () => {
         component.recoverFromRejectedToken();
         await flush();
         expect(component.tiledeskAuthService.getCurrentUser().uid).toBe('v-2');
-        expect(messaging.createCustomToken).toHaveBeenCalledOnceWith('Bearer jwt-5');
+        expect(messaging.switchIdentity).toHaveBeenCalledOnceWith('Bearer jwt-5');
+        expect(messaging.createCustomToken).not.toHaveBeenCalled();
       });
 
       it('renew ends the session → a new anonymous visitor', async () => {
@@ -325,6 +327,66 @@ describe('AppComponent sign-in on visitor tokens', () => {
         await flush();
         expect(visitor.start).not.toHaveBeenCalled();
         expect(visitor.exchange).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('visitor identity changes inside the session (R9)', () => {
+      let initConv: jasmine.Spy;
+
+      beforeEach(async () => {
+        initConv = spyOn(component as any, 'initConversationsHandler').and.stub();
+        spyOn(component as any, 'startUI').and.stub();
+        spyOn(component as any, 'initAudioNotification').and.stub();
+        component.typingService = jasmine.createSpyObj('TypingService', ['initialize']);
+        spyOn((component as any).tiledeskRequestsService, 'initialize').and.stub();
+        component.uploadService = jasmine.createSpyObj('UploadService', ['initialize']);
+        (component as any).setAuthSubscription();
+        visitor.resolveWith('start', session('v-1', 1));
+        (component as any).authenticate();
+        await flush();
+        messaging.BSAuthStateChanged.next('online');
+        expect(initConv).toHaveBeenCalledWith(component.g.tenant, 'v-1');
+        initConv.calls.reset();
+        messaging.createCustomToken.calls.reset();
+      });
+
+      it('background renew 401 → new anonymous visitor → Chat21 re-requested once with the new bearer; handler re-initialised for the new uid', async () => {
+        storage.setItem('recipientId', 'support-group-of-v1');
+        storage.setItem('recipientIdOwner', 'v-1');
+        visitor.emit(session('v-2', 8));
+        await flush();
+        expect(component.tiledeskAuthService.getCurrentUser().uid).toBe('v-2');
+        expect(component.g.tiledeskToken).toBe('Bearer jwt-8');
+        expect(messaging.switchIdentity).toHaveBeenCalledOnceWith('Bearer jwt-8');
+        expect(messaging.createCustomToken).not.toHaveBeenCalled();
+        expect(storage.getItem('recipientId')).toBeNull();
+        // MQTT reconnected as the new uid → sign-in completion runs for it
+        messaging.BSAuthStateChanged.next('online');
+        expect(component.g.senderId).toBe('v-2');
+        expect(initConv).toHaveBeenCalledOnceWith(component.g.tenant, 'v-2');
+      });
+
+      it('re-exchange yielding a different visitorId → same completion for the new uid', async () => {
+        visitor.emit(session('c-zzz', 9, 'customer'));
+        await flush();
+        expect(messaging.switchIdentity).toHaveBeenCalledOnceWith('Bearer jwt-9');
+        expect(component.tiledeskAuthService.getCurrentUser().uid).toBe('c-zzz');
+      });
+
+      it('a normal renew (same visitorId) triggers none of it', async () => {
+        visitor.emit(session('v-1', 10));
+        await flush();
+        expect(component.g.tiledeskToken).toBe('Bearer jwt-10');
+        expect(messaging.switchIdentity).not.toHaveBeenCalled();
+        expect(messaging.createCustomToken).not.toHaveBeenCalled();
+        expect(initConv).not.toHaveBeenCalled();
+      });
+
+      it('an explicit sign-in (signInWithCustomToken) is not reported twice', async () => {
+        visitor.resolveWith('exchange', session('c-aaa', 11, 'customer'));
+        await (component as any).signInWithCustomToken(CUSTOMER_JWT_A);
+        expect(messaging.switchIdentity).not.toHaveBeenCalled();
+        expect(messaging.createCustomToken).toHaveBeenCalledOnceWith('Bearer jwt-11');
       });
     });
 

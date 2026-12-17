@@ -158,6 +158,25 @@ describe('TiledeskAuthService on visitor tokens', () => {
       expect(service.getCurrentUser().uid).toBe('v-9');
     });
 
+    it('onIdentityChange fires only when the visitorId changes outside an explicit sign-in', async () => {
+      const changes: string[] = [];
+      service.onIdentityChange(b => changes.push(b));
+      visitor.resolveWith('start', session('v-1', 1));
+      await service.signInAnonymously(PROJECT);
+      visitor.emit(session('v-1', 2));          // normal renew
+      visitor.emit(null);                        // session ended
+      expect(changes).toEqual([]);
+      visitor.emit(session('v-2', 3));          // background 401 → new visitor (user still v-1)
+      expect(changes).toEqual(['Bearer jwt-3']);
+      expect(service.getCurrentUser().uid).toBe('v-2');
+      visitor.resolveWith('exchange', session('c-aaa', 4, 'customer'));
+      await service.signInWithCustomToken(CUSTOMER_JWT);   // explicit: not reported
+      expect(changes).toEqual(['Bearer jwt-3']);
+      service.logOut();
+      visitor.emit(session('v-5', 5));          // no user signed in: nothing to switch
+      expect(changes).toEqual(['Bearer jwt-3']);
+    });
+
     it('freshToken() asks the session (renews first near expiry)', async () => {
       visitor.resolveWith('start', session('v-1', 1));
       await service.signInAnonymously(PROJECT);

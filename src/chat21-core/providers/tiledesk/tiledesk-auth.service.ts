@@ -32,6 +32,9 @@ export class TiledeskAuthService {
   private legacySession = true;
   private visitorTokenUnsubscribe: (() => void) | null = null;
   private tokenListeners = new Set<(token: string | null) => void>();
+  private identityListeners = new Set<(bearer: string) => void>();
+  /** explicit sign-in flows in progress: their identity is handled by the caller, not reported */
+  private signingIn = 0;
 
   constructor(
     public http: HttpClient,
@@ -82,6 +85,16 @@ export class TiledeskAuthService {
     return () => { this.tokenListeners.delete(cb); };
   }
 
+  /**
+   * Called when the visitor identity changes inside the session (a renew 401 that issued a new
+   * anonymous visitor, a re-exchange with another visitorId), with the new bearer. currentUser is
+   * already the new visitor. Not called for a normal renew, nor for explicit sign-ins.
+   */
+  onIdentityChange(cb: (bearer: string) => void): () => void {
+    this.identityListeners.add(cb);
+    return () => { this.identityListeners.delete(cb); };
+  }
+
   /** A token for the next call: in a visitor session renewed first when close to expiry. */
   freshToken(): Promise<string> {
     if (this.legacySession) {
@@ -96,9 +109,10 @@ export class TiledeskAuthService {
    */
   async renewVisitorSession(): Promise<{ bearer: string, identityChanged: boolean }> {
     const visitor = this.visitor();
+    // read before the renew: an identity change is applied (and reported) by the onToken listener
+    const previousUid = this.currentUser ? this.currentUser.uid : null;
     const bearer = await visitor.renewNow();
     const current = visitor.current();
-    const previousUid = this.currentUser ? this.currentUser.uid : null;
     const identityChanged = !!current && current.visitorId !== previousUid;
     if (current) {
       this.applyVisitorSession(current);
@@ -318,15 +332,38 @@ export class TiledeskAuthService {
           return;
         }
         this.tiledeskToken = bearer;
+        const identityChanged = this.checkIdentityChange(bearer);
         this.tokenListeners.forEach(cb => {
           try { cb(bearer); } catch (e) { this.logger.error('[TILEDESK-AUTH] token listener failed'); }
         });
+        if (identityChanged) {
+          this.logger.warn('[TILEDESK-AUTH] visitor identity changed inside the session');
+          this.identityListeners.forEach(cb => {
+            try { cb(bearer); } catch (e) { this.logger.error('[TILEDESK-AUTH] identity listener failed'); }
+          });
+        }
       });
     }
+    this.signingIn++;
     return run().then((session) => {
       this.applyVisitorSession(session);
       return session;
+    }).finally(() => {
+      this.signingIn--;
     });
+  }
+
+  /** true (and currentUser switched) when a new token belongs to another visitor than the signed-in one */
+  private checkIdentityChange(bearer: string | null): boolean {
+    if (!bearer || this.signingIn > 0 || !this.currentUser) {
+      return false;
+    }
+    const current = this.visitor().current();
+    if (!current || current.visitorId === this.currentUser.uid) {
+      return false;
+    }
+    this.applyVisitorSession(current);
+    return true;
   }
 
   /** The visitor's UserModel: id = visitorId. Neither the token nor the user is stored. */

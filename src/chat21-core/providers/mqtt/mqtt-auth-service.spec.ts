@@ -58,6 +58,28 @@ describe('MQTTAuthService createCustomToken', () => {
     expect(loggedText()).not.toMatch(/jwt-1|jwt-2/);
   });
 
+  it('switchIdentity: closes the current MQTT client (no sign-out event) then requests a Chat21 token once', () => {
+    const signOut: any[] = [];
+    service.BSSignOut.subscribe(v => signOut.push(v));
+    chatClient.topic_inbox = 'apps/tilechat/users/v-1/#';
+    chatClient.close.and.callFake((cb: any) => cb());
+    service.switchIdentity('Bearer jwt-2');
+    expect(chatClient.close).toHaveBeenCalledTimes(1);
+    const req = http.expectOne(CREATE);
+    expect(req.request.headers.get('Authorization')).toBe('Bearer jwt-2');
+    req.flush(JSON.stringify({ userid: 'v-2', token: 'chat21-token-2' }));
+    expect(chatClient.connect).toHaveBeenCalledOnceWith('v-2', 'chat21-token-2', jasmine.any(Function));
+    expect(signOut).toEqual([null]);
+  });
+
+  it('switchIdentity when not connected → just requests the token; after a 410 → nothing (no loop)', () => {
+    service.switchIdentity('Bearer jwt-2');
+    expect(chatClient.close).not.toHaveBeenCalled();
+    http.expectOne(CREATE).flush('{"success":false,"msg":"retired"}', { status: 410, statusText: 'Gone' });
+    service.switchIdentity('Bearer jwt-3');
+    http.expectNone(CREATE);
+  });
+
   it('other errors keep today\'s behaviour (logged, no unavailable notice)', () => {
     const states: boolean[] = [];
     service.BSMessagingUnavailable.subscribe(s => states.push(s));

@@ -133,6 +133,23 @@ z
     this.connectWithCustomToken(tiledeskToken)
   }
 
+  /** New visitor uid: close the MQTT client of the old uid (no BSSignOut), then connect as the new one. */
+  switchIdentity(tiledeskToken: string): void {
+    if (this.BSMessagingUnavailable.getValue()) {
+      return;
+    }
+    const client = this.chat21Service.chatClient;
+    if (client && client.topic_inbox) {
+      this.logger.debug('[MQTTAuthService] switchIdentity: closing the connection of the previous uid');
+      client.close(() => {
+        this.currentUser = null;
+        this.createCustomToken(tiledeskToken);
+      });
+      return;
+    }
+    this.createCustomToken(tiledeskToken);
+  }
+
   // createCustomToken(tiledeskToken: any): void {
   //   const headers = new HttpHeaders({
   //     'Content-type': 'application/json',

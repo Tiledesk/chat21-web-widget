@@ -50,4 +50,12 @@ export abstract class MessagingAuthService {
   abstract createCustomToken(tiledeskToken): void;
   abstract logout(): Promise<boolean>;
 
+  /**
+   * The visitor identity changed inside the session: get a Chat21 token for the new uid.
+   * Engines with a live connection override this to drop the old one first (no sign-out event).
+   */
+  switchIdentity(tiledeskToken: string): void {
+    this.createCustomToken(tiledeskToken);
+  }
+
 }
