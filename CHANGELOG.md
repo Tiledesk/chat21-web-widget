@@ -20,6 +20,9 @@
 - **bug-fixed**: the image url and name written in the full screen preview are escaped (features-2612/multiple-attachments)
 - **bug-fixed**: the send button of the attachment preview is aligned with the message box (features-2612/multiple-attachments)
 - **bug-fixed**: the attachment list label and the close label reach the message bubbles (features-2612/multiple-attachments)
+# 5.5.0-rc2
+- **bug-fixed** (features-2612/multiple-attachments): an image spanning two columns in the attachments grid fills its tile
+- **changed** (features-2612/multiple-attachments): attachment preview like WhatsApp: the image always fits, thumbnails shrink to the available width (no horizontal scroll bar), delete icon on the selected thumbnail
 
 # 5.5.0-rc1
 - **added** (features-2612/multiple-attachments): up to 10 attachments in one message (choose, drop or paste), sent like emails with `attributes.attachments`
