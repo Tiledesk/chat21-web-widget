@@ -36,6 +36,13 @@ describe('withoutCustomerJwt', () => {
     expect(withoutCustomerJwt('https://shop.example/p?tiledesk_jwt=a&tiledesk_jwt=b&q=1')).toBe('https://shop.example/p?q=1');
   });
 
+  it('drops it from the fragment too (hash-routed pages: getParameterByName reads it there)', () => {
+    expect(withoutCustomerJwt('https://shop.example/#/account?tiledesk_jwt=a.b.c')).toBe('https://shop.example/#/account');
+    expect(withoutCustomerJwt('https://shop.example/#/account?x=1&tiledesk_jwt=a.b.c&y=2')).toBe('https://shop.example/#/account?x=1&y=2');
+    expect(withoutCustomerJwt('https://shop.example/p?q=1&tiledesk_jwt=a.b.c#/r?tiledesk_jwt=d.e.f&z=1'))
+      .toBe('https://shop.example/p?q=1#/r?z=1');
+  });
+
   it('leaves a URL without it untouched', () => {
     expect(withoutCustomerJwt('https://shop.example/p?x=1#h')).toBe('https://shop.example/p?x=1#h');
     expect(withoutCustomerJwt('https://shop.example/')).toBe('https://shop.example/');

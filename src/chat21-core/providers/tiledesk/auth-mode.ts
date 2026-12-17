@@ -22,19 +22,18 @@ export function isVisitorTokenMode(mode: WidgetAuthMode): boolean {
 }
 
 /**
- * The host page URL without the customer JWT a page may carry as `?tiledesk_jwt=`. In a visitor-token
- * session the JWT is never stored or sent on: the page URL goes into the conversation attributes
- * (`sourcePage`: widget storage, every message, launch.js /events).
+ * The host page URL without the customer JWT a page may carry as `?tiledesk_jwt=` — in the query or, on a
+ * hash-routed page, in the fragment (`#/account?tiledesk_jwt=…`), both of which the widget reads. In a
+ * visitor-token session the JWT is never stored or sent on: the page URL goes into the conversation
+ * attributes (`sourcePage`: widget storage, every message, launch.js /events).
  */
 export function withoutCustomerJwt(href: string): string {
-  try {
-    const url = new URL(href);
-    if (!url.searchParams.has('tiledesk_jwt')) {
-      return href;
-    }
-    url.searchParams.delete('tiledesk_jwt');
-    return url.toString();
-  } catch (e) {
-    return String(href).replace(/([?&])tiledesk_jwt=[^&#]*&?/g, '$1').replace(/[?&](#|$)/, '$1');
+  const param = /([?&])tiledesk_jwt(?:=[^&#]*)?(&?)/g;
+  let out = String(href);
+  for (let prev = ''; prev !== out;) {
+    prev = out;
+    // `?a&` keeps the `?` for what follows, `&a&` keeps one `&`, a last parameter takes its separator along
+    out = out.replace(param, (_m, sep: string, amp: string) => (amp ? sep : ''));
   }
+  return out;
 }

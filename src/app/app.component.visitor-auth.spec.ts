@@ -225,6 +225,13 @@ describe('AppComponent sign-in on visitor tokens', () => {
       expect(JSON.stringify(attributes)).not.toContain(CUSTOMER_JWT_A);
     });
 
+    it('?tiledesk_jwt= in a hash-routed host page URL → sourcePage carries no JWT', () => {
+      hostPage('https://shop.example/#/account?tiledesk_jwt=' + CUSTOMER_JWT_A);
+      const attributes = (component as any).setAttributesFromStorageService();
+      expect(attributes.sourcePage).toBe('https://shop.example/#/account');
+      expect(JSON.stringify(attributes)).not.toContain(CUSTOMER_JWT_A);
+    });
+
     it('window.tiledesk.signInWithCustomToken(jwt) → exchange', async () => {
       visitor.resolveWith('exchange', session('c-aaa', 2, 'customer'));
       const user = await (component as any).signInWithCustomToken(CUSTOMER_JWT_A);
