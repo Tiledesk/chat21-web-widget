@@ -889,7 +889,8 @@ class Chat21Client {
         // data: options.data,
         // method: options.method
         if (log) {
-          console.log("HTTP Request:", options);
+          // method and URL only: the headers carry the Chat21 JWT (never log tokens)
+          console.log("HTTP Request:", options.method, options.url);
         }
         if (isBrowser()) {
             let xmlhttp = new XMLHttpRequest();
