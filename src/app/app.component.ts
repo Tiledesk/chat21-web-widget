@@ -722,6 +722,8 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
 
     /** dual / keycloak: customer JWT → exchange; dual legacy guest → today's path; else visitor start */
     private authenticateVisitor() {
+        // custom auth in force for this page (?tiledesk_jwt= or the window API): retry the exchange;
+        // never an anonymous visitor, never a legacy guest (as legacy retries the same JWT today)
         if (this.customerJwt) {
             this.signInWithCustomToken(this.customerJwt).catch(() => { /* logged, signed out */ });
             return;
@@ -793,11 +795,9 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
                 // a newer sign-in took over: leave it alone
                 return Promise.reject(error);
             }
-            if (isVisitorSessionOver(error)) {
-                // refused: no anonymous fallback, and the refused JWT is not tried again
-                this.customerJwt = null;
-            }
-            this.signOut();
+            // refused or unavailable: signed out, no anonymous fallback. Custom auth stays in force
+            // (customerJwt kept in memory), so the next authenticate() retries the exchange.
+            this.signOutInternal(false);
             return Promise.reject(error);
         });
     }
@@ -1255,7 +1255,27 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
      * 2 - remove user in firebase
     */
     signOut(): Promise<boolean> {
+        return this.signOutInternal(true);
+    }
+
+    /**
+     * forgetCustomerJwt: true for a host/user logout (custom auth ends); false when a refused
+     * customer JWT signs the visitor out (custom auth stays in force for the page).
+     */
+    private signOutInternal(forgetCustomerJwt: boolean): Promise<boolean> {
         this.logger.debug('[APP-COMP] SIGNOUT', this.g.isLogged);
+        if (forgetCustomerJwt) {
+            this.customerJwt = null;
+        }
+        if (this.g.isLogged !== true && this.tiledeskAuthService.isVisitorSession()) {
+            // visitor session not (yet) online on MQTT — keycloak 410, or dual before 'online':
+            // still end it, so a shared device never resumes this visitor
+            this.logger.debug('[APP-COMP] SIGNOUT: visitor session not online, ending it');
+            this.appStorageService.clear();
+            this.tiledeskAuthService.logOut();
+            this.g.tiledeskToken = null;
+            return Promise.resolve(true);
+        }
         if (this.g.isLogged === true) {
             this.logger.debug('[APP-COMP] prima ero loggato allora mi sloggo!');
             this.g.setIsOpen(false);
@@ -1267,7 +1287,6 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
             this.presenceService.removePresence();
             // visitor session: ends it (VisitorSessionService.end()); legacy: today's logOut
             this.tiledeskAuthService.logOut();
-            this.customerJwt = null;
             return this.messagingAuthService.logout();
             // this.authService.signOut(-2);
         }

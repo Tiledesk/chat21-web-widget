@@ -256,16 +256,59 @@ describe('AppComponent sign-in on visitor tokens', () => {
 
     it('custom JWT refused (401/403) → no anonymous fallback, signed out, error logged without the JWT', async () => {
       visitor.exchange.and.returnValue(Promise.reject(new VisitorSessionEnded('customer token refused')));
-      const signOut = spyOn(component, 'signOut').and.callThrough();
       await expectAsync((component as any).signInWithCustomToken(CUSTOMER_JWT_A)).toBeRejected();
       await flush();
       expect(visitor.start).not.toHaveBeenCalled();
       expect(messaging.createCustomToken).not.toHaveBeenCalled();
-      expect(signOut).toHaveBeenCalled();
       expect(component.tiledeskAuthService.getCurrentUser()).toBeFalsy();
+      expect(component.g.tiledeskToken).toBeNull();
       expect(loggedText()).not.toContain(CUSTOMER_JWT_A);
-      // a later authenticate() does not reuse the refused JWT and does not fall back on its own
+      // custom auth stays in force: a later authenticate() retries the exchange, never an anonymous visitor
+      (component as any).authenticate();
+      await flush();
+      expect(visitor.exchange).toHaveBeenCalledTimes(2);
+      expect(visitor.exchange.calls.mostRecent().args).toEqual([PROJECT, CUSTOMER_JWT_A]);
+      expect(visitor.start).not.toHaveBeenCalled();
+      expect(messaging.createCustomToken).not.toHaveBeenCalled();
+    });
+
+    it('I1: ?tiledesk_jwt= refused → authenticate() again (launcher click, reInit, restart) retries the exchange, never anonymous', async () => {
+      component.g.jwt = CUSTOMER_JWT_A;
+      visitor.exchange.and.returnValue(Promise.reject(new VisitorSessionEnded('customer token refused')));
+      (component as any).applyJwtFromUrl();
+      (component as any).authenticate();
+      await flush();
+      (component as any).authenticate();
+      await flush();
+      expect(visitor.exchange).toHaveBeenCalledTimes(2);
+      expect(visitor.exchange.calls.allArgs()).toEqual([[PROJECT, CUSTOMER_JWT_A], [PROJECT, CUSTOMER_JWT_A]]);
+      expect(visitor.start).not.toHaveBeenCalled();
+      expect(messaging.createCustomToken).not.toHaveBeenCalled();
+      expect(JSON.stringify(localStorage)).not.toContain(CUSTOMER_JWT_A);
+    });
+
+    it('I2: keycloak (createCustomToken 410, never online) → logout() still ends the customer visitor', async () => {
+      visitor.resolveWith('exchange', session('c-aaa', 2, 'customer'));
+      await (component as any).signInWithCustomToken(CUSTOMER_JWT_A);
+      messaging.BSMessagingUnavailable.next(true);
+      expect(component.g.isLogged).not.toBeTrue();
+      expect(storage.getItem('visitorId')).toBe('c-aaa');
+      storage.setItem('preChatForm', '{}');
+
+      await (component as any).logout();
+      expect(visitor.end).toHaveBeenCalled();
+      expect(storage.getItem('visitorCredential')).toBeNull();
+      expect(storage.getItem('visitorId')).toBeNull();
+      expect(storage.getItem('preChatForm')).toBeNull();
       expect((component as any).customerJwt).toBeNull();
+      expect(component.tiledeskAuthService.getCurrentUser()).toBeFalsy();
+      expect(component.g.tiledeskToken).toBeNull();
+      // the next page start is anonymous, not customer A
+      visitor.resolveWith('start', session('v-9', 3));
+      (component as any).authenticate();
+      await flush();
+      expect(visitor.exchange).toHaveBeenCalledTimes(1);
+      expect(visitor.start).toHaveBeenCalledOnceWith(PROJECT);
     });
 
     it('authenticate(): a visitor endpoint failure is caught (no unhandled rejection), no legacy fallback', async () => {
@@ -436,6 +479,28 @@ describe('AppComponent sign-in on visitor tokens', () => {
       expect(messaging.createCustomToken).toHaveBeenCalledOnceWith('Bearer jwt-1');
     });
 
+    it('I1: custom JWT refused → authenticate() never resumes the stored legacy guest', async () => {
+      storage.setItem('tiledeskToken', LEGACY_TOKEN);
+      visitor.exchange.and.returnValue(Promise.reject(new VisitorSessionEnded('customer token refused')));
+      await expectAsync((component as any).signInWithCustomToken(CUSTOMER_JWT_A)).toBeRejected();
+      (component as any).authenticate();
+      await flush();
+      http.expectNone(API + 'auth/signinWithCustomToken');
+      expect(visitor.start).not.toHaveBeenCalled();
+      expect(visitor.exchange).toHaveBeenCalledTimes(2);
+    });
+
+    it('I2: logout() before MQTT is online still ends the visitor session', async () => {
+      visitor.resolveWith('exchange', session('c-aaa', 2, 'customer'));
+      await (component as any).signInWithCustomToken(CUSTOMER_JWT_A);
+      expect(component.g.isLogged).not.toBeTrue();
+      await (component as any).logout();
+      expect(visitor.end).toHaveBeenCalled();
+      expect(storage.getItem('visitorCredential')).toBeNull();
+      expect(storage.getItem('visitorId')).toBeNull();
+      expect((component as any).customerJwt).toBeNull();
+    });
+
     it('a visitor credential wins over a stored legacy token', async () => {
       storage.setItem('tiledeskToken', LEGACY_TOKEN);
       storage.setItem('visitorCredential', 'cred-x');
@@ -518,6 +583,14 @@ describe('AppComponent sign-in on visitor tokens', () => {
       http.expectOne(API + 'auth/signinAnonymously').flush({ success: true, token: LEGACY_TOKEN, user: { _id: 'guest-3' } });
       await flush();
       expect(visitor.renewNow).not.toHaveBeenCalled();
+    });
+
+    it('signOut() while not logged in keeps today\'s gate (nothing happens)', async () => {
+      storage.setItem('tiledeskToken', LEGACY_TOKEN);
+      component.g.isLogged = false;
+      await component.signOut();
+      expect(storage.getItem('tiledeskToken')).toBe(LEGACY_TOKEN);
+      expect(messaging.logout).not.toHaveBeenCalled();
     });
 
     it('signOut() → today\'s logOut (legacy keys removed), no visitor session', async () => {
