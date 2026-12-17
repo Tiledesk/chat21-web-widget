@@ -295,7 +295,9 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
       'CAROUSEL_PREVIOUS',
       'CAROUSEL_NEXT',
       'CAROUSEL_LABEL',
-      'CAROUSEL_SLIDE_LABEL'
+      'CAROUSEL_SLIDE_LABEL',
+      'ATTACHMENTS_LABEL',
+      'CLOSE'
     ];
 
     const keysPreview= [

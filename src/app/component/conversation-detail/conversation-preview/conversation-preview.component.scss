@@ -15,7 +15,7 @@
     --margin-right: 50px;
     --header-height: 40px;
 
-    --modal-height: 304px;
+    --modal-height: 320px; /* header + anteprima + striscia + casella di testo */
     --modal-width: 80%;
 
     --content-height: 160px;
@@ -311,11 +311,12 @@
         border-radius: var(--border-radius);
         background: white;
 
-        --heigth: calc( var(--modal-height) - var(--header-height) - var(--content-height));
         --paddingTopBottom: 8px;
         
         display: flex;
-        gap: 5px;
+        /* pulsante di invio allineato al centro della casella di testo */
+        align-items: center;
+        gap: 6px;
         padding: var(--paddingTopBottom) 10px;
         -webkit-box-sizing: border-box;
         box-sizing: border-box;
@@ -366,11 +367,14 @@
         }
 
         .chat21-textarea-button {
-            position: absolute;
-            display: block;
-            bottom: 22px;
-            // width: 20px;
-            height: var(--heigth);
+            position: static;
+            flex: 0 0 36px;
+            width: 36px;
+            height: 36px;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             opacity: 0.3;
             cursor: initial;
             pointer-events: auto;
@@ -382,17 +386,18 @@
             }
         }
 
-        #chat21-button-send {
-            right: 8px;
-            bottom: var(--paddingTopBottom);
+        #chat21-button-send .v-align-center {
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
 
         .visible-text-area {
             pointer-events: auto;
             border-radius: 10px;
             background-color: var(--chat-footer-background-color);
-            -webkit-box-flex: 1;
-            width: 88%;
+            flex: 1 1 auto;
+            min-width: 0;
         }
 
         textarea,
