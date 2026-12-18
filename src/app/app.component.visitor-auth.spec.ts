@@ -23,7 +23,8 @@ import { AppConfigService } from './providers/app-config.service';
 import { ChatManager } from 'src/chat21-core/providers/chat-manager';
 import { Globals } from './utils/globals';
 import { LoggerInstance } from 'src/chat21-core/providers/logger/loggerInstance';
-import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
+import { HttpClient, provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
+import { MQTTAuthService } from 'src/chat21-core/providers/mqtt/mqtt-auth-service';
 import { BehaviorSubject, of } from 'rxjs';
 import { LocalSessionStorage } from 'src/chat21-core/providers/localSessionStorage';
 import {
@@ -71,6 +72,11 @@ function fakeVisitor(storage: LocalSessionStorage) {
     v[method].and.callFake(async () => { v.emit(s); return { ...s }; });
   };
   return v;
+}
+
+/** the keycloak MQTT token source handed to the messaging service for this visitor */
+function visitorSource(visitorId: string) {
+  return jasmine.objectContaining({ visitorId, token: jasmine.any(Function) });
 }
 
 async function flush() {
@@ -149,6 +155,8 @@ describe('AppComponent sign-in on visitor tokens', () => {
       createCustomToken: jasmine.createSpy('createCustomToken'),
       logout: jasmine.createSpy('logout').and.returnValue(Promise.resolve(true)),
       switchIdentity: jasmine.createSpy('switchIdentity'),
+      connectWithVisitorToken: jasmine.createSpy('connectWithVisitorToken').and.returnValue(Promise.resolve()),
+      cancelVisitorConnect: jasmine.createSpy('cancelVisitorConnect'),
     };
     component.messagingAuthService = messaging;
     const presence = jasmine.createSpyObj('PresenceService', ['removePresence', 'initialize', 'setPresence']);
@@ -178,6 +186,8 @@ describe('AppComponent sign-in on visitor tokens', () => {
 
   describe('keycloak mode', () => {
     beforeEach(() => initAuth('keycloak'));
+    // keycloak never asks the server for a Chat21 token: the visitor token goes on MQTT
+    afterEach(() => expect(messaging.createCustomToken).not.toHaveBeenCalled());
 
     it('authenticate() with no stored state → visitor issue, never auth/signinAnonymously; uid = visitorId', async () => {
       visitor.resolveWith('start', session('v-1', 1));
@@ -187,7 +197,7 @@ describe('AppComponent sign-in on visitor tokens', () => {
       http.expectNone(API + 'auth/signinAnonymously');
       expect(component.tiledeskAuthService.getCurrentUser().uid).toBe('v-1');
       expect(component.g.tiledeskToken).toBe('Bearer jwt-1');
-      expect(messaging.createCustomToken).toHaveBeenCalledOnceWith('Bearer jwt-1');
+      expect(messaging.connectWithVisitorToken).toHaveBeenCalledOnceWith(visitorSource('v-1'));
     });
 
     it('stored legacy tiledeskToken → ignored (not read, not deleted), new visitor issued', async () => {
@@ -217,7 +227,7 @@ describe('AppComponent sign-in on visitor tokens', () => {
       expect(visitor.start).not.toHaveBeenCalled();
       expect(JSON.stringify(localStorage)).not.toContain(CUSTOMER_JWT_A);
       expect(component.g.tiledeskToken).toBe('Bearer jwt-2');
-      expect(messaging.createCustomToken).toHaveBeenCalledOnceWith('Bearer jwt-2');
+      expect(messaging.connectWithVisitorToken).toHaveBeenCalledOnceWith(visitorSource('c-aaa'));
     });
 
     it('?tiledesk_jwt= in the host page URL → sourcePage (stored attributes, messages, /events) carries no JWT', () => {
@@ -240,7 +250,7 @@ describe('AppComponent sign-in on visitor tokens', () => {
       expect(visitor.exchange).toHaveBeenCalledOnceWith(PROJECT, CUSTOMER_JWT_A);
       expect(user.uid).toBe('c-aaa');
       http.expectNone(API + 'auth/signinWithCustomToken');
-      expect(messaging.createCustomToken).toHaveBeenCalledOnceWith('Bearer jwt-2');
+      expect(messaging.connectWithVisitorToken).toHaveBeenCalledOnceWith(visitorSource('c-aaa'));
     });
 
     it('switching customer user clears the old visitor: logout() then signInWithCustomToken(B)', async () => {
@@ -269,7 +279,7 @@ describe('AppComponent sign-in on visitor tokens', () => {
       visitor.resolveWith('exchange', session('c-bbb', 3, 'customer'));
       await (component as any).signInWithCustomToken(CUSTOMER_JWT_B);
       expect(visitor.exchange.calls.mostRecent().args).toEqual([PROJECT, CUSTOMER_JWT_B]);
-      expect(messaging.createCustomToken.calls.mostRecent().args).toEqual(['Bearer jwt-3']);
+      expect(messaging.connectWithVisitorToken.calls.mostRecent().args).toEqual([visitorSource('c-bbb')]);
       messaging.BSAuthStateChanged.next('online');
       expect(initConv.calls.mostRecent().args).toEqual([component.g.tenant, 'c-bbb']);
       expect(storage.getItem('visitorId')).toBe('c-bbb');
@@ -280,7 +290,7 @@ describe('AppComponent sign-in on visitor tokens', () => {
       await expectAsync((component as any).signInWithCustomToken(CUSTOMER_JWT_A)).toBeRejected();
       await flush();
       expect(visitor.start).not.toHaveBeenCalled();
-      expect(messaging.createCustomToken).not.toHaveBeenCalled();
+      expect(messaging.connectWithVisitorToken).not.toHaveBeenCalled();
       expect(component.tiledeskAuthService.getCurrentUser()).toBeFalsy();
       expect(component.g.tiledeskToken).toBeNull();
       expect(loggedText()).not.toContain(CUSTOMER_JWT_A);
@@ -290,7 +300,7 @@ describe('AppComponent sign-in on visitor tokens', () => {
       expect(visitor.exchange).toHaveBeenCalledTimes(2);
       expect(visitor.exchange.calls.mostRecent().args).toEqual([PROJECT, CUSTOMER_JWT_A]);
       expect(visitor.start).not.toHaveBeenCalled();
-      expect(messaging.createCustomToken).not.toHaveBeenCalled();
+      expect(messaging.connectWithVisitorToken).not.toHaveBeenCalled();
     });
 
     it('I1: ?tiledesk_jwt= refused → authenticate() again (launcher click, reInit, restart) retries the exchange, never anonymous', async () => {
@@ -304,7 +314,7 @@ describe('AppComponent sign-in on visitor tokens', () => {
       expect(visitor.exchange).toHaveBeenCalledTimes(2);
       expect(visitor.exchange.calls.allArgs()).toEqual([[PROJECT, CUSTOMER_JWT_A], [PROJECT, CUSTOMER_JWT_A]]);
       expect(visitor.start).not.toHaveBeenCalled();
-      expect(messaging.createCustomToken).not.toHaveBeenCalled();
+      expect(messaging.connectWithVisitorToken).not.toHaveBeenCalled();
       expect(JSON.stringify(localStorage)).not.toContain(CUSTOMER_JWT_A);
     });
 
@@ -337,7 +347,7 @@ describe('AppComponent sign-in on visitor tokens', () => {
       (component as any).authenticate();
       await flush();
       http.expectNone(API + 'auth/signinAnonymously');
-      expect(messaging.createCustomToken).not.toHaveBeenCalled();
+      expect(messaging.connectWithVisitorToken).not.toHaveBeenCalled();
     });
 
     describe('A-I1: the first renew fails transiently and the session retries in the background', () => {
@@ -352,7 +362,7 @@ describe('AppComponent sign-in on visitor tokens', () => {
       it('the retry succeeds → sign-in completes once (createCustomToken with the new bearer), even after another authenticate()', async () => {
         (component as any).authenticate();
         await flush();
-        expect(messaging.createCustomToken).not.toHaveBeenCalled();
+        expect(messaging.connectWithVisitorToken).not.toHaveBeenCalled();
         // a launcher click while waiting must not start a second sign-in
         (component as any).authenticate();
         await flush();
@@ -361,7 +371,7 @@ describe('AppComponent sign-in on visitor tokens', () => {
         visitor.emit(session('v-1', 2));
         retry.resolve('Bearer jwt-2');
         await flush();
-        expect(messaging.createCustomToken).toHaveBeenCalledOnceWith('Bearer jwt-2');
+        expect(messaging.connectWithVisitorToken).toHaveBeenCalledOnceWith(visitorSource('v-1'));
         expect(component.g.tiledeskToken).toBe('Bearer jwt-2');
         expect(component.tiledeskAuthService.getCurrentUser().uid).toBe('v-1');
         // after completion a new authenticate() runs normally again
@@ -382,7 +392,7 @@ describe('AppComponent sign-in on visitor tokens', () => {
         visitor.emit(session('v-1', 2));
         retry.resolve('Bearer jwt-2');
         await flush();
-        expect(messaging.createCustomToken).toHaveBeenCalledOnceWith('Bearer jwt-2');
+        expect(messaging.connectWithVisitorToken).toHaveBeenCalledOnceWith(visitorSource('v-1'));
       });
 
       it('I-1: sign-out while waiting, then a new sign-in → the old one never completes nor clears the new one\'s flag', async () => {
@@ -399,7 +409,7 @@ describe('AppComponent sign-in on visitor tokens', () => {
         visitor.emit(session('v-1', 2));
         oldRetry.resolve('Bearer jwt-2');
         await flush();
-        expect(messaging.createCustomToken).not.toHaveBeenCalled();
+        expect(messaging.connectWithVisitorToken).not.toHaveBeenCalled();
         (component as any).authenticate();
         await flush();
         expect(visitor.start).toHaveBeenCalledTimes(2);
@@ -432,7 +442,7 @@ describe('AppComponent sign-in on visitor tokens', () => {
         // exchange() cleared the retry: the waiting anonymous sign-in sees the customer session
         oldRetry.resolve('Bearer jwt-2');
         await flush();
-        expect(messaging.createCustomToken).toHaveBeenCalledOnceWith('Bearer jwt-2');
+        expect(messaging.connectWithVisitorToken).toHaveBeenCalledOnceWith(visitorSource('c-aaa'));
       });
 
       it('I-1: a sign-in pending for longer than 60 s (request never settles) no longer blocks authenticate()', async () => {
@@ -455,7 +465,7 @@ describe('AppComponent sign-in on visitor tokens', () => {
         await flush();
         retry.reject(new VisitorSessionEnded('visitor session replaced'));
         await flush();
-        expect(messaging.createCustomToken).not.toHaveBeenCalled();
+        expect(messaging.connectWithVisitorToken).not.toHaveBeenCalled();
         expect(component.g.tiledeskToken).toBeNull();
       });
     });
@@ -472,7 +482,7 @@ describe('AppComponent sign-in on visitor tokens', () => {
         (component as any).authenticate();
         await flush();
         visitor.start.calls.reset();
-        messaging.createCustomToken.calls.reset();
+        messaging.connectWithVisitorToken.calls.reset();
       });
 
       it('one renewNow(); same visitor → nothing else', async () => {
@@ -490,8 +500,8 @@ describe('AppComponent sign-in on visitor tokens', () => {
         component.recoverFromRejectedToken();
         await flush();
         expect(component.tiledeskAuthService.getCurrentUser().uid).toBe('v-2');
-        expect(messaging.switchIdentity).toHaveBeenCalledOnceWith('Bearer jwt-5');
-        expect(messaging.createCustomToken).not.toHaveBeenCalled();
+        expect(messaging.switchIdentity).toHaveBeenCalledOnceWith('Bearer jwt-5', visitorSource('v-2'));
+        expect(messaging.connectWithVisitorToken).not.toHaveBeenCalled();
       });
 
       it('renew ends the session → a new anonymous visitor', async () => {
@@ -501,7 +511,7 @@ describe('AppComponent sign-in on visitor tokens', () => {
         await flush();
         expect(visitor.renewNow).toHaveBeenCalledTimes(1);
         expect(visitor.start).toHaveBeenCalledOnceWith(PROJECT);
-        expect(messaging.createCustomToken).toHaveBeenCalledOnceWith('Bearer jwt-6');
+        expect(messaging.connectWithVisitorToken).toHaveBeenCalledOnceWith(visitorSource('v-3'));
       });
 
       it('custom auth: renew ends the session → no anonymous visitor (as today)', async () => {
@@ -531,7 +541,7 @@ describe('AppComponent sign-in on visitor tokens', () => {
         messaging.BSAuthStateChanged.next('online');
         expect(initConv).toHaveBeenCalledWith(component.g.tenant, 'v-1');
         initConv.calls.reset();
-        messaging.createCustomToken.calls.reset();
+        messaging.connectWithVisitorToken.calls.reset();
       });
 
       it('background renew 401 → new anonymous visitor → Chat21 re-requested once with the new bearer; handler re-initialised for the new uid', async () => {
@@ -541,8 +551,8 @@ describe('AppComponent sign-in on visitor tokens', () => {
         await flush();
         expect(component.tiledeskAuthService.getCurrentUser().uid).toBe('v-2');
         expect(component.g.tiledeskToken).toBe('Bearer jwt-8');
-        expect(messaging.switchIdentity).toHaveBeenCalledOnceWith('Bearer jwt-8');
-        expect(messaging.createCustomToken).not.toHaveBeenCalled();
+        expect(messaging.switchIdentity).toHaveBeenCalledOnceWith('Bearer jwt-8', visitorSource('v-2'));
+        expect(messaging.connectWithVisitorToken).not.toHaveBeenCalled();
         expect(storage.getItem('recipientId')).toBeNull();
         // MQTT reconnected as the new uid → sign-in completion runs for it
         messaging.BSAuthStateChanged.next('online');
@@ -553,7 +563,7 @@ describe('AppComponent sign-in on visitor tokens', () => {
       it('re-exchange yielding a different visitorId → same completion for the new uid', async () => {
         visitor.emit(session('c-zzz', 9, 'customer'));
         await flush();
-        expect(messaging.switchIdentity).toHaveBeenCalledOnceWith('Bearer jwt-9');
+        expect(messaging.switchIdentity).toHaveBeenCalledOnceWith('Bearer jwt-9', visitorSource('c-zzz'));
         expect(component.tiledeskAuthService.getCurrentUser().uid).toBe('c-zzz');
       });
 
@@ -562,7 +572,7 @@ describe('AppComponent sign-in on visitor tokens', () => {
         await flush();
         expect(component.g.tiledeskToken).toBe('Bearer jwt-10');
         expect(messaging.switchIdentity).not.toHaveBeenCalled();
-        expect(messaging.createCustomToken).not.toHaveBeenCalled();
+        expect(messaging.connectWithVisitorToken).not.toHaveBeenCalled();
         expect(initConv).not.toHaveBeenCalled();
       });
 
@@ -570,7 +580,7 @@ describe('AppComponent sign-in on visitor tokens', () => {
         visitor.resolveWith('exchange', session('c-aaa', 11, 'customer'));
         await (component as any).signInWithCustomToken(CUSTOMER_JWT_A);
         expect(messaging.switchIdentity).not.toHaveBeenCalled();
-        expect(messaging.createCustomToken).toHaveBeenCalledOnceWith('Bearer jwt-11');
+        expect(messaging.connectWithVisitorToken).toHaveBeenCalledOnceWith(visitorSource('c-aaa'));
       });
     });
 
@@ -588,11 +598,120 @@ describe('AppComponent sign-in on visitor tokens', () => {
       visitor.resolveWith('start', session('v-1', 1));
       (component as any).authenticate();
       await flush();
-      messaging.createCustomToken.calls.reset();
+      messaging.connectWithVisitorToken.calls.reset();
       visitor.token.and.returnValue(Promise.resolve('Bearer jwt-7'));
       (component as any).reconnectMessaging();
       await flush();
-      expect(messaging.createCustomToken).toHaveBeenCalledOnceWith('Bearer jwt-7');
+      expect(messaging.connectWithVisitorToken).toHaveBeenCalledOnceWith(visitorSource('v-1'));
+      // the source reads the session's (fresh) token every time the client asks
+      const source = messaging.connectWithVisitorToken.calls.mostRecent().args[0];
+      expect(await source.token()).toBe('Bearer jwt-7');
+    });
+
+    it('the token source refuses a token of another visitor (identity switched meanwhile)', async () => {
+      visitor.resolveWith('start', session('v-1', 1));
+      (component as any).authenticate();
+      await flush();
+      const source = messaging.connectWithVisitorToken.calls.mostRecent().args[0];
+      visitor.token.and.callFake(async () => { visitor.emit(session('v-2', 2)); return 'Bearer jwt-2'; });
+      await expectAsync(source.token()).toBeRejected();
+    });
+
+    it('a session end (sign-out, recovery) cancels a pending visitor connect', () => {
+      (component as any).endAuthSession();
+      expect(messaging.cancelVisitorConnect).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('keycloak mode, real MQTT auth service, fake chat client', () => {
+    let chatClient: any;
+    let initConv: jasmine.Spy;
+    let tokenCalls: Array<{ resolve: (b: string) => void }>;
+
+    beforeEach(() => {
+      chatClient = jasmine.createSpyObj('chatClient', ['connect', 'onDisconnect', 'close', 'setTokenProvider']);
+      chatClient.close.and.callFake((cb: any) => { chatClient.topic_inbox = null; if (cb) { cb(); } });
+      const real = new MQTTAuthService(TestBed.inject(HttpClient), { chatClient } as any, storage as any);
+      real.setBaseUrl(API);
+      real.initialize();
+      component.messagingAuthService = real;
+      initConv = spyOn(component as any, 'initConversationsHandler').and.stub();
+      spyOn(component as any, 'startUI').and.stub();
+      spyOn(component as any, 'initAudioNotification').and.stub();
+      component.typingService = jasmine.createSpyObj('TypingService', ['initialize']);
+      spyOn((component as any).tiledeskRequestsService, 'initialize').and.stub();
+      component.uploadService = jasmine.createSpyObj('UploadService', ['initialize']);
+      initAuth('keycloak');
+      component.g.autoStart = false; // the real service starts 'offline': no auto sign-in here
+      (component as any).setAuthSubscription();
+      tokenCalls = [];
+      visitor.token.and.callFake(() => new Promise<string>((resolve) => tokenCalls.push({ resolve })));
+    });
+
+    /** the client "connects": runs the connected callback given to chatClient.connect */
+    function mqttConnected() {
+      chatClient.topic_inbox = 'apps/tilechat/users/' + chatClient.connect.calls.mostRecent().args[0] + '/#';
+      chatClient.connect.calls.mostRecent().args[2]();
+    }
+
+    it('keycloak: online after connect, no LIVE_MESSAGES_UNAVAILABLE', async () => {
+      visitor.resolveWith('start', session('v-1', 1));
+      (component as any).authenticate();
+      await flush();
+      http.expectNone(API + 'chat21/native/auth/createCustomToken');
+      tokenCalls.shift().resolve('Bearer jwt-1');
+      await flush();
+      expect(chatClient.setTokenProvider).toHaveBeenCalledTimes(1);
+      expect(chatClient.connect).toHaveBeenCalledOnceWith('v-1', 'jwt-1', jasmine.any(Function));
+      mqttConnected();
+      expect(component.g.isLogged).toBeTrue();
+      expect(component.g.senderId).toBe('v-1');
+      expect(initConv).toHaveBeenCalledWith(component.g.tenant, 'v-1');
+      expect(component.errorKeyMessage).not.toBe('LIVE_MESSAGES_UNAVAILABLE');
+      expect(component.isShowErrorMessage).toBeFalse();
+      expect(loggedText()).not.toContain('jwt-1');
+    });
+
+    it('\'refused\' → LIVE_MESSAGES_UNAVAILABLE', async () => {
+      visitor.resolveWith('start', session('v-1', 1));
+      (component as any).authenticate();
+      await flush();
+      tokenCalls.shift().resolve('Bearer jwt-1');
+      await flush();
+      mqttConnected();
+      chatClient.onDisconnect.calls.mostRecent().args[0]('refused');
+      expect(component.isShowErrorMessage).toBeTrue();
+      expect(component.errorKeyMessage).toBe('LIVE_MESSAGES_UNAVAILABLE');
+    });
+
+    it('identity change → close then connect as the new visitor, old pending reconnect cancelled', async () => {
+      visitor.resolveWith('start', session('v-1', 1));
+      (component as any).authenticate();
+      await flush();
+      tokenCalls.shift().resolve('Bearer jwt-1');
+      await flush();
+      mqttConnected();
+      // the client is reconnecting as v-1 and waits for a token from the provider it was given
+      const oldProvider = chatClient.setTokenProvider.calls.mostRecent().args[0];
+      const oldReconnect = oldProvider();
+      await flush();
+      const oldPending = tokenCalls.shift();
+      chatClient.connect.calls.reset();
+      // background renew → another visitor
+      visitor.emit(session('v-2', 8));
+      await flush();
+      expect(chatClient.close).toHaveBeenCalledTimes(1);
+      tokenCalls.shift().resolve('Bearer jwt-8');
+      await flush();
+      expect(chatClient.connect).toHaveBeenCalledOnceWith('v-2', 'jwt-8', jasmine.any(Function));
+      expect(chatClient.close).toHaveBeenCalledBefore(chatClient.connect);
+      // the old provider's late token is not v-1's any more: refused, never used as v-1
+      oldPending.resolve('Bearer jwt-8');
+      await expectAsync(oldReconnect).toBeRejected();
+      expect(chatClient.connect).toHaveBeenCalledTimes(1);
+      mqttConnected();
+      expect(component.g.senderId).toBe('v-2');
+      expect(initConv.calls.mostRecent().args).toEqual([component.g.tenant, 'v-2']);
     });
   });
 

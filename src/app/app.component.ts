@@ -28,7 +28,7 @@ import { ConversationHandlerBuilderService } from 'src/chat21-core/providers/abs
 import { ConversationHandlerService } from 'src/chat21-core/providers/abstract/conversation-handler.service';
 import { ConversationsHandlerService } from 'src/chat21-core/providers/abstract/conversations-handler.service';
 import { ImageRepoService } from 'src/chat21-core/providers/abstract/image-repo.service';
-import { MessagingAuthService } from 'src/chat21-core/providers/abstract/messagingAuth.service';
+import { MessagingAuthService, VisitorTokenSource } from 'src/chat21-core/providers/abstract/messagingAuth.service';
 import { PresenceService } from 'src/chat21-core/providers/abstract/presence.service';
 import { TypingService } from 'src/chat21-core/providers/abstract/typing.service';
 import { UploadService } from 'src/chat21-core/providers/abstract/upload.service';
@@ -372,10 +372,57 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         this.logger.warn('[APP-COMP] visitor identity changed: reconnecting as the new visitor');
         this.resetRecipientIdForNewIdentity();
         this.g.tiledeskToken = bearer;
+        const visitor = this.keycloakVisitorSource();
+        if (visitor) {
+            // keycloak: close the old visitor's MQTT connection, connect with the new visitor's token
+            this.messagingAuthService.switchIdentity(bearer, visitor);
+            return;
+        }
         this.messagingAuthService.switchIdentity(bearer);
     }
 
-    /** keycloak mode: createCustomToken answered 410, live messages are unavailable (Plan 7) */
+    /**
+     * Chat21 sign-in for a visitor bearer. keycloak: MQTT on the visitor token itself (no
+     * createCustomToken); legacy / dual: createCustomToken as today.
+     */
+    private connectMessaging(bearer: string) {
+        const visitor = this.keycloakVisitorSource();
+        if (visitor) {
+            this.messagingAuthService.connectWithVisitorToken(visitor);
+            return;
+        }
+        this.messagingAuthService.createCustomToken(bearer);
+    }
+
+    /**
+     * keycloak and a live visitor session: the visitor whose token goes on MQTT. Its token() reads
+     * the session's current (renewed) token on every call, and refuses a token that belongs to
+     * another visitor (the identity changed meanwhile), so it never connects as the previous one.
+     * null in legacy / dual (and with no visitor session).
+     */
+    private keycloakVisitorSource(): VisitorTokenSource | null {
+        if (this.authMode() !== 'keycloak' || !this.tiledeskAuthService.isVisitorSession()) {
+            return null;
+        }
+        const session = this.injector.get(VisitorSessionService);
+        const current = session.current();
+        if (!current) {
+            return null;
+        }
+        const visitorId = current.visitorId;
+        return {
+            visitorId,
+            token: () => session.token().then((bearer) => {
+                const now = session.current();
+                if (!now || now.visitorId !== visitorId) {
+                    throw Object.assign(new Error('visitor identity changed'), { code: 'visitor_changed' });
+                }
+                return bearer;
+            }),
+        };
+    }
+
+    /** createCustomToken answered 410 (fallback), or MQTT refused the keycloak visitor token: live messages are unavailable */
     private showMessagingUnavailable() {
         this.isShowErrorMessage = true;
         this.errorMessage = null;
@@ -805,7 +852,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
                 this.resetRecipientIdForNewIdentity();
             }
             this.g.tiledeskToken = bearer;
-            this.messagingAuthService.createCustomToken(bearer);
+            this.connectMessaging(bearer);
         }).catch((error) => {
             this.logger.error('[APP-COMP] authenticate: visitor sign-in failed', error && (error.code || error.status));
         }).finally(() => {
@@ -850,6 +897,10 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
     /** Ends the auth session (visitor: VisitorSessionService.end(); legacy: today's logOut). */
     private endAuthSession(): void {
         this.releaseVisitorSignIn();
+        if (this.authMode() === 'keycloak') {
+            // a visitor MQTT connect still in progress belongs to the session being ended
+            this.messagingAuthService.cancelVisitorConnect();
+        }
         this.tiledeskAuthService.logOut();
     }
 
@@ -865,7 +916,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         return this.tiledeskAuthService.signInWithCustomToken(customerJwt).then((user: UserModel) => {
             const bearer = this.tiledeskAuthService.getTiledeskToken();
             this.g.tiledeskToken = bearer;
-            this.messagingAuthService.createCustomToken(bearer);
+            this.connectMessaging(bearer);
             return user;
         }).catch((error) => {
             // never log the customer JWT
@@ -925,7 +976,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         }
         return this.tiledeskAuthService.signInAnonymously(this.g.projectid).then((tiledeskToken) => {
             this.resetRecipientIdForNewIdentity();
-            this.messagingAuthService.createCustomToken(tiledeskToken)
+            this.connectMessaging(tiledeskToken)
             const user = this.tiledeskAuthService.getCurrentUser();
             if (user.firstname || user.lastname) {
                 const fullName = user.firstname + ' ' + user.lastname;
@@ -1447,14 +1498,14 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         return true;
     }
 
-    /** Chat21 reconnect after an idle disconnect: legacy as today, visitor session with a fresh token */
+    /** Chat21 reconnect after an idle disconnect: legacy as today, visitor session with a fresh token (keycloak: on MQTT) */
     private reconnectMessaging() {
         if (!this.tiledeskAuthService.isVisitorSession()) {
             this.messagingAuthService.createCustomToken(this.g.tiledeskToken);
             return;
         }
         this.tiledeskAuthService.freshToken().then((bearer) => {
-            this.messagingAuthService.createCustomToken(bearer);
+            this.connectMessaging(bearer);
         }).catch((error) => {
             this.logger.warn('[APP-COMP] reconnect: no visitor token', error && error.code);
         });

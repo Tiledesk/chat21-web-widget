@@ -1,0 +1,491 @@
+import { Chat21Client } from '../../../assets/js/chat21client';
+
+/** Fake values only: unsigned JWT-shaped strings with an exp claim. */
+function fakeJwt(name: string, expSeconds: number): string {
+  const b64url = (o: any) => btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return b64url({ alg: 'none' }) + '.' + b64url({ sub: name, exp: expSeconds }) + '.sig-' + name;
+}
+
+/** A fake mqtt.js client: records options and calls, emits the events the client listens to. */
+class FakeMqtt {
+  handlers: { [event: string]: Array<(...args: any[]) => void> } = {};
+  connected = false;
+  disconnecting = false;
+  passwordAtReconnect: string[] = [];
+  subscribe: jasmine.Spy;
+  unsubscribe: jasmine.Spy;
+  publish: jasmine.Spy;
+  end: jasmine.Spy;
+  reconnect: jasmine.Spy;
+
+  constructor(public endpoint: string, public options: any) {
+    this.subscribe = jasmine.createSpy('subscribe').and.callFake((topic: string, cb?: any) => {
+      this.emit('packetsend', { cmd: 'subscribe', topic });
+      if (cb) { cb(null); }
+    });
+    this.unsubscribe = jasmine.createSpy('unsubscribe').and.callFake((topic: string, cb?: any) => { if (cb) { cb(null); } });
+    this.publish = jasmine.createSpy('publish').and.callFake((topic: string, payload: string, opts: any, cb?: any) => {
+      this.emit('packetsend', { cmd: 'publish', topic });
+      if (cb) { cb(null); }
+    });
+    this.end = jasmine.createSpy('end').and.callFake((force?: any, cb?: any) => {
+      if (typeof force === 'function') { cb = force; }
+      const wasConnected = this.connected;
+      this.connected = false;
+      if (wasConnected) { this.emit('close'); }
+      if (cb) { cb(); }
+    });
+    this.reconnect = jasmine.createSpy('reconnect').and.callFake(() => {
+      this.passwordAtReconnect.push(this.options.password);
+    });
+  }
+
+  on(event: string, fn: (...args: any[]) => void) {
+    (this.handlers[event] = this.handlers[event] || []).push(fn);
+    return this;
+  }
+
+  emit(event: string, ...args: any[]) {
+    (this.handlers[event] || []).slice().forEach(fn => fn(...args));
+  }
+
+  /** CONNACK accepted */
+  connack() {
+    this.connected = true;
+    this.emit('connect', {});
+  }
+
+  /** the broker (or the network) closed the connection */
+  drop() {
+    this.connected = false;
+    this.emit('close');
+  }
+}
+
+async function flush() {
+  for (let i = 0; i < 10; i++) {
+    await Promise.resolve();
+  }
+}
+
+describe('Chat21Client', () => {
+  const T0 = Date.UTC(2026, 11, 18, 10, 0, 0);
+  const ENDPOINT = 'ws://mqtt.test/mqws/ws';
+  let realConnect: any;
+  let fakes: FakeMqtt[];
+  let client: any;
+
+  function latest(): FakeMqtt {
+    return fakes[fakes.length - 1];
+  }
+
+  beforeEach(() => {
+    jasmine.clock().install();
+    jasmine.clock().mockDate(new Date(T0));
+    fakes = [];
+    realConnect = (Chat21Client as any).mqttConnect;
+    (Chat21Client as any).mqttConnect = (endpoint: string, options: any) => {
+      const f = new FakeMqtt(endpoint, options);
+      fakes.push(f);
+      return f;
+    };
+    client = new Chat21Client({ MQTTendpoint: ENDPOINT, APIendpoint: 'http://chat.test/api', appId: 'tilechat', log: true });
+  });
+
+  afterEach(() => {
+    (Chat21Client as any).mqttConnect = realConnect;
+    jasmine.clock().uninstall();
+  });
+
+  describe('without a token provider (legacy / dual)', () => {
+    it('no provider: options unchanged (reconnectPeriod 1000, clean default)', () => {
+      const cb = jasmine.createSpy('connected');
+      client.connect('u-1', 'chat21-token-1', cb);
+      const o = latest().options;
+      expect(latest().endpoint).toBe(ENDPOINT);
+      expect(o).toEqual({
+        keepalive: 10,
+        reconnectPeriod: 1000,
+        will: {
+          topic: 'apps/tilechat/users/u-1/presence/' + client.client_id,
+          payload: '{"disconnected":true}',
+          qos: 1,
+          retain: false,
+        },
+        clientId: client.client_id,
+        username: 'JWT',
+        password: 'chat21-token-1',
+        rejectUnauthorized: false,
+      });
+      expect('clean' in o).toBeFalse();
+      latest().connack();
+      expect(cb).toHaveBeenCalledTimes(1);
+    });
+
+    it('no provider: a close is reported as today and nothing reconnects by itself (mqtt.js does)', async () => {
+      const states: string[] = [];
+      client.connect('u-1', 'chat21-token-1', () => { });
+      latest().connack();
+      client.onDisconnect((s: string) => states.push(s));
+      latest().drop();
+      jasmine.clock().tick(60000);
+      await flush();
+      expect(states).toEqual(['close']);
+      expect(fakes.length).toBe(1);
+      expect(latest().reconnect).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('token provider mode (keycloak)', () => {
+    let provider: jasmine.Spy;
+    let tokens: string[];
+    let states: string[];
+    let connectedCb: jasmine.Spy;
+
+    function nextToken(): string {
+      return tokens.shift();
+    }
+
+    function start(first = fakeJwt('t0', T0 / 1000 + 300)) {
+      client.setTokenProvider(provider);
+      client.connect('v-1', first, connectedCb);
+      client.onDisconnect((s: string) => states.push(s));
+      latest().connack();
+    }
+
+    beforeEach(() => {
+      tokens = [];
+      states = [];
+      connectedCb = jasmine.createSpy('connected');
+      provider = jasmine.createSpy('provider').and.callFake(() => Promise.resolve(nextToken()));
+    });
+
+    it('provider: reconnectPeriod 0, clean:false, stable clientId', () => {
+      const clientId = client.client_id;
+      start();
+      const o = latest().options;
+      expect(o.reconnectPeriod).toBe(0);
+      expect(o.clean).toBe(false);
+      expect(o.clientId).toBe(clientId);
+      expect(o.username).toBe('JWT');
+      expect(o.will.topic).toBe('apps/tilechat/users/v-1/presence/' + clientId);
+      expect(connectedCb).toHaveBeenCalledTimes(1);
+      // the same connection is reused across reconnects: same clientId, same persistent session
+      tokens.push(fakeJwt('t1', T0 / 1000 + 600));
+      latest().drop();
+      jasmine.clock().tick(1000);
+      expect(fakes.length).toBe(1);
+      expect(latest().options.clientId).toBe(clientId);
+    });
+
+    it('close → provider called, reconnect with the new password, backoff 1,2,4… capped 30 s', async () => {
+      start();
+      const mq = latest();
+      const expected = [1000, 2000, 4000, 8000, 16000, 30000, 30000];
+      for (let i = 0; i < expected.length; i++) {
+        tokens.push(fakeJwt('r' + i, T0 / 1000 + 900));
+        mq.drop();
+        jasmine.clock().tick(expected[i] - 1);
+        await flush();
+        expect(provider).toHaveBeenCalledTimes(i);
+        jasmine.clock().tick(1);
+        await flush();
+        expect(provider).toHaveBeenCalledTimes(i + 1);
+        expect(mq.reconnect).toHaveBeenCalledTimes(i + 1);
+        expect(mq.passwordAtReconnect[i]).toBe(fakeJwt('r' + i, T0 / 1000 + 900));
+        // no CONNACK: the next close counts as one more consecutive failure
+      }
+      expect(states).toEqual(['close']);
+    });
+
+    it('a provider failure counts as a failed attempt (backoff continues, no reconnect with a stale token)', async () => {
+      start();
+      const mq = latest();
+      provider.and.returnValue(Promise.reject(Object.assign(new Error('x'), { code: 'visitor_unavailable' })));
+      mq.drop();
+      jasmine.clock().tick(1000);
+      await flush();
+      expect(mq.reconnect).not.toHaveBeenCalled();
+      jasmine.clock().tick(1999);
+      await flush();
+      expect(provider).toHaveBeenCalledTimes(1);
+      jasmine.clock().tick(1);
+      await flush();
+      expect(provider).toHaveBeenCalledTimes(2);
+    });
+
+    it('connect resets backoff and re-subscribes', async () => {
+      start();
+      const mq = latest();
+      expect(mq.subscribe).toHaveBeenCalledOnceWith('apps/tilechat/users/v-1/#', jasmine.any(Function));
+      // two failed attempts: the next wait would be 4 s
+      for (const wait of [1000, 2000]) {
+        tokens.push(fakeJwt('a', T0 / 1000 + 900));
+        mq.drop();
+        jasmine.clock().tick(wait);
+        await flush();
+      }
+      mq.connack();
+      expect(mq.subscribe).toHaveBeenCalledTimes(2);
+      expect(mq.subscribe.calls.mostRecent().args[0]).toBe('apps/tilechat/users/v-1/#');
+      // the unplanned drop was reported, and the reconnect re-runs the connected callback (as today)
+      expect(states).toEqual(['close']);
+      expect(connectedCb).toHaveBeenCalledTimes(2);
+      // back to 1 s (a later close, not a scope refusal)
+      jasmine.clock().tick(5000);
+      tokens.push(fakeJwt('b', T0 / 1000 + 900));
+      mq.drop();
+      jasmine.clock().tick(1000);
+      await flush();
+      expect(mq.reconnect).toHaveBeenCalledTimes(3);
+    });
+
+    it('planned refresh at exp-30s: end(false) (DISCONNECT, no will) then reconnect with the new token, clean:false', async () => {
+      start(fakeJwt('t0', T0 / 1000 + 120));
+      const mq = latest();
+      const fresh = fakeJwt('t1', T0 / 1000 + 420);
+      tokens.push(fresh);
+      jasmine.clock().tick(90000 - 1);
+      await flush();
+      expect(provider).not.toHaveBeenCalled();
+      jasmine.clock().tick(1);
+      await flush();
+      expect(provider).toHaveBeenCalledTimes(1);
+      expect(mq.end).toHaveBeenCalledTimes(1);
+      expect(mq.end.calls.mostRecent().args[0]).toBe(false);
+      expect(mq.reconnect).toHaveBeenCalledTimes(1);
+      expect(mq.passwordAtReconnect).toEqual([fresh]);
+      expect(mq.options.clean).toBe(false);
+      expect(client.jwt).toBe(fresh);
+      // the DISCONNECT close is ours: not reported, nothing else scheduled
+      jasmine.clock().tick(60000);
+      await flush();
+      expect(provider).toHaveBeenCalledTimes(1);
+      expect(states).toEqual([]);
+      mq.connack();
+      expect(connectedCb).toHaveBeenCalledTimes(1);
+      expect(mq.subscribe).toHaveBeenCalledTimes(2);
+      // the next refresh is planned from the new token's exp
+      jasmine.clock().tick(300000 - 60000 - 1);
+      await flush();
+      expect(provider).toHaveBeenCalledTimes(1);
+      tokens.push(fakeJwt('t2', T0 / 1000 + 900));
+      jasmine.clock().tick(1);
+      await flush();
+      expect(provider).toHaveBeenCalledTimes(2);
+    });
+
+    it('planned refresh: the provider has no newer token → no disconnect (the close at exp reconnects)', async () => {
+      const t0 = fakeJwt('t0', T0 / 1000 + 120);
+      start(t0);
+      const mq = latest();
+      tokens.push(t0);
+      jasmine.clock().tick(90000);
+      await flush();
+      expect(provider).toHaveBeenCalledTimes(1);
+      expect(mq.end).not.toHaveBeenCalled();
+    });
+
+    it('3 closes within 2 s of a subscribe/publish → stop, callback \'refused\'', async () => {
+      start();
+      const mq = latest();
+      // the first connect subscribed: the broker closes at once (scope refusal)
+      mq.drop();
+      for (let i = 0; i < 2; i++) {
+        tokens.push(fakeJwt('s' + i, T0 / 1000 + 900));
+        jasmine.clock().tick(1000);
+        await flush();
+        mq.connack(); // re-subscribes
+        mq.drop();
+      }
+      expect(states).toEqual(['close', 'close', 'refused']);
+      jasmine.clock().tick(120000);
+      await flush();
+      expect(provider).toHaveBeenCalledTimes(2);
+      expect(mq.reconnect).toHaveBeenCalledTimes(2);
+    });
+
+    it('a close long after the last subscribe/publish resets the refusal count', async () => {
+      start();
+      const mq = latest();
+      mq.drop(); // refusal 1
+      tokens.push(fakeJwt('a', T0 / 1000 + 900));
+      jasmine.clock().tick(1000);
+      await flush();
+      mq.connack();
+      mq.drop(); // refusal 2
+      tokens.push(fakeJwt('b', T0 / 1000 + 900));
+      jasmine.clock().tick(1000);
+      await flush();
+      mq.connack();
+      jasmine.clock().tick(2001);
+      mq.drop(); // not a refusal
+      tokens.push(fakeJwt('c', T0 / 1000 + 900));
+      jasmine.clock().tick(1000);
+      await flush();
+      mq.connack();
+      mq.drop(); // refusal 1 again
+      expect(states).not.toContain('refused');
+    });
+
+    it('close() cancels the pending reconnect and the refresh timer', async () => {
+      start(fakeJwt('t0', T0 / 1000 + 120));
+      const mq = latest();
+      const closed = jasmine.createSpy('closed');
+      client.close(closed);
+      expect(closed).toHaveBeenCalledTimes(1);
+      jasmine.clock().tick(600000);
+      await flush();
+      expect(provider).not.toHaveBeenCalled();
+      expect(mq.reconnect).not.toHaveBeenCalled();
+    });
+
+    it('close() during a pending reconnect: ends without waiting for an unsubscribe ack, nothing reconnects', async () => {
+      start();
+      const mq = latest();
+      mq.drop();
+      const closed = jasmine.createSpy('closed');
+      client.close(closed);
+      expect(mq.unsubscribe).not.toHaveBeenCalled();
+      expect(mq.end).toHaveBeenCalled();
+      expect(closed).toHaveBeenCalledTimes(1);
+      jasmine.clock().tick(600000);
+      await flush();
+      expect(provider).not.toHaveBeenCalled();
+    });
+
+    it('close() during the planned refresh (DISCONNECT not complete yet): no reconnect afterwards', async () => {
+      start(fakeJwt('t0', T0 / 1000 + 120));
+      const mq = latest();
+      let endDone: () => void;
+      mq.end.and.callFake((force?: any, cb?: any) => {
+        if (typeof force === 'function') { cb = force; }
+        if (!endDone) { endDone = cb; mq.connected = false; mq.emit('close'); return; } // the refresh's DISCONNECT, still ending
+        if (cb) { cb(); }
+      });
+      tokens.push(fakeJwt('t1', T0 / 1000 + 420));
+      jasmine.clock().tick(90000);
+      await flush();
+      expect(mq.end).toHaveBeenCalledTimes(1);
+      client.close();
+      endDone();
+      await flush();
+      expect(mq.reconnect).not.toHaveBeenCalled();
+    });
+
+    it('close() while the provider promise is pending: the late token never reconnects', async () => {
+      start();
+      const mq = latest();
+      let resolveToken: (t: string) => void;
+      provider.and.callFake(() => new Promise<string>(r => { resolveToken = r; }));
+      mq.drop();
+      jasmine.clock().tick(1000);
+      await flush();
+      expect(provider).toHaveBeenCalledTimes(1);
+      client.close();
+      resolveToken(fakeJwt('late', T0 / 1000 + 900));
+      await flush();
+      expect(mq.reconnect).not.toHaveBeenCalled();
+      expect(client.jwt).not.toBe(fakeJwt('late', T0 / 1000 + 900));
+    });
+
+    it('identity switch: a pending provider promise of the previous identity never reconnects; new clientId', async () => {
+      start();
+      const first = latest();
+      const firstClientId = client.client_id;
+      let resolveOld: (t: string) => void;
+      provider.and.callFake(() => new Promise<string>(r => { resolveOld = r; }));
+      first.drop();
+      jasmine.clock().tick(1000);
+      await flush();
+      // switch: close, then connect as the new visitor with its own provider
+      client.close();
+      const providerB = jasmine.createSpy('providerB').and.returnValue(Promise.resolve(fakeJwt('b1', T0 / 1000 + 900)));
+      client.setTokenProvider(providerB);
+      client.connect('v-2', fakeJwt('b0', T0 / 1000 + 900), connectedCb);
+      const second = latest();
+      expect(second).not.toBe(first);
+      expect(client.client_id).not.toBe(firstClientId);
+      expect(second.options.clientId).toBe(client.client_id);
+      resolveOld(fakeJwt('old', T0 / 1000 + 900));
+      await flush();
+      expect(first.reconnect).not.toHaveBeenCalled();
+      expect(second.reconnect).not.toHaveBeenCalled();
+      expect(client.user_id).toBe('v-2');
+      second.connack();
+      expect(second.subscribe).toHaveBeenCalledOnceWith('apps/tilechat/users/v-2/#', jasmine.any(Function));
+    });
+
+    it('REST Authorization is \'Bearer <latest token>\' in provider mode, raw token otherwise', async () => {
+      const req = spyOn(Chat21Client as any, 'myrequest').and.stub();
+      const header = spyOn(XMLHttpRequest.prototype, 'setRequestHeader').and.stub();
+      spyOn(XMLHttpRequest.prototype, 'send').and.stub();
+      // legacy
+      client.connect('u-1', 'chat21-token-1', () => { });
+      client.groupData('g-1', () => { });
+      client.lastConversations(false, () => { });
+      expect(req.calls.mostRecent().args[0].headers.Authorization).toBe('chat21-token-1');
+      expect(header).toHaveBeenCalledWith('authorization', 'chat21-token-1');
+      // provider mode, after a reconnect with a fresh token
+      const first = fakeJwt('t0', T0 / 1000 + 300);
+      client.close();
+      start(first);
+      client.groupData('g-1', () => { });
+      expect(req.calls.mostRecent().args[0].headers.Authorization).toBe('Bearer ' + first);
+      const fresh = fakeJwt('t1', T0 / 1000 + 600);
+      tokens.push(fresh);
+      latest().drop();
+      jasmine.clock().tick(1000);
+      await flush();
+      client.groupData('g-1', () => { });
+      client.lastMessages('c-1', () => { });
+      expect(req.calls.mostRecent().args[0].headers.Authorization).toBe('Bearer ' + fresh);
+      expect(header).toHaveBeenCalledWith('authorization', 'Bearer ' + fresh);
+    });
+
+    it('setTokenProvider(null) → the next connect is today\'s connect', () => {
+      client.setTokenProvider(provider);
+      client.setTokenProvider(null);
+      client.connect('u-1', 'chat21-token-1', () => { });
+      expect(latest().options.reconnectPeriod).toBe(1000);
+      expect('clean' in latest().options).toBeFalse();
+    });
+
+    it('no token in any log call (spy on the logger)', async () => {
+      const methods = ['log', 'info', 'warn', 'error', 'debug'];
+      const spies = methods.map(m => spyOn(console as any, m).and.stub());
+      spyOn(Chat21Client as any, 'myrequest').and.stub();
+      const used: string[] = [];
+      const t0 = fakeJwt('t0', T0 / 1000 + 120);
+      used.push(t0);
+      start(t0);
+      // planned refresh
+      const t1 = fakeJwt('t1', T0 / 1000 + 420);
+      used.push(t1);
+      tokens.push(t1);
+      jasmine.clock().tick(90000);
+      await flush();
+      latest().connack();
+      // unplanned close + reconnect
+      const t2 = fakeJwt('t2', T0 / 1000 + 900);
+      used.push(t2);
+      tokens.push(t2);
+      jasmine.clock().tick(5000);
+      latest().drop();
+      jasmine.clock().tick(1000);
+      await flush();
+      latest().emit('error', new Error('Connection refused: Not authorized'));
+      client.groupData('g-1', () => { });
+      client.close();
+      const text = spies.map(s => s.calls.allArgs().map(args => args.map(a => {
+        try { return typeof a === 'string' ? a : JSON.stringify(a) + String(a); } catch (e) { return String(a); }
+      }).join(' ')).join('\n')).join('\n');
+      expect(spies.some(s => s.calls.count() > 0)).toBeTrue();
+      for (const t of used) {
+        expect(text).not.toContain(t);
+        expect(text).not.toContain(t.split('.')[1]);
+        expect(text).not.toContain(t.split('.')[2]);
+      }
+    });
+  });
+});

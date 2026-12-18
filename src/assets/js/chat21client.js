@@ -18,6 +18,15 @@ const _CLIENTDELETED = "/clientdeleted"
 const CALLBACK_TYPE_ON_MESSAGE_UPDATED_FOR_CONVERSATION = "onMessageUpdatedForConversation"
 const CALLBACK_TYPE_ON_MESSAGE_ADDED_FOR_CONVERSATION = "onMessageAddedForConversation"
 
+// Token-provider mode (keycloak), see setTokenProvider(). Without a provider none of this is used.
+const TOKEN_REFRESH_MARGIN_MS = 30 * 1000;  // planned refresh at the token's exp - 30 s
+const RECONNECT_BASE_MS = 1000;             // reconnect backoff: 1 s, doubling per consecutive failure...
+const RECONNECT_MAX_MS = 30 * 1000;         // ...capped at 30 s
+const SCOPE_REFUSAL_WINDOW_MS = 2000;       // a close this soon after a subscribe/publish is a scope refusal
+const SCOPE_REFUSAL_LIMIT = 3;              // consecutive scope refusals before giving up ('refused')
+const CLOSE_REASON_CLOSE = 'close';
+const CLOSE_REASON_REFUSED = 'refused';
+
 class Chat21Client {
     constructor(options) {
         // console.log('CHAT21-CLIENT.JS  HELLO ', mqtt)
@@ -79,6 +88,23 @@ class Chat21Client {
         this.on_message_handler = null;
         this.topic_inbox = null;
         this.connected = false
+        // token-provider mode (keycloak): see setTokenProvider()
+        this.tokenProvider = null;
+        this._providerEpoch = 0;       // bumped by connect() / close() / setTokenProvider(): stale work drops out
+        this._providerUserId = null;   // user of the persistent session bound to client_id
+        this._connectCallback = null;
+        this._disconnectCallback = null;
+        this._reconnectTimer = null;
+        this._refreshTimer = null;
+        this._reconnectFailures = 0;   // consecutive failed reconnects (backoff exponent)
+        this._scopeRefusals = 0;       // consecutive closes within SCOPE_REFUSAL_WINDOW_MS of a subscribe/publish
+        this._lastScopedOpAt = 0;
+        this._refreshing = false;      // our own DISCONNECT before a planned refresh: its close is expected
+    }
+
+    /** mqtt.js connect; a seam for specs only (they replace it with a fake client factory). */
+    static mqttConnect(endpoint, options) {
+        return mqtt.connect(endpoint, options);
     }
 
     subscribeToMyConversations(subscribedCallback) { // MESSAGES ETC.
@@ -239,7 +265,7 @@ class Chat21Client {
         let options = {
             url: URL,
             headers: {
-                "Authorization": this.jwt,
+                "Authorization": this.authorization(),
                 "Content-Type": "application/json;charset=UTF-8"
             },
             data: {
@@ -265,7 +291,7 @@ class Chat21Client {
         let options = {
             url: URL,
             headers: {
-                "Authorization": this.jwt,
+                "Authorization": this.authorization(),
                 "Content-Type": "application/json;charset=UTF-8"
             },
             method: 'GET'
@@ -309,7 +335,7 @@ class Chat21Client {
         let options = {
             url: URL,
             headers: {
-                "Authorization": this.jwt,
+                "Authorization": this.authorization(),
                 "Content-Type": "application/json;charset=UTF-8"
             },
             method: 'DELETE'
@@ -335,7 +361,7 @@ class Chat21Client {
         let options = {
             url: URL,
             headers: {
-                "Authorization": this.jwt,
+                "Authorization": this.authorization(),
                 "Content-Type": "application/json;charset=UTF-8"
             },
             data: {
@@ -372,7 +398,7 @@ class Chat21Client {
         let options = {
             url: URL,
             headers: {
-                "Authorization": this.jwt,
+                "Authorization": this.authorization(),
                 "Content-Type": "application/json;charset=UTF-8"
             },
             data: {
@@ -403,7 +429,7 @@ class Chat21Client {
         let options = {
             url: URL,
             headers: {
-                "Authorization": this.jwt,
+                "Authorization": this.authorization(),
                 "Content-Type": "application/json;charset=UTF-8"
             },
             data: data,
@@ -742,7 +768,7 @@ class Chat21Client {
         if (this.log) {console.log("getting last archived conversations...", URL)}
         var xmlhttp = new XMLHttpRequest();
         xmlhttp.open("GET", URL, true);
-        xmlhttp.setRequestHeader("authorization", this.jwt);
+        xmlhttp.setRequestHeader("authorization", this.authorization());
         xmlhttp.onreadystatechange = function() {
             // console.log("onreadystatechange!")
             if (callback && xmlhttp.readyState == 4 && xmlhttp.status == 200 && xmlhttp.responseText) {
@@ -766,7 +792,7 @@ class Chat21Client {
         if (this.log) {console.log("getting last convs...", URL);}
         var xmlhttp = new XMLHttpRequest();
         xmlhttp.open("GET", URL, true);
-        xmlhttp.setRequestHeader("authorization", this.jwt);
+        xmlhttp.setRequestHeader("authorization", this.authorization());
         xmlhttp.onreadystatechange = function() {
             // console.log("onreadystatechange!")
             if (callback && xmlhttp.readyState == 4 && xmlhttp.status == 200 && xmlhttp.responseText) {
@@ -816,7 +842,7 @@ class Chat21Client {
         let options = {
             url: URL,
             headers: {
-                "Authorization": this.jwt
+                "Authorization": this.authorization()
                 // "Content-Type": "application/json;charset=UTF-8"
             },
             method: 'GET'
@@ -864,7 +890,7 @@ class Chat21Client {
         // console.log("END")
         var xmlhttp = new XMLHttpRequest();
         xmlhttp.open("GET", URL, true);
-        xmlhttp.setRequestHeader("authorization", this.jwt);
+        xmlhttp.setRequestHeader("authorization", this.authorization());
         xmlhttp.onreadystatechange = function() {
             // console.log("onreadystatechange messages!")
             if (callback && xmlhttp.readyState == 4 && xmlhttp.status == 200 && xmlhttp.responseText) {
@@ -964,6 +990,10 @@ class Chat21Client {
     }
 
     connect(user_id, jwt, callback) {
+        if (this.tokenProvider) {
+            this._connectWithTokenProvider(user_id, jwt, callback);
+            return;
+        }
         this.user_id = user_id;
         // console.log("userid:", this.user_id)
         this.jwt = jwt
@@ -997,7 +1027,7 @@ class Chat21Client {
         if (this.log) {console.log("starting mqtt connection with LWT on:", this.presence_topic, this.endpoint)}
         // client = mqtt.connect('mqtt://127.0.0.1:15675/ws',options)
         //console.log("starting mqtt connection with LWT on:", this.presence_topic, this.endpoint)
-        this.client = mqtt.connect(this.endpoint,options)
+        this.client = Chat21Client.mqttConnect(this.endpoint,options)
         
         this.client.on('connect', // TODO if token is wrong it must reply with an error!
             () => {
@@ -1031,6 +1061,11 @@ class Chat21Client {
     }
 
     onDisconnect(callback){
+        if (this.tokenProvider) {
+            // provider mode: the client reports 'close' (an unplanned drop) and 'refused' itself
+            this._disconnectCallback = callback;
+            return;
+        }
         this.client.on('reconnect',
             () => {
                 if (this.log) {console.log("Chat client reconnect event");}
@@ -1067,23 +1102,15 @@ class Chat21Client {
     }
 
     close(callback) {
+        if (this.tokenProvider) {
+            this._closeWithTokenProvider(callback);
+            return;
+        }
         if (this.topic_inbox) {
             this.client.unsubscribe(this.topic_inbox, (err)  => {
                 if (this.log) {console.log("unsubscribed from", this.topic_inbox);}
                 this.client.end(() => {
-                    this.connected = false
-                    // reset all subscriptions
-                    this.onConversationAddedCallbacks = new Map();
-                    this.onConversationUpdatedCallbacks = new Map();
-                    this.onConversationDeletedCallbacks = new Map();
-                    this.onArchivedConversationAddedCallbacks = new Map();
-                    this.onArchivedConversationDeletedCallbacks = new Map();
-                    this.onMessageAddedCallbacks = new Map();
-                    this.onMessageUpdatedCallbacks = new Map();
-                    this.onGroupUpdatedCallbacks = new Map();
-                    this.callbackHandlers = new Map();
-                    this.on_message_handler = null
-                    this.topic_inbox = null;
+                    this._resetAfterClose();
                     if (callback) {
                         callback();
                     }
@@ -1092,11 +1119,324 @@ class Chat21Client {
         }
     }
 
+    _resetAfterClose() {
+        this.connected = false
+        // reset all subscriptions
+        this.onConversationAddedCallbacks = new Map();
+        this.onConversationUpdatedCallbacks = new Map();
+        this.onConversationDeletedCallbacks = new Map();
+        this.onArchivedConversationAddedCallbacks = new Map();
+        this.onArchivedConversationDeletedCallbacks = new Map();
+        this.onMessageAddedCallbacks = new Map();
+        this.onMessageUpdatedCallbacks = new Map();
+        this.onGroupUpdatedCallbacks = new Map();
+        this.callbackHandlers = new Map();
+        this.on_message_handler = null
+        this.topic_inbox = null;
+    }
+
+    /** REST Authorization: "Bearer <latest provider token>" in provider mode, today's raw token otherwise. */
+    authorization() {
+        return this.tokenProvider ? 'Bearer ' + this.jwt : this.jwt;
+    }
+
+    // ******************** token-provider mode (keycloak) ********************
+    //
+    // setTokenProvider(provider) switches the client to provider mode; provider: () => Promise<string>
+    // resolves the current raw JWT (no "Bearer "). Call it before connect(). In provider mode:
+    // - connect() uses reconnectPeriod 0 (mqtt.js never reconnects by itself), clean:false and the
+    //   stable client_id (a persistent session: the broker queues messages across a reconnect);
+    // - on every close not caused by close(), wait min(1 s * 2^n, 30 s) (n = consecutive failures),
+    //   ask the provider for a token and reconnect with it; a connect resets n and re-subscribes;
+    // - at the token's exp - 30 s, a planned refresh: new token, end(false) (DISCONNECT: the broker
+    //   does not publish the will, no presence flicker), reconnect with the new token;
+    // - 3 closes in a row within 2 s of a subscribe/publish are scope refusals: stop, and call the
+    //   onDisconnect callback with 'refused'. An unplanned drop calls it with 'close', as today;
+    // - REST calls send "Bearer <latest token>".
+    // close() (logout, identity switch) cancels the pending reconnect, the refresh timer and any
+    // provider promise in flight. setTokenProvider(null) returns to today's behaviour.
+
+    setTokenProvider(provider) {
+        this._stopTokenProviderWork();
+        this.tokenProvider = typeof provider === 'function' ? provider : null;
+        this._reconnectFailures = 0;
+        this._scopeRefusals = 0;
+    }
+
+    _stopTokenProviderWork() {
+        this._providerEpoch++;
+        clearTimeout(this._reconnectTimer);
+        this._reconnectTimer = null;
+        clearTimeout(this._refreshTimer);
+        this._refreshTimer = null;
+        this._refreshing = false;
+    }
+
+    _isCurrent(client, epoch) {
+        return epoch === this._providerEpoch && client === this.client;
+    }
+
+    _connectWithTokenProvider(user_id, jwt, callback) {
+        this._stopTokenProviderWork();
+        const epoch = this._providerEpoch;
+        if (this._providerUserId && this._providerUserId !== user_id) {
+            // another identity: never resume the previous user's persistent session
+            this.client_id = this.uuidv4();
+        }
+        this._providerUserId = user_id;
+        this.user_id = user_id;
+        this.jwt = jwt;
+        this._connectCallback = callback;
+        this._reconnectFailures = 0;
+        this._scopeRefusals = 0;
+        this._lastScopedOpAt = 0;
+        this.connected = false;
+        // a new mqtt client: subscribe and attach the message handler on it (start())
+        this.on_message_handler = null;
+        this.topic_inbox = null;
+        if (this.log) {
+            console.log("connecting user_id:", user_id, "(token provider mode)");
+        }
+        if (this.client) {
+            this.client.end();
+        }
+        this.presence_topic = 'apps/tilechat/users/' + this.user_id + '/presence/' + this.client_id
+        const options = {
+            keepalive: 10,
+            reconnectPeriod: 0,
+            clean: false,
+            will: {
+                topic: this.presence_topic,
+                payload: '{"disconnected":true}',
+                qos: 1,
+                retain: false
+            },
+            clientId: this.client_id,
+            username: 'JWT',
+            password: jwt,
+            rejectUnauthorized: false
+        }
+        const client = Chat21Client.mqttConnect(this.endpoint, options);
+        this.client = client;
+        client.on('connect', () => this._onTokenProviderConnect(client, epoch));
+        client.on('close', () => this._onTokenProviderClose(client, epoch));
+        client.on('packetsend', (packet) => {
+            if (packet && (packet.cmd === 'subscribe' || packet.cmd === 'publish')) {
+                this._lastScopedOpAt = Date.now();
+            }
+        });
+        client.on('error', (error) => {
+            console.error("Chat client error event", error);
+        });
+    }
+
+    _onTokenProviderConnect(client, epoch) {
+        if (!this._isCurrent(client, epoch)) {
+            return;
+        }
+        this._reconnectFailures = 0;
+        this._refreshing = false;
+        this._scheduleTokenRefresh(epoch);
+        if (this.on_message_handler && this.topic_inbox) {
+            // reconnected: subscribe again, as on the first connection
+            client.subscribe(this.topic_inbox, (err) => {
+                if (err) {
+                    console.error("An error occurred while re-subscribing user", this.user_id, "on topic:", this.topic_inbox, "Error:", err);
+                }
+            });
+        }
+        if (!this.connected) {
+            if (this.log) {console.log("Chat client connected (token provider mode) for:" + this.user_id)}
+            this.connected = true;
+            if (this._connectCallback) {
+                this._connectCallback();
+            }
+            this.start(() => { });
+        }
+        client.publish(
+            this.presence_topic,
+            JSON.stringify({connected: true}),
+            null, (err) => {
+                if (err) {
+                    console.error("Error con presence publish:", err);
+                }
+            }
+        );
+    }
+
+    _onTokenProviderClose(client, epoch) {
+        if (!this._isCurrent(client, epoch)) {
+            return;
+        }
+        clearTimeout(this._refreshTimer);
+        this._refreshTimer = null;
+        if (this._refreshing) {
+            // the close of our own DISCONNECT: the planned refresh reconnects
+            this._refreshing = false;
+            return;
+        }
+        const refusal = this._lastScopedOpAt > 0 && Date.now() - this._lastScopedOpAt <= SCOPE_REFUSAL_WINDOW_MS;
+        this._scopeRefusals = refusal ? this._scopeRefusals + 1 : 0;
+        const wasConnected = this.connected;
+        this.connected = false;
+        if (this._scopeRefusals >= SCOPE_REFUSAL_LIMIT) {
+            console.warn("Chat client: the broker refused the token's scope " + SCOPE_REFUSAL_LIMIT + " times in a row, not reconnecting");
+            this._stopTokenProviderWork();
+            if (this._disconnectCallback) {
+                this._disconnectCallback(CLOSE_REASON_REFUSED);
+            }
+            return;
+        }
+        if (wasConnected) {
+            if (this.log) {console.log("Chat client close event (token provider mode)");}
+            if (this._disconnectCallback) {
+                this._disconnectCallback(CLOSE_REASON_CLOSE);
+            }
+        }
+        this._scheduleReconnect(epoch);
+    }
+
+    _scheduleReconnect(epoch) {
+        const delay = Math.min(RECONNECT_BASE_MS * Math.pow(2, this._reconnectFailures), RECONNECT_MAX_MS);
+        this._reconnectFailures++;
+        if (this.log) {console.log("Chat client: reconnecting in", delay, "ms");}
+        clearTimeout(this._reconnectTimer);
+        this._reconnectTimer = setTimeout(() => {
+            this._reconnectTimer = null;
+            this._withFreshToken(epoch, (token) => {
+                const client = this.client;
+                client.options.password = token;
+                client.reconnect();
+            }, () => {
+                // no token: one more failed attempt
+                this._scheduleReconnect(epoch);
+            });
+        }, delay);
+    }
+
+    _scheduleTokenRefresh(epoch) {
+        clearTimeout(this._refreshTimer);
+        this._refreshTimer = null;
+        const exp = tokenExpiryMs(this.jwt);
+        if (!exp) {
+            return;
+        }
+        const delay = Math.max(0, exp - TOKEN_REFRESH_MARGIN_MS - Date.now());
+        this._refreshTimer = setTimeout(() => {
+            this._refreshTimer = null;
+            this._plannedRefresh(epoch);
+        }, delay);
+    }
+
+    _plannedRefresh(epoch) {
+        if (!this.client || !this.client.connected) {
+            return; // a close is being handled: its reconnect gets a fresh token
+        }
+        this._withFreshToken(epoch, (token, previous) => {
+            const client = this.client;
+            if (token === previous || !client.connected) {
+                // no newer token yet: the broker closes at exp, and that close reconnects
+                return;
+            }
+            if (this.log) {console.log("Chat client: planned token refresh");}
+            this._refreshing = true;
+            client.options.password = token;
+            // DISCONNECT (no will, so no presence flicker), then reconnect once the end is complete;
+            // a close() / connect() meanwhile cancels the reconnect
+            client.end(false, () => {
+                if (this._isCurrent(client, epoch)) {
+                    client.reconnect();
+                }
+            });
+        }, () => {
+            // no token now: the close at exp reconnects with backoff
+        });
+    }
+
+    /** provider() → token; drops the result when close() / connect() / setTokenProvider() ran meanwhile. */
+    _withFreshToken(epoch, onToken, onError) {
+        const provider = this.tokenProvider;
+        if (!provider) {
+            return;
+        }
+        let pending;
+        try {
+            pending = Promise.resolve(provider());
+        } catch (e) {
+            pending = Promise.reject(e);
+        }
+        pending.then((token) => {
+            if (epoch !== this._providerEpoch) {
+                return;
+            }
+            if (typeof token !== 'string' || !token) {
+                onError();
+                return;
+            }
+            const previous = this.jwt;
+            this.jwt = token;
+            onToken(token, previous);
+        }, (error) => {
+            if (epoch !== this._providerEpoch) {
+                return;
+            }
+            // never log the error object: it may carry request details
+            console.warn("Chat client: no token from the provider", error && error.code);
+            onError();
+        });
+    }
+
+    _closeWithTokenProvider(callback) {
+        this._stopTokenProviderWork();
+        const client = this.client;
+        if (!client) {
+            return;
+        }
+        if (this.topic_inbox && client.connected) {
+            client.unsubscribe(this.topic_inbox, (err) => {
+                if (this.log) {console.log("unsubscribed from", this.topic_inbox);}
+                client.end(() => {
+                    this._resetAfterClose();
+                    if (callback) {
+                        callback();
+                    }
+                });
+            });
+            return;
+        }
+        // not connected (a reconnect was pending): an unsubscribe would never be acknowledged
+        const wasSubscribed = !!this.topic_inbox;
+        client.end(true, () => {
+            this._resetAfterClose();
+            if (wasSubscribed && callback) {
+                callback();
+            }
+        });
+    }
+
     uuidv4() {
         return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
           var r = Math.random() * 16 | 0, v = c == 'x' ? r : (r & 0x3 | 0x8);
           return v.toString(16);
         });
+    }
+}
+
+/** The token's exp claim in ms, read from its payload without verification; null when unreadable. */
+function tokenExpiryMs(jwt) {
+    try {
+        const part = String(jwt).split('.')[1];
+        if (!part) {
+            return null;
+        }
+        let b64 = part.replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4) {
+            b64 += '=';
+        }
+        const payload = JSON.parse(atob(b64));
+        return typeof payload.exp === 'number' ? payload.exp * 1000 : null;
+    } catch (e) {
+        return null;
     }
 }
 

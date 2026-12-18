@@ -11,7 +11,7 @@ import { environment } from '../../../environments/environment';
 
 // services
 // import { EventsService } from '../events-service';
-import { MessagingAuthService } from '../abstract/messagingAuth.service';
+import { MessagingAuthService, VisitorTokenSource } from '../abstract/messagingAuth.service';
 import { Chat21Service } from './chat-service';
 // models
 import { AppStorageService } from '../abstract/app-storage.service';
@@ -39,6 +39,8 @@ export class MQTTAuthService extends MessagingAuthService {
   private URL_TILEDESK_CREATE_CUSTOM_TOKEN: string;
 
   private logger: LoggerService = LoggerInstance.getInstance()
+  /** keycloak: bumped by every visitor connect, switch and cancel; only the latest connect completes */
+  private visitorConnectSeq = 0;
   
   constructor(
     public http: HttpClient,
@@ -133,9 +135,16 @@ z
     this.connectWithCustomToken(tiledeskToken)
   }
 
-  /** New visitor uid: close the MQTT client of the old uid (no BSSignOut), then connect as the new one. */
-  switchIdentity(tiledeskToken: string): void {
+  /**
+   * New visitor uid: close the MQTT client of the old uid (no BSSignOut), then connect as the new one.
+   * keycloak (visitor given): with the new visitor's token; legacy / dual: createCustomToken as today.
+   */
+  switchIdentity(tiledeskToken: string, visitor?: VisitorTokenSource): void {
     if (this.BSMessagingUnavailable.getValue()) {
+      return;
+    }
+    if (visitor) {
+      this.switchVisitorIdentity(visitor);
       return;
     }
     const client = this.chat21Service.chatClient;
@@ -148,6 +157,60 @@ z
       return;
     }
     this.createCustomToken(tiledeskToken);
+  }
+
+  /**
+   * keycloak: MQTT on the visitor token, no createCustomToken. Credentials are {userid: visitorId,
+   * token: raw visitor JWT}; the client gets a provider of fresh raw tokens (it reconnects with a
+   * new one before exp and after every close) and goes 'online' as today. A connect superseded
+   * meanwhile (switch, cancel, newer connect) never completes.
+   */
+  connectWithVisitorToken(visitor: VisitorTokenSource): Promise<void> {
+    const seq = ++this.visitorConnectSeq;
+    if (this.BSMessagingUnavailable.getValue()) {
+      this.logger.warn('[MQTTAuthService] connectWithVisitorToken skipped: live messages unavailable');
+      return Promise.resolve();
+    }
+    const provider = () => visitor.token().then(rawJwt);
+    return provider().then((token) => {
+      if (seq !== this.visitorConnectSeq) {
+        this.logger.debug('[MQTTAuthService] connectWithVisitorToken: superseded, not connecting');
+        return;
+      }
+      this.chat21Service.chatClient.setTokenProvider(provider);
+      this.connectMQTT({ userid: visitor.visitorId, token: token });
+    }).catch((error) => {
+      // never log the error object (request details): its code only
+      this.logger.warn('[MQTTAuthService] connectWithVisitorToken: no visitor token', error && error.code);
+    });
+  }
+
+  /** keycloak: a pending visitor connect never completes; a client not online stops reconnecting. */
+  cancelVisitorConnect(): void {
+    this.visitorConnectSeq++;
+    const client = this.chat21Service.chatClient;
+    if (client && !client.topic_inbox) {
+      // not online: close() cancels a pending reconnect / refresh (an online client is logged out by the caller)
+      client.close();
+    }
+  }
+
+  /** keycloak: close the old visitor's connection (cancels its pending reconnect), then connect the new one. */
+  private switchVisitorIdentity(visitor: VisitorTokenSource): void {
+    this.visitorConnectSeq++;
+    const client = this.chat21Service.chatClient;
+    if (client && client.topic_inbox) {
+      this.logger.debug('[MQTTAuthService] switchIdentity: closing the connection of the previous visitor');
+      client.close(() => {
+        this.currentUser = null;
+        this.connectWithVisitorToken(visitor);
+      });
+      return;
+    }
+    if (client) {
+      client.close();
+    }
+    this.connectWithVisitorToken(visitor);
   }
 
   // createCustomToken(tiledeskToken: any): void {
@@ -279,7 +342,7 @@ z
       this.connectMQTT(result);
     }, error => {
       if (error instanceof HttpErrorResponse && error.status === 410) {
-        // keycloak mode: the server no longer mints Chat21 tokens (live messages move in Plan 7)
+        // the server no longer mints Chat21 tokens (keycloak server, widget config not keycloak): fallback notice
         this.logger.warn('[MQTTAuthService] createCustomToken retired (410): live messages unavailable');
         this.BSMessagingUnavailable.next(true);
         return;
@@ -301,6 +364,12 @@ z
   onDisconnectMQTT(): any{
     this.chat21Service.chatClient.onDisconnect((state)=> {
       this.logger.debug('[MQTTAuthService] onDisconnect --> ', state)
+      if (state === 'refused') {
+        // keycloak: the broker refused the token's scope 3 times in a row; the client stopped
+        this.logger.warn('[MQTTAuthService] MQTT refused the visitor token: live messages unavailable');
+        this.BSMessagingUnavailable.next(true);
+        return;
+      }
       this.BSAuthStateChanged.next('close');
     })
   }
@@ -341,4 +410,9 @@ z
   //   this.appStorage.setItem(LOCALSTORAGE_KEYS.CURRENT_USER, JSON.stringify(this.currentUser));
   // }
 
+}
+
+/** "Bearer <jwt>" → "<jwt>" (MQTT password = the raw JWT). */
+function rawJwt(token: string): string {
+  return typeof token === 'string' && token.startsWith('Bearer ') ? token.slice('Bearer '.length) : token;
 }

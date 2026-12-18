@@ -5,6 +5,13 @@ import { BehaviorSubject } from 'rxjs';
 // @Injectable({
 //   providedIn: 'root'
 // })
+/** keycloak: the visitor whose token goes on MQTT (Chat21 user id = visitorId). */
+export interface VisitorTokenSource {
+  visitorId: string;
+  /** the current visitor token ("Bearer …" or raw), fresh on every call; rejects when unavailable */
+  token: () => Promise<string>;
+}
+
 @Injectable()
 export abstract class MessagingAuthService {
 
@@ -51,11 +58,27 @@ export abstract class MessagingAuthService {
   abstract logout(): Promise<boolean>;
 
   /**
-   * The visitor identity changed inside the session: get a Chat21 token for the new uid.
-   * Engines with a live connection override this to drop the old one first (no sign-out event).
+   * The visitor identity changed inside the session: get a Chat21 token for the new uid (keycloak:
+   * connect with the new visitor's token). Engines with a live connection override this to drop
+   * the old one first (no sign-out event).
    */
-  switchIdentity(tiledeskToken: string): void {
+  switchIdentity(tiledeskToken: string, visitor?: VisitorTokenSource): void {
+    if (visitor) {
+      this.connectWithVisitorToken(visitor);
+      return;
+    }
     this.createCustomToken(tiledeskToken);
   }
+
+  /**
+   * keycloak: connect with the visitor token itself (no createCustomToken). Engines without a
+   * token-provider client fall back to createCustomToken (the 410 notice path).
+   */
+  connectWithVisitorToken(visitor: VisitorTokenSource): Promise<void> {
+    return visitor.token().then((bearer) => this.createCustomToken(bearer)).catch(() => { /* no token: not connected */ });
+  }
+
+  /** keycloak: a session end drops a visitor connect still in progress. */
+  cancelVisitorConnect(): void { }
 
 }
