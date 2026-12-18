@@ -68,6 +68,9 @@
     // 6.6:1 on white, and on a header painted in the accent the inner light ring keeps it visible
     // (was 3px of accent at 35%: 1.8:1 on white, invisible on the accent)
     --td-focus-ring: 0 0 0 2px var(--td-surface), 0 0 0 4px var(--td-accent);
+    // composer card: a fill different from the panel, so the text field is recognisable at rest
+    // (WCAG 1.4.11, decision of 18/12/2026; the border alone was 1.2:1)
+    --td-composer-bg: var(--td-surface-2);
 
     /** areas that follow the customer's colors only when customized (see below) */
     // header of home, conversation and conversations list: white

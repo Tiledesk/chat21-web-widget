@@ -262,7 +262,7 @@
                 text-decoration: none;
                 cursor: pointer;
                 display: inline-block;
-                color: color-mix(in srgb, var(--td-text-muted) 75%, var(--td-surface));   // lighter, as in the mockups
+                color: var(--td-text-muted);   // 5.7:1 (WCAG 1.4.3); the lighter mix of the mockups was 3.4:1
                 font-size: var(--td-text-xs);
                 font-weight: 400;
                 line-height: 22px;

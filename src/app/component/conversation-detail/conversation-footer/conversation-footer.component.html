@@ -44,7 +44,7 @@
         <div class="td-rec-status">
           <span class="td-rec-status__dot" aria-hidden="true"></span>
           <span class="td-rec-status__time" aria-hidden="true">{{ formatRecordingTime(recordingSeconds) }}</span>
-          <span class="td-rec-status__hint" role="status">{{ translationMap?.get('AUDIO_RECORDING_RELEASE') }}</span>
+          <span class="td-rec-status__hint" role="status">{{ translationMap?.get(recordingByToggle ? 'AUDIO_RECORDING_PRESS_TO_STOP' : 'AUDIO_RECORDING_RELEASE') }}</span>
         </div>
       }
       @if (!isStopRec && !isStartRec) {
@@ -155,7 +155,7 @@
             id="chat21-button-rec">
             <chat-audio-recorder
               [translationMap]="translationMap"
-              (startRecordingEvent)="onStartRecording()"
+              (startRecordingEvent)="onStartRecording($event)"
               (deleteRecordingEvent)="onDeleteRecording()"
               (endRecordingEvent)="onEndRecording($event)"
               (sendRecordingEvent)="onSendRecording($event)"

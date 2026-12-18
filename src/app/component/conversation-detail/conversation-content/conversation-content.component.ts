@@ -8,6 +8,7 @@ import { LoggerInstance } from 'src/chat21-core/providers/logger/loggerInstance'
 import { MESSAGE_TYPE_INFO, MESSAGE_TYPE_MINE, MESSAGE_TYPE_OTHERS } from 'src/chat21-core/utils/constants';
 import { ThemeService } from 'src/app/providers/theme.service';
 import { isCarousel, isEmojii, isFirstMessage, isFrame, isImage, isInfo, isLastMessage, isMine, isSameSender, messageType } from 'src/chat21-core/utils/utils-message';
+import { classifyMessageSender } from 'src/app/utils/conversation-sender-classifier';
 
 /** Same value as the --td-text default, used until the token can be read. */
 const AI_TEXT_COLOR_FALLBACK = '#0D0D0D';
@@ -279,6 +280,11 @@ export class ConversationContentComponent implements OnInit, OnDestroy {
           .filter((uid): uid is string => !!uid)
       );
     }
+  }
+
+  /** a person (operator), not the chatbot: its name shows above its first message (WCAG 1.3.1, as in the mockup) */
+  isHumanSender(message: MessageModel): boolean {
+    return !!message?.sender_fullname && classifyMessageSender(message).kind === 'human';
   }
 
   isSameSender(senderId, index):boolean{

@@ -271,6 +271,7 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
       'STREAM_AUDIO',
       'STREAM_AUDIO_SHORT',
       'AUDIO_RECORDING_RELEASE',
+      'AUDIO_RECORDING_PRESS_TO_STOP',
       'MAX_ATTACHMENT'
     ];
 
@@ -296,7 +297,8 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
       'CAROUSEL_PREVIOUS',
       'CAROUSEL_NEXT',
       'CAROUSEL_LABEL',
-      'CAROUSEL_SLIDE_LABEL'
+      'CAROUSEL_SLIDE_LABEL',
+      'MESSAGE_SENDER_YOU'
     ];
 
     const keysPreview= [

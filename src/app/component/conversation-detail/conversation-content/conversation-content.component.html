@@ -32,6 +32,10 @@
                   <!-- message SENDER:: -->
                   @if (messageType(MESSAGE_TYPE_MINE, message) && !message.isJustRecived) {
                     <div role="article" class="msg_container base_sent">
+                      <!-- who wrote it, for screen readers, when the sender changes (WCAG 1.3.1) -->
+                      @if (!isSameSender($safeNavigationMigration(message?.sender), i)) {
+                        <span class="visually-hidden">{{ translationMap?.get('MESSAGE_SENDER_YOU') || 'You' }}:</span>
+                      }
                       <!--backgroundColor non viene ancora usato -->
                       <!-- class="messages msg_sent slide-in-right" -->
                       <chat-bubble-message class="messages msg_sent"
@@ -59,6 +63,11 @@
                          It no longer depends on recognising the sender: on the server the chatbot sender is the bare
                          bot id (no "bot_"), so only the Reply messages with flowAttributes.chatbot_id looked like AI. -->
                     <div role="article" class="msg_container base_receive msg_ai_container">
+                      <!-- who wrote it, for screen readers, when the sender changes (WCAG 1.3.1); the operator's name is also
+                           visible (bubble-message), the chatbot's is in the header -->
+                      @if (!isSameSender($safeNavigationMigration(message?.sender), i) && message?.sender_fullname && !isHumanSender(message)) {
+                        <span class="visually-hidden">{{ message.sender_fullname }}:</span>
+                      }
                       <!-- same layout in voice mode as in the archived conversation: avatar, grouping and margins do not change -->
                       @if (!isSameSender($safeNavigationMigration(message?.sender), i)) {
                         <!-- the avatar shows only in the wide modes (see .msg_ai_container in the scss) -->
@@ -77,6 +86,7 @@
                         [class.no-background]="(isImage(message) || isFrame(message) || isCarousel(message)) && ((message?.text && message?.text.trim() === '') || !message?.text)"
                         [class.emoticon]="isEmojii($safeNavigationMigration(message?.text))"
                         [class.msg_ai]="true"
+                        [class.from-human]="isHumanSender(message)"
                         [class.same-sender]="isSameSender($safeNavigationMigration(message?.sender), i)"
                         [style.width]="isFrame(message) ? '100%' : null"
                         [isSameSender]="isSameSender($safeNavigationMigration(message?.sender), i)"

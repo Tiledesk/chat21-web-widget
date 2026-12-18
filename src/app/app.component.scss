@@ -154,7 +154,7 @@ chat-root .visually-hidden {
 // }
 
 textarea::placeholder {
-    color: var(--gray);  
+    color: var(--td-text-muted, #5A677D);   // was --gray #aaa: 2.3:1 (WCAG 1.4.3)
     font-weight: 300;
   }
 

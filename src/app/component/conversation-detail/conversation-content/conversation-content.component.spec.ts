@@ -83,6 +83,20 @@ describe('ConversationContentComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  describe('isHumanSender (operator name shown above its messages, WCAG 1.3.1)', () => {
+    it('is true for an operator with a name', () => {
+      expect(component.isHumanSender({ sender: 'u123', sender_fullname: 'Giulia Neri', attributes: {} } as any)).toBeTrue();
+    });
+    it('is false for the chatbot (bot_ sender or flowAttributes.chatbot_id)', () => {
+      expect(component.isHumanSender({ sender: 'bot_abc', sender_fullname: 'Agente', attributes: {} } as any)).toBeFalse();
+      expect(component.isHumanSender({ sender: 'abc', sender_fullname: 'Agente', attributes: { flowAttributes: { chatbot_id: 'abc' } } } as any)).toBeFalse();
+    });
+    it('is false without a name or for system messages', () => {
+      expect(component.isHumanSender({ sender: 'u123', attributes: {} } as any)).toBeFalse();
+      expect(component.isHumanSender({ sender: 'system', sender_fullname: 'System', attributes: {} } as any)).toBeFalse();
+    });
+  });
+
   describe('ngOnInit', () => {
     it('should subscribe to upload progress', () => {
       spyOn(component, 'scrollToBottom');
