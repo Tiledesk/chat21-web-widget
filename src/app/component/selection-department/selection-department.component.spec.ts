@@ -7,6 +7,7 @@ import { NGXLogger } from 'ngx-logger';
 import { AppStorageService } from '../../../chat21-core/providers/abstract/app-storage.service';
 import { CustomLogger } from '../../../chat21-core/providers/logger/customLogger';
 import { LoggerInstance } from '../../../chat21-core/providers/logger/loggerInstance';
+import { CustomTranslateService } from '../../../chat21-core/providers/custom-translate.service';
 import { Globals } from '../../utils/globals';
 
 import { SelectionDepartmentComponent } from './selection-department.component';
@@ -31,6 +32,7 @@ class AppStorageServiceStub extends AppStorageService {
   initialize(): void {}
 }
 
+import { IconComponent } from '../icon/icon.component';
 describe('SelectionDepartmentComponent', () => {
   let component: SelectionDepartmentComponent;
   let fixture: ComponentFixture<SelectionDepartmentComponent>;
@@ -41,9 +43,11 @@ describe('SelectionDepartmentComponent', () => {
     const ngxlogger = jasmine.createSpyObj('NGXLogger', ['log', 'trace', 'debug', 'warn', 'error', 'info']);
     LoggerInstance.setInstance(new CustomLogger(ngxlogger));
     TestBed.configureTestingModule({
-      imports: [A11yModule],
+      imports: [A11yModule, IconComponent],
       declarations: [SelectionDepartmentComponent],
       providers: [
+        // the page titles come from the translations; empty map = the old labels as fallback
+        { provide: CustomTranslateService, useValue: { translateLanguage: () => new Map<string, string>() } },
         Globals,
         { provide: AppStorageService, useClass: AppStorageServiceStub },
         { provide: NGXLogger, useValue: ngxlogger },

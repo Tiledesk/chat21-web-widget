@@ -5,7 +5,7 @@
     height: 100%;
     display: flex;
     flex-direction: column;
-    background-color: var(--td-surface-2);
+    background-color: var(--td-surface);
     font-family: var(--td-font-body);
     /*********  Animations **********/
     &.start-animation .fade-in-top {
@@ -22,41 +22,51 @@
     // }
 
 
+    /*********  band **********/
+    // the colored band of the home: the theme color (--td-accent) under the header and the welcome,
+    // a little lighter at the bottom, then a 90px fade to white behind the start card.
+    // The header paints the first 56px of it, the body the rest (it scrolls with the content)
+    --td-home-band-top: color-mix(in srgb, var(--td-accent) 97%, #fff);
+    --td-home-band-mid: color-mix(in srgb, var(--td-accent) 94%, #fff);     // the color at 56px
+    --td-home-band-end: color-mix(in srgb, var(--td-accent) 90%, #fff);
+    --td-home-band-text: var(--td-on-accent);
+    --td-home-band-fade: 90px;
+    --td-home-card-overlap: 56px;           // how far the start card sits on the band (all of it, mockup 18/12)
+
     /*********  header **********/
+    // on the band: no background of its own, no line under it, white title and buttons
     .td-home-header {
         flex-shrink: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 16px;
-        padding: 22px 20px 26px;
-        // dark by default, the theme gradient when customized (sass/_variables.scss)
-        background: var(--td-home-header-bg);
-        color: var(--td-home-header-text);
-    }
-    .td-home-header__top {
+        box-sizing: border-box;
+        height: var(--chat-header-height);
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        min-height: 32px;
+        gap: 10px;
+        padding: 0 10px 0 16px;
+        background: linear-gradient(180deg, var(--td-home-band-top), var(--td-home-band-mid));
+        border-bottom: none;
+        color: var(--td-home-band-text);
     }
     .td-home-header__brand {
+        flex: 1 1 auto;
         display: flex;
         align-items: center;
         gap: 10px;
         min-width: 0;
     }
     .td-home-header__logo {
-        width: 30px;
-        height: 30px;
+        width: 24px;
+        height: 24px;
         flex-shrink: 0;
         border-radius: var(--td-radius-sm);
         object-fit: contain;
     }
     .td-home-header__title {
-        font-family: var(--td-font-display);
+        font-family: var(--td-font-body);
         font-size: var(--td-text-lg);
         font-weight: 600;
+        line-height: 1.3;
+        color: var(--td-home-band-text);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -64,7 +74,7 @@
     .td-home-header__actions {
         display: flex;
         align-items: center;
-        gap: 6px;
+        gap: 4px;
         flex-shrink: 0;
         margin-left: auto;
     }
@@ -77,10 +87,11 @@
         padding: 0;
         border: none;
         border-radius: var(--td-radius-sm);
-        background: var(--td-home-btn-bg);
-        color: var(--td-home-header-text);
+        background: transparent;
+        color: var(--td-home-band-text);
         cursor: pointer;
         position: relative;
+        --chat-icon-size: 22px;
         transition: background-color 150ms ease-out;
         // 44px touch target
         &::after {
@@ -89,40 +100,20 @@
             inset: -6px;
         }
         &:hover:not([disabled]) {
-            background: var(--td-home-btn-hover);
+            background: color-mix(in srgb, var(--td-home-band-text) 15%, transparent);
         }
         &:focus-visible {
             outline: none;
-            box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.45);
+            box-shadow: 0 0 0 2px var(--td-home-band-text);
         }
         &[disabled] {
             opacity: .4;
             cursor: default;
         }
     }
-    .td-home-header__text {
-        display: flex;
-        flex-direction: column;
-        gap: 5px;
-
-        .c21-text-welcome {
-            margin: 0;
-            font-family: var(--td-font-display);
-            font-size: 26px;
-            font-weight: 700;
-            letter-spacing: -0.02em;
-            line-height: 1.2;
-            color: var(--td-home-header-text);
-        }
-        .c21-text-intro {
-            margin: 0;
-            font-size: var(--td-text-md);
-            line-height: var(--td-line-height);
-            color: var(--td-home-header-text-muted);
-        }
-    }
 
     /*********  body **********/
+    // the band with the welcome on the full width, then one column at most 560px wide (wide panel)
     .td-home-body {
         flex: 1 1 auto;
         min-height: 0;
@@ -130,77 +121,124 @@
         box-sizing: border-box;
         display: flex;
         flex-direction: column;
-        gap: 12px;
-        padding: 16px;
-        background: var(--td-surface-2);
+        padding: 0 0 24px;
+        background: var(--td-surface);
     }
+    .td-home-band {
+        flex-shrink: 0;
+        box-sizing: border-box;
+        width: 100%;
+        // under the welcome: the space the start card sits on, plus the end of the fade under it
+        // mockup 18/12/2026: the welcome 20px under the bar, the card 68px under the welcome
+        padding: 24px 20px calc(var(--td-home-card-overlap) + 64px);
+        background: linear-gradient(180deg,
+            var(--td-home-band-mid) 0,
+            var(--td-home-band-end) calc(100% - var(--td-home-band-fade)),
+            var(--td-surface) 100%);
+    }
+    .td-home-hero {
+        box-sizing: border-box;
+        width: 100%;
+        max-width: 520px;           // the 560px column without its 20px sides
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        text-align: left;
+
+        .c21-text-welcome {
+            margin: 0;
+            font-family: var(--td-font-body);
+            font-size: 28px;
+            font-weight: 600;
+            letter-spacing: -0.005em;
+            line-height: 35px;
+            color: var(--td-home-band-text);
+        }
+        .c21-text-intro {
+            margin: 0;
+            font-size: var(--td-text-lg);
+            line-height: 1.4;
+            color: color-mix(in srgb, var(--td-home-band-text) 85%, transparent);
+        }
+    }
+    .td-home-main {
+        position: relative;         // above the band it overlaps
+        box-sizing: border-box;
+        width: 100%;
+        max-width: 560px;
+        margin: calc(-1 * var(--td-home-card-overlap)) auto 0;
+        padding: 0 20px;
+    }
+    // the card of before: now just the place of the start block and the recent conversations
     .td-home-card {
         position: relative;
         flex-shrink: 0;
-        background: var(--td-surface);
-        border-radius: 14px;
-        box-shadow: var(--td-shadow-card);
-        overflow: hidden;
-        font-size: 1.4em;
-        line-height: 1.4;
+        background: transparent;
         color: var(--td-text);
         text-align: left;
     }
 
+    // social channels: one row, no border
     .c21-footer-content{
         position: relative;
         flex-shrink: 0;
         width: 100%;
         height: 44px;
-        border-top: 1px solid var(--td-border);
-        // left: 0px;
-        // right: 0px;
         display: flex;
         align-items: center;
         justify-content: center;
-        background-color: white;
-        // box-shadow: 0 0px 10px 0px $trasp-light-gray;
+        gap: 8px;
+        background-color: var(--td-surface);
         z-index: 20;
-        gap: 10px;
 
         .label-item{
             line-height: 20px;
             position: relative;
-            margin: 0 10px 0px 10px;
+            margin: 0 4px 0 0;
             color: var(--td-text-muted);
             font-size: var(--td-text-sm);
         }
-        // border-top: 1px solid $trasp-light-gray;
         #c21-whatsapp, #c21-telegram, #c21-messanger{
             .c21-button-primary{
                 background-color: transparent;
-                color: white;
+                color: var(--td-text);
                 margin: 0;
-                padding: 5px;
-                height: 35px;
-                width: 35px;
+                padding: 4px;
+                border: none;
+                height: 40px;
+                width: 40px;
                 display: flex;
+                align-items: center;
                 justify-content: center;
-                
+                border-radius: var(--td-radius-md);
+                svg {
+                    // their own size: WhatsApp 28px, Telegram and Messenger 26px
+                    transition: transform 150ms ease-out;
+                }
+                &:focus-visible {
+                    outline: none;
+                    box-shadow: var(--td-focus-ring);
+                }
             }
             &:hover svg{
-                transform: scale(1.2);
+                transform: scale(1.1);
             }
-
         }
     }
 
     /*********  c21-footer **********/
-    .c21-footer {
+    // "Powered by": one centered line, no band and no border.
+    // Only the footer of the home: this component does not encapsulate its styles, and the reply
+    // time of chat-home-conversations is a .c21-footer too
+    > .c21-footer {
         position: relative;
         flex-shrink: 0;
         width: 100%;
-        height: 40px; //30px;
-        border-top: 1px solid var(--td-border);
-        // left: 0px;
-        // right: 0px;
+        height: 36px;
         display: flex;
-        background-color: white;
+        justify-content: center;
+        background-color: var(--td-surface);
         // box-shadow: 0 0px 10px 0px $trasp-light-gray;
         z-index: 20;
         // border-top: 1px solid $trasp-light-gray;
@@ -208,7 +246,7 @@
             display: block !important;
         }
         .c21-powered-by {
-            height: 40px;
+            height: 36px;
             // text-align: center;
             padding: 0 15px;
             // margin: 5px 0;
@@ -224,9 +262,9 @@
                 text-decoration: none;
                 cursor: pointer;
                 display: inline-block;
-                color: var(--td-text-muted);
+                color: color-mix(in srgb, var(--td-text-muted) 75%, var(--td-surface));   // lighter, as in the mockups
                 font-size: var(--td-text-xs);
-                font-weight: 500;
+                font-weight: 400;
                 line-height: 22px;
 
                 font-family: var(--td-font-body);
@@ -265,7 +303,9 @@
         }
 
         #c21-powered-by {
-            width: calc(100% - 40px);
+            display: flex;
+            justify-content: center;
+            max-width: calc(100% - 80px);   // room for the settings button on the right
             &:hover {
                 div.build_version {
                     display: block;
