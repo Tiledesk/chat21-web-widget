@@ -7,7 +7,6 @@ import { UploadService } from 'src/chat21-core/providers/abstract/upload.service
 import { LoggerInstance } from 'src/chat21-core/providers/logger/loggerInstance';
 import { MESSAGE_TYPE_INFO, MESSAGE_TYPE_MINE, MESSAGE_TYPE_OTHERS } from 'src/chat21-core/utils/constants';
 import { ThemeService } from 'src/app/providers/theme.service';
-import { classifyMessageSender } from 'src/app/utils/conversation-sender-classifier';
 import { isCarousel, isEmojii, isFirstMessage, isFrame, isImage, isInfo, isLastMessage, isMine, isSameSender, messageType } from 'src/chat21-core/utils/utils-message';
 
 /** Same value as the --td-text default, used until the token can be read. */
@@ -94,7 +93,6 @@ export class ConversationContentComponent implements OnInit, OnDestroy {
   aiTextColor: string = AI_TEXT_COLOR_FALLBACK;
   /** Text color of the user's messages: the --td-user-message-text token (--td-text on the light tint, or the customer's sent text color). */
   userTextColor: string = AI_TEXT_COLOR_FALLBACK;
-  private aiMessageCache = new WeakMap<object, boolean>();
 
   constructor(private cdref: ChangeDetectorRef,
               private uploadService: UploadService,
@@ -122,18 +120,6 @@ export class ConversationContentComponent implements OnInit, OnDestroy {
    * bubble (unless the customer customized the received bubble color) and, in the narrow
    * panel, without avatar. Human operators keep bubble and avatar. Cached per message object: the template calls it often.
    */
-  isAiMessage(message: MessageModel): boolean {
-    if (!message || typeof message !== 'object') {
-      return false;
-    }
-    let isAi = this.aiMessageCache.get(message);
-    if (isAi === undefined) {
-      isAi = classifyMessageSender(message).kind === 'bot';
-      this.aiMessageCache.set(message, isAi);
-    }
-    return isAi;
-  }
-
   /**
    *
    * @param message

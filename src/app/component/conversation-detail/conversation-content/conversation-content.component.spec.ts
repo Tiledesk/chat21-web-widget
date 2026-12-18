@@ -110,24 +110,6 @@ describe('ConversationContentComponent', () => {
     });
   });
 
-  describe('isAiMessage', () => {
-    it('should be true for a chatbot message and false for a human operator', () => {
-      const bot: any = { sender: 'bot_123', sender_fullname: 'Ambra', attributes: {} };
-      const human: any = { sender: 'user-42', sender_fullname: 'Marco', attributes: {} };
-      expect(component.isAiMessage(bot)).toBe(true);
-      expect(component.isAiMessage(human)).toBe(false);
-    });
-
-    it('should recognise a flow message by flowAttributes.chatbot_id', () => {
-      const flow: any = { sender: 'x', sender_fullname: 'Assistant', attributes: { flowAttributes: { chatbot_id: 'abc' } } };
-      expect(component.isAiMessage(flow)).toBe(true);
-    });
-
-    it('should be false for a missing message', () => {
-      expect(component.isAiMessage(null as any)).toBe(false);
-    });
-  });
-
   describe('getMetadataSize', () => {
     it('should default width/height and scale wide images', () => {
       const meta: any = { width: MAX_WIDTH_IMAGES * 2, height: 100 };

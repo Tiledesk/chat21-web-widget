@@ -18,6 +18,7 @@
 - **added** (features-2612/generative-ui-v1): "Tutte le conversazioni" has a search (name and last message, accents ignored, Esc clears it), open and closed conversations in two sections, a "Nuova conversazione" button at the bottom and the close button in the bar
 - **changed** (features-2612/generative-ui-v1): short relative times ("2 min fa", "3 gg fa") and "adesso" in the widget language for the last 45 seconds; the unread message keeps its weight (the count shows it)
 - **added** (features-2612/generative-ui-v1): new translation keys DEPARTMENT_TITLE, DEPARTMENT_SUBTITLE, PRECHAT_TITLE, PRECHAT_SUBTITLE, PRECHAT_SUBMIT, PRECHAT_PRIVACY, SEARCH_CONVERSATIONS, CONVERSATIONS_OPEN, CONVERSATIONS_CLOSED, NO_CONVERSATIONS_FOUND (it, en, es, fr); without them the old labels are used
+- **changed** (features-2612/generative-ui-v1): one style for every received message, chatbot or operator: plain text without bubble, name or avatar in the narrow panel (bubble only with a customized received color); before, only the chatbot messages recognised as AI had it, so most AI agent answers showed in a bubble
 
 # features-2612/generative-ui-v1 17/12/2026
 - **changed** (features-2612/generative-ui-v1): home with a band in the theme color under the bar and the welcome (lighter at the bottom, then a 90px fade to white behind the "Nuova conversazione" card); white title and buttons on the band, welcome on the left in Space Grotesk 28px, available agents as 40px avatars with a white ring above the card, social buttons 40px

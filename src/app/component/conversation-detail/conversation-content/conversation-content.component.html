@@ -54,12 +54,16 @@
                   }
                   <!-- message RECIPIENT:: -->
                   @if (messageType(MESSAGE_TYPE_OTHERS, message)) {
-                    <div role="article" class="msg_container base_receive" [class.msg_ai_container]="isAiMessage(message)">
+                    <!-- one style for every received message, chatbot or operator (18/12/2026): plain text as the AI
+                         answers, in a bubble only when the received color is customized (--td-ai-message-*).
+                         It no longer depends on recognising the sender: on the server the chatbot sender is the bare
+                         bot id (no "bot_"), so only the Reply messages with flowAttributes.chatbot_id looked like AI. -->
+                    <div role="article" class="msg_container base_receive msg_ai_container">
                       <!-- same layout in voice mode as in the archived conversation: avatar, grouping and margins do not change -->
                       @if (!isSameSender($safeNavigationMigration(message?.sender), i)) {
-                        <!-- AI agent: the avatar shows only in the wide modes (see .msg_ai_container in the scss) -->
+                        <!-- the avatar shows only in the wide modes (see .msg_ai_container in the scss) -->
                         <chat-avatar-image
-                          [class.ai-avatar]="isAiMessage(message)"
+                          class="ai-avatar"
                           [ngClass]="{'slide-in-left': false}"
                           [senderID]="$safeNavigationMigration(message?.sender)"
                           [senderFullname]="$safeNavigationMigration(message?.sender_fullname)"
@@ -72,12 +76,12 @@
                         [ngClass]="{'slide-in-left': false}"
                         [class.no-background]="(isImage(message) || isFrame(message) || isCarousel(message)) && ((message?.text && message?.text.trim() === '') || !message?.text)"
                         [class.emoticon]="isEmojii($safeNavigationMigration(message?.text))"
-                        [class.msg_ai]="isAiMessage(message)"
+                        [class.msg_ai]="true"
                         [class.same-sender]="isSameSender($safeNavigationMigration(message?.sender), i)"
                         [style.width]="isFrame(message) ? '100%' : null"
                         [isSameSender]="isSameSender($safeNavigationMigration(message?.sender), i)"
                         [message]="message"
-                        [fontColor]="isAiMessage(message) ? aiTextColor : stylesMap.get('bubbleReceivedTextColor')"
+                        [fontColor]="aiTextColor"
                         [stylesMap]="stylesMap"
                         [translationMap]="translationMap"
                         [streamOnArrival]="canPlayIncomingStreamAnimation(message)"
