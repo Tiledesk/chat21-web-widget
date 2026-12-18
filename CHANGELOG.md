@@ -6,10 +6,9 @@
 ### **Copyrigth**: 
 *Tiledesk SRL*
 
-# features-2612/widget-prechat-flash 18/12/2026
-- **bug-fixed** (features-2612/widget-prechat-flash): with `singleConversation` (Design Studio test, shared chatbot page) the prechat form no longer flashes before the new conversation opens, also with the prechat form off: the form starts closed and, until the conversation is ready, the panel shows the loading spinner instead of the home
+# 5.5.0-rc7
+- **bug-fixed** (features-2612/widget-prechat-flash): the prechat form no longer flashes before a new conversation opens (Design Studio test, single conversation): a loading spinner shows instead
 
-# 5.4.2
 # 5.5.0-rc6
 - **changed** (features-2612/generative-ui-v1): the message box no longer turns blue while typing, only a slightly darker grey border
 - **bug-fixed** (features-2612/generative-ui-v1): profile photos asked once and remembered for 24 hours: a missing photo gives at most one 404 per day
