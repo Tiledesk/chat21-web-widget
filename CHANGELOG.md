@@ -6,21 +6,10 @@
 ### **Copyrigth**: 
 *Tiledesk SRL*
 
-# features-2612/generative-ui-v1 18/12/2026
-- **bug-fixed** (features-2612/generative-ui-v1): avatar initials are at most 2 (first and last word, "DP" instead of "DVD"), so they stay inside the circle; smaller letters in the conversation rows (13px); one initial on the overlapping agent avatars of the home
-- **bug-fixed** (features-2612/generative-ui-v1): the conversation times ("2 minuti fa", "ieri") follow the widget language: they were always in English because no dayjs language file was loaded; now the browser formats them (Intl.RelativeTimeFormat), for every language and with no extra weight
-- **bug-fixed** (features-2612/generative-ui-v1): "Nuova conversazione" in the home has a single 2px line on keyboard focus and a single colored border on hover, instead of a border plus a separate ring that looked like a double border
-- **changed** (features-2612/generative-ui-v1): conversation rows (home and all conversations): the hover background keeps 12px inside and 12px from the panel edges, content at 24px in line with the title
-- **bug-fixed** (features-2612/generative-ui-v1): a closed conversation with unread messages shows the unread count left of the clock, no longer on top of it
-- **changed** (features-2612/generative-ui-v1): department choice aligned to the mockup: title "Di cosa hai bisogno?" with a subtitle, plain 56px rows (icon tile, name, arrow) with a grey hover background instead of the cards, close button in the bar, "Powered by" at the bottom
-- **changed** (features-2612/generative-ui-v1): pre-chat form aligned to the mockup: title "Prima di iniziare" with a subtitle, 12px labels, 44px fields, "Inizia la conversazione" button with 14px corners, privacy note under it, close button in the bar, "Powered by" at the bottom
-- **changed** (features-2612/generative-ui-v1): home aligned to the mockup: welcome in Inter 28px, card, reply time and recent conversations closer together, rows and section title in line at 28px (16px inside the hover background), smaller "vedi tutte" arrow, lighter "Powered by"
-- **added** (features-2612/generative-ui-v1): "Tutte le conversazioni" has a search (name and last message, accents ignored, Esc clears it), open and closed conversations in two sections, a "Nuova conversazione" button at the bottom and the close button in the bar
-- **changed** (features-2612/generative-ui-v1): short relative times ("2 min fa", "3 gg fa") and "adesso" in the widget language for the last 45 seconds; the unread message keeps its weight (the count shows it)
-- **added** (features-2612/generative-ui-v1): new translation keys DEPARTMENT_TITLE, DEPARTMENT_SUBTITLE, PRECHAT_TITLE, PRECHAT_SUBTITLE, PRECHAT_SUBMIT, PRECHAT_PRIVACY, SEARCH_CONVERSATIONS, CONVERSATIONS_OPEN, CONVERSATIONS_CLOSED, NO_CONVERSATIONS_FOUND (it, en, es, fr); without them the old labels are used
-- **changed** (features-2612/generative-ui-v1): one style for every received message, chatbot or operator: plain text without bubble, name or avatar in the narrow panel (bubble only with a customized received color); before, only the chatbot messages recognised as AI had it, so most AI agent answers showed in a bubble
-- **changed** (features-2612/generative-ui-v1): the message box no longer turns blue while typing: a slightly darker grey border, no accent border and no ring (wide modes included)
-- **bug-fixed** (features-2612/generative-ui-v1): profile photos asked once: a shared memory (24 hours, also in localStorage) answers every avatar (messages, home agents, conversation rows), so a missing photo gives at most one 404 per browser per day instead of several at every opening; no more hidden probe images
+# 5.5.0-rc6
+- **changed** (features-2612/generative-ui-v1): the message box no longer turns blue while typing, only a slightly darker grey border
+- **bug-fixed** (features-2612/generative-ui-v1): profile photos asked once and remembered for 24 hours: a missing photo gives at most one 404 per day
+
 # 5.5.0-rc5
 - **changed** (features-2612/generative-ui-v1): one style for every received message, chatbot or operator: plain text, no bubble or name (bubble only with a customized received color)
 
