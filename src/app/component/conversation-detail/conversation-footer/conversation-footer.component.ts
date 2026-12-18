@@ -1,6 +1,6 @@
 import { Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges, ViewChild, ViewContainerRef, ChangeDetectionStrategy } from '@angular/core';
 import { error } from 'console';
-import { FILE_SIZE_LIMIT, LOCALSTORAGE_KEYS } from 'src/app/utils/constants';
+import { FILE_SIZE_LIMIT, LOCALSTORAGE_KEYS, MAX_ATTACHMENTS } from 'src/app/utils/constants';
 import { Globals } from 'src/app/utils/globals';
 import { checkAcceptedFile } from 'src/app/utils/utils';
 import { MessageModel } from 'src/chat21-core/models/message';
@@ -14,6 +14,7 @@ import { LoggerInstance } from 'src/chat21-core/providers/logger/loggerInstance'
 import { TYPE_MSG_FILE, TYPE_MSG_IMAGE, TYPE_MSG_TEXT } from 'src/chat21-core/utils/constants';
 import { convertColorToRGBA, isAllowedUrlInText, isEmoji } from 'src/chat21-core/utils/utils';
 import { findAndRemoveEmoji, isImage } from 'src/chat21-core/utils/utils-message';
+import { buildAttachmentsMessage, PendingAttachment, readFileAsAttachment } from 'src/chat21-core/utils/utils-attachments';
 import { ProjectModel } from 'src/models/project';
 import { Subscription } from 'rxjs';
 import { VoiceService } from 'src/app/providers/voice/voice.service';
@@ -74,6 +75,8 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
   isFilePendingToUpload: Boolean = false;
   arrayFilesLoad: Array<any> = [];
   isFileSelected: Boolean = false;
+  /** allegati letti da detectFiles, in attesa di aprire l'anteprima */
+  pendingAttachments: PendingAttachment[] = [];
   HEIGHT_DEFAULT = '20px';
   // ========= end:: send image ========= //
 
@@ -403,133 +406,80 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
 
   // ========= begin:: functions send image ======= //
   // START LOAD IMAGE //
-  /** load the selected image locally and open the pop up preview */
-  detectFiles(event) {
+  /**
+   * Legge i file scelti (input, drop, incolla), fino a MAX_ATTACHMENTS, e apre l'anteprima.
+   * I file non ammessi o troppo grandi restano fuori; se ne restano zero non si apre nulla.
+   */
+  async detectFiles(event) {
     this.logger.log('[CONV-FOOTER] detectFiles: ', event);
-    if (event) {
-        this.selectedFiles = event.target.files;
-        this.logger.log('[CONV-FOOTER] AppComponent:detectFiles::selectedFiles', this.selectedFiles);
-        // this.onAttachmentButtonClicked.emit(this.selectedFiles)
-        if (this.selectedFiles == null) {
-          this.isFilePendingToUpload = false;
-        } else {
-          this.isFilePendingToUpload = true;
-        }
-        this.logger.log('[CONV-FOOTER] AppComponent:detectFiles::selectedFiles::isFilePendingToUpload', this.isFilePendingToUpload);
-        this.logger.log('[CONV-FOOTER] fileChange: ', event.target.files);
-        if (event.target.files.length <= 0) {
-          this.isFilePendingToUpload = false;
-        } else {
-          this.isFilePendingToUpload = true;
-        }
-        
-        const that = this;
-        if (event.target.files && event.target.files[0]) {
-          const nameFile = event.target.files[0].name;
-          const typeFile = event.target.files[0].type;
-          const size = event.target.files[0].size;
-
-          const canUploadFile = checkAcceptedFile(nameFile, typeFile, this.fileUploadAccept)
-          if(!canUploadFile){
-            this.logger.error('[IMAGE-UPLOAD] detectFiles: can not upload current file type--> NOT ALLOWED', this.fileUploadAccept)
-            this.isFilePendingToUpload = false;
-            return;
-          }
-          
-          const reader = new FileReader();
-            // that.logger.debug('[CONV-FOOTER] OK preload: ', nameFile, typeFile, reader);
-            reader.addEventListener('load', function () {
-              that.logger.debug('[CONV-FOOTER] addEventListener load', reader.result);
-              that.isFileSelected = true;
-              // se inizia con image
-              if (typeFile.startsWith('image') && !typeFile.includes('svg')) {
-                const imageXLoad = new Image;
-                that.logger.debug('[CONV-FOOTER] onload ', imageXLoad);
-                imageXLoad.src = reader.result.toString();
-                imageXLoad.title = nameFile;
-                imageXLoad.onload = function () {
-                  that.logger.debug('[CONV-FOOTER] onload image');
-                  // that.arrayFilesLoad.push(imageXLoad);
-                  const uid = (new Date().getTime()).toString(36); // imageXLoad.src.substring(imageXLoad.src.length - 16);
-                  that.arrayFilesLoad[0] = { uid: uid, file: imageXLoad, type: typeFile, size: size };
-                  that.logger.debug('[CONV-FOOTER] OK: ', that.arrayFilesLoad[0]);
-                  // SEND MESSAGE
-                  that.loadFile();
-                };
-              } else {
-                that.logger.debug('[CONV-FOOTER] onload file');
-                const fileXLoad = {
-                  src: reader.result.toString(),
-                  title: nameFile
-                };
-                // that.arrayFilesLoad.push(imageXLoad);
-                const uid = (new Date().getTime()).toString(36); // imageXLoad.src.substring(imageXLoad.src.length - 16);
-                that.arrayFilesLoad[0] = { uid: uid, file: fileXLoad, type: typeFile, size: size };
-                that.logger.debug('[CONV-FOOTER] OK: ', that.arrayFilesLoad[0]);
-                // SEND MESSAGE
-                that.loadFile();
-              }
-            }, false);
-
-            if (event.target.files[0]) {
-              reader.readAsDataURL(event.target.files[0]);
-              that.logger.debug('[CONV-FOOTER] reader-result: ', event.target.files[0]);
-            }
-        }
+    const files: File[] = Array.from((event?.target?.files ?? []) as ArrayLike<File>);
+    if (files.length === 0) {
+      this.isFilePendingToUpload = false;
+      return;
     }
+    this.isFilePendingToUpload = true;
+
+    const accepted: File[] = [];
+    let tooBig = false;
+    let tooMany = false;
+    for (const file of files) {
+      if (!checkAcceptedFile(file.name, file.type, this.fileUploadAccept)) {
+        this.logger.error('[IMAGE-UPLOAD] detectFiles: can not upload current file type--> NOT ALLOWED', file.name, this.fileUploadAccept);
+        continue;
+      }
+      if (file.size > this.file_size_limit * 1024 * 1024) {
+        this.logger.error('[CONV-FOOTER] file size is greater than the limit: ', file.name, file.size);
+        tooBig = true;
+        continue;
+      }
+      if (accepted.length >= MAX_ATTACHMENTS) {
+        tooMany = true;
+        break;
+      }
+      accepted.push(file);
+    }
+
+    if (tooBig) {
+      this.showErrorNetwork();
+    } else if (tooMany) {
+      this.showAttachmentError('MAX_ATTACHMENTS_COUNT');
+    }
+    if (accepted.length === 0) {
+      this.isFilePendingToUpload = false;
+      this.resetFileInput();
+      return;
+    }
+
+    try {
+      this.pendingAttachments = await Promise.all(accepted.map(f => readFileAsAttachment(f)));
+    } catch (error) {
+      this.logger.error('[CONV-FOOTER] detectFiles: error reading files', error);
+      this.isFilePendingToUpload = false;
+      this.resetFileInput();
+      return;
+    }
+    this.isFileSelected = true;
+    this.loadFile();
   }
 
-  
-
-
+  /** Apre l'anteprima con gli allegati letti da detectFiles. */
   loadFile() {
-    this.logger.log('[CONV-FOOTER] that.fileXLoad: ', this.arrayFilesLoad);
-        // at the moment I only manage the upload of one image at a time
-        if (this.arrayFilesLoad[0] && this.arrayFilesLoad[0].file) {
-            const fileXLoad = this.arrayFilesLoad[0].file;
-            const uid = this.arrayFilesLoad[0].uid;
-            const type = this.arrayFilesLoad[0].type;
-            const size = this.arrayFilesLoad[0].size;
-            if(size > this.file_size_limit * 1024 * 1024){
-              this.logger.error('[CONV-FOOTER] file size is greater than the limit: ', size, this.file_size_limit * 1024 * 1024);
-              this.showErrorNetwork();
-              return;
-            }
-            this.logger.log('[CONV-FOOTER] that.fileXLoad: ', type);
-            let metadata;
-            if (type.startsWith('image') && !type.includes('svg')) {
-                metadata = {
-                    'name': fileXLoad.title,
-                    'src': fileXLoad.src,
-                    'width': fileXLoad.width,
-                    'height': fileXLoad.height,
-                    'type': type,
-                    'uid': uid,
-                    'size': size
-                };
-            } else {
-                metadata = {
-                    'name': fileXLoad.title,
-                    'src': fileXLoad.src,
-                    'type': type,
-                    'uid': uid,
-                    'size': size
-                };
-            }
-            this.logger.log('[CONV-FOOTER] metadata -------> ', metadata);
-            // this.scrollToBottom();
-            // 1 - aggiungo messaggio localmente
-            // this.addLocalMessageImage(metadata);
-            // 2 - carico immagine
-            const file = this.selectedFiles.item(0);
-            this.onAttachmentFileButtonClicked.emit({attachments: [{metadata, file}], message: this.textInputTextArea}) //GABBBBBBBB
-            this.restoreTextArea();
-            this.chat21_file.nativeElement.value = ''; //BUG-FIXED: allow you to re-load the same previous file
-            // this.uploadSingle(metadata, file); 
-            // this.isSelected = false;
-        }
+    this.logger.log('[CONV-FOOTER] loadFile: ', this.pendingAttachments);
+    if (!this.pendingAttachments || this.pendingAttachments.length === 0) {
+      return;
     }
+    this.onAttachmentFileButtonClicked.emit({ attachments: this.pendingAttachments, message: this.textInputTextArea });
+    this.pendingAttachments = [];
+    this.restoreTextArea();
+    this.resetFileInput();
+  }
 
+  /** BUG-FIXED: allow you to re-load the same previous file */
+  private resetFileInput() {
+    if (this.chat21_file?.nativeElement) {
+      this.chat21_file.nativeElement.value = '';
+    }
+  }
 
     private showErrorNetwork() {
       // posso anche passare solo keyMessage, nel caso non voglio passare un messaggio custom posso passare message e params(se il messaggio possiede dei parametri),
@@ -542,76 +492,60 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
       }, 5000);
     }
 
-    uploadSingle(metadata, file, messageText?: string) {
-      const that = this;
+    private showAttachmentError(keyMessage: string) {
+      window.dispatchEvent(new CustomEvent('tooltipErrorMessage', { detail: { error: true, keyMessage } }));
+      setTimeout(() => {
+        window.dispatchEvent(new CustomEvent('tooltipErrorMessage', { detail: { error: false, message: '', keyMessage: null } }));
+      }, 5000);
+    }
+
+    /** Un solo file (anche le registrazioni vocali): stesso flusso degli allegati multipli. */
+    uploadSingle(metadata, file, messageText?: string): Promise<void> {
+      return this.uploadAttachments([{ metadata, file }], messageText);
+    }
+
+    /**
+     * Carica ogni allegato (una chiamata per file) e invia UN solo messaggio con
+     * `type`/`metadata` del primo allegato e l'array `attributes.attachments`.
+     * Se un caricamento fallisce quell'allegato resta fuori e l'utente vede l'avviso.
+     */
+    async uploadAttachments(list: Array<{ metadata: any, file: File }>, messageText?: string): Promise<void> {
+      if (!list || list.length === 0) {
+        return;
+      }
+      const items = list.slice(0, MAX_ATTACHMENTS);
       try {
         const send_order_btn = <HTMLInputElement>document.getElementById('chat21-start-upload-doc');
         send_order_btn.disabled = true;
       } catch (error) {
-        that.logger.log('[CONV-FOOTER] error::', error);
+        this.logger.log('[CONV-FOOTER] error::', error);
       }
-      that.logger.log('[CONV-FOOTER] AppComponent::uploadSingle::', metadata, file);
-      // const file = this.selectedFiles.item(0);
-      const currentUpload = new UploadModel(file);
-      // const uploadTask = this.upSvc.pushUpload(currentUpload);
-      // uploadTask.then(snapshot => {
-      //     return snapshot.ref.getDownloadURL();   // Will return a promise with the download link
-      // }).then(downloadURL => {
-      //     that.logger.log('[CONV-FOOTER] AppComponent::uploadSingle:: downloadURL', downloadURL]);
+      this.isFilePendingToUpload = true;
+      this.logger.log('[CONV-FOOTER] uploadAttachments::', items);
 
-      //     metadata.src = downloadURL;
-      //     let type_message = TYPE_MSG_TEXT;
-      //     let message = 'File: ' + metadata.src;
-      //     if (metadata.type.startsWith('image')) {
-      //         type_message = TYPE_MSG_IMAGE;
-      //         message = ''; // 'Image: ' + metadata.src;
-      //     }
-      //     that.sendMessage(message, type_message, metadata);
-      //     that.isFilePendingToUpload = false;
-      //     // return downloadURL;
-      // }).catch(error => {
-      //   // Use to signal error if something goes wrong.
-      //   console.error(`AppComponent::uploadSingle:: Failed to upload file and get link - ${error}`);
-      // });
-      // this.resetLoadImage();
-      
-      this.uploadService.uploadFile(this.senderId, currentUpload).then(data => {
-        that.logger.log('[CONV-FOOTER] AppComponent::uploadSingle:: downloadURL', data);
-        that.logger.log(`[CONV-FOOTER] Successfully uploaded file and got download link - ${data}`);
+      const results = await Promise.allSettled(items.map(item =>
+        this.uploadService.uploadFile(this.senderId, new UploadModel(item.file)).then(data => ({
+          ...item.metadata,
+          src: data.src,
+          downloadURL: data.downloadURL,
+          ...(data.filename ? { filename: data.filename } : {}),
+        }))
+      ));
+      const uploaded = results
+        .filter((r): r is PromiseFulfilledResult<any> => r.status === 'fulfilled')
+        .map(r => r.value);
+      const failed = results.length - uploaded.length;
+      if (failed > 0) {
+        this.logger.error(`[CONV-FOOTER] uploadAttachments:: ${failed} file(s) failed to upload`, results);
+        this.showAttachmentError('ATTACHMENT_UPLOAD_ERROR');
+      }
 
-        metadata.src = data.src;
-        metadata.downloadURL = data.downloadURL;
-        let type_message = TYPE_MSG_TEXT;
-        // let message = 'File: ' + metadata.src;
-        let message = `[${metadata.name}](${metadata.src})`
-        if (metadata.type.startsWith('image') && !metadata.type.includes('svg')) {
-          /** CASE IMAGE */
-          type_message = TYPE_MSG_IMAGE;
-          // message = '';
-          message = messageText 
-        } else if(metadata.type.startsWith('audio')){
-          /** CASE AUDIO */
-          type_message = TYPE_MSG_FILE
-          message = ''
-        }else if ((metadata.type.startsWith('image') && metadata.type.includes('svg')) || !metadata.type.startsWith('image')){
-          /** CASE FILE */  
-          type_message = TYPE_MSG_FILE
-          message = message + '\n' + messageText
-        } else if (!metadata.type.startsWith('image')){
-          /** CASE FILE */  
-          type_message = TYPE_MSG_FILE
-          message = message + '\n' + messageText
-        }
-        that.sendMessage(message, type_message, metadata);
-        that.chat21_file.nativeElement.value = ''; //BUG-FIXED: allow you to re-load the same previous file
-        that.isFilePendingToUpload = false;
-        // return downloadURL;
-      }).catch(error => {
-        // Use to signal error if something goes wrong.
-        that.logger.error(`[CONV-FOOTER] uploadSingle:: Failed to upload file and get link - ${error}`);
-        that.isFilePendingToUpload = false;
-      });
-      that.logger.log('[CONV-FOOTER] reader-result: ', file);
+      if (uploaded.length > 0) {
+        const msg = buildAttachmentsMessage(uploaded, messageText);
+        this.sendMessage(msg.text, msg.type, msg.metadata, { attachments: msg.attachments });
+      }
+      this.resetFileInput();
+      this.isFilePendingToUpload = false;
     }
 
   /**
@@ -1097,49 +1031,37 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
   onPaste(event){
     this.resizeInputField()
     const items = (event.clipboardData || event.originalEvent.clipboardData).items;
-    let file = null;
     this.logger.log('[CONV-FOOTER] onPaste items ', items);
+    // tutte le immagini incollate insieme finiscono nella stessa anteprima
+    const files: File[] = [];
     for (const item of items) {
-      this.logger.log('[CONV-FOOTER] onPaste item ', item);
       this.logger.log('[CONV-FOOTER] onPaste item.type ', item.type);
       if (item.type.startsWith("image")) {
-        // SEND TEXT MESSAGE IF EXIST
-        // if(this.textInputTextArea){
-        //   this.logger.log('[CONV-FOOTER] onPaste texttt ', this.textInputTextArea);
-        //   this.sendMessage(this.textInputTextArea, TYPE_MSG_TEXT)
-        // }
-
-        try {
-          this.restoreTextArea();
-        } catch(e) {
-          this.logger.error('[CONV-FOOTER] onPaste - error while restoring textArea:',e)
+        const file = item.getAsFile();
+        if (file) {
+          files.push(file);
         }
-        
-        this.logger.log('[CONV-FOOTER] onPaste item.type', item.type);
-        file = item.getAsFile();
-        const data = {target: new ClipboardEvent('').clipboardData || new DataTransfer()};
-        data.target.items.add(new File([file], file.name, { type: file.type }));
-        this.logger.log('[CONV-FOOTER] onPaste data', data);
-        this.logger.log('[CONV-FOOTER] onPaste file ', file);
-        this.detectFiles(data)
       }
     }
+    if (files.length === 0) {
+      return;
+    }
+    try {
+      this.restoreTextArea();
+    } catch(e) {
+      this.logger.error('[CONV-FOOTER] onPaste - error while restoring textArea:',e)
+    }
+    this.detectFiles({ target: { files } });
   }
 
   onDrop(event){
-    const items = event.dataTransfer.files;
-    let file = null;
-    this.logger.log('[CONV-FOOTER] onDrop items ', items);
-    for (const item of items) {
-      this.logger.log('[CONV-FOOTER] onDrop item ', item);
-      this.logger.log('[CONV-FOOTER] onDrop item.type ', item.type);
-
-      const data = {target: {files: new DataTransfer()}}
-      data.target.files = items
-      this.logger.log('[CONV-FOOTER] onDrop data', data);
-      this.logger.log('[CONV-FOOTER] onDrop file ', file);
-      this.detectFiles(data)
+    const files = event?.dataTransfer?.files;
+    this.logger.log('[CONV-FOOTER] onDrop files ', files);
+    if (!files || files.length === 0) {
+      return;
     }
+    // una sola chiamata con tutti i file (prima la lista veniva rielaborata a ogni giro)
+    this.detectFiles({ target: { files } });
   }
 
 

@@ -256,6 +256,57 @@ describe('BubbleMessageComponent', () => {
     });
   });
 
+  describe('multiple attachments', () => {
+    beforeEach(() => {
+      // il mock del modulo non espone getUrlPreviewPayload (difetto preesistente degli altri test)
+      (component as any).jsonSourcesParser.getUrlPreviewPayload = () => null;
+    });
+    const att = (name: string, type: string) => ({ filename: 'up/' + name, url: 'https://h/files/download?path=' + name, name, type, size: 10 });
+
+    it('shows chat-attachments and only the caption with 2+ attachments', () => {
+      component.message = {
+        ...textMessage,
+        type: 'image',
+        text: 'Ecco\nAttachments:\n[a.png](https://h/files/download?path=a.png)\n[b.pdf](https://h/files/download?path=b.pdf)',
+        metadata: { name: 'a.png', type: 'image/png', src: 'https://h/files?path=a.png', width: 4, height: 3 },
+        attributes: { attachments: [att('a.png', 'image/png'), att('b.pdf', 'application/pdf')] },
+      };
+      component.ngOnChanges();
+      fixture.detectChanges();
+      expect(component.showAttachments).toBe(true);
+      expect(fixture.debugElement.query(By.css('chat-attachments'))).toBeTruthy();
+      expect(fixture.debugElement.query(By.css('chat-image'))).toBeNull();
+      expect(fixture.debugElement.query(By.css('chat-text')).properties.text).toBe('Ecco');
+    });
+
+    it('keeps the classic rendering with 1 chat attachment', () => {
+      component.message = {
+        ...textMessage,
+        type: 'image',
+        text: '',
+        metadata: { name: 'a.png', type: 'image/png', src: 'https://h/files?path=a.png', width: 4, height: 3 },
+        attributes: { attachments: [att('a.png', 'image/png')] },
+      };
+      component.ngOnChanges();
+      fixture.detectChanges();
+      expect(component.showAttachments).toBe(false);
+      expect(fixture.debugElement.query(By.css('chat-attachments'))).toBeNull();
+      expect(fixture.debugElement.query(By.css('chat-image'))).toBeTruthy();
+    });
+
+    it('shows the grid for an inbound email with one attachment', () => {
+      component.message = {
+        ...textMessage,
+        text: 'Buongiorno\nAttachments:\n[report.pdf](https://h/files/download?path=report.pdf)',
+        attributes: { attachments: [{ filename: 'report.pdf', url: 'https://h/files/download?path=report.pdf' }] },
+      };
+      component.ngOnChanges();
+      fixture.detectChanges();
+      expect(component.showAttachments).toBe(true);
+      expect(component.displayText).toBe('Buongiorno');
+    });
+  });
+
   describe('ngOnChanges', () => {
     it('should compute sizeImage from message metadata object', () => {
       component.message = {

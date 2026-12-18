@@ -83,7 +83,23 @@
 - **fixed** (features-2612/generative-ui-v1): the redesigned conversation and home headers keep the classes they had before (.c21-header, .c21-header-button, .c21-title), so the customers' stylesheets (cssSource) written for them keep working; the old .c21-header layout rules skip them
 - **fixed** (features-2612/generative-ui-v1): a project that still sends the old default colors (e.g. themeColor #2a6ac1 saved by older dashboards) gets the whole new look: the old defaults become the new ones (#2B50E8, #F4F6FA, #1A2234) before they are used, instead of the new layout with the old blue on bubbles, send and buttons
 
-# 5.4.2
+# 5.5.0-rc3
+- **changed** (features-2612/multiple-attachments): tapping an image opens it full screen inside the widget, white background and close button top right (no more new browser tab)
+- **bug-fixed** (features-2612/multiple-attachments): the full screen image appears only when fully loaded, with a loading indicator: no more cut or flickering photo
+- **bug-fixed** (features-2612/multiple-attachments): image url and name escaped in the full screen preview
+- **bug-fixed** (features-2612/multiple-attachments): send button of the attachment preview aligned with the message box
+- **bug-fixed** (features-2612/multiple-attachments): attachment list and close labels translated in the messages
+
+# 5.5.0-rc2
+- **bug-fixed** (features-2612/multiple-attachments): an image spanning two columns in the attachments grid fills its tile
+- **changed** (features-2612/multiple-attachments): attachment preview like WhatsApp: the image always fits, thumbnails shrink to the available width (no horizontal scroll bar), delete icon on the selected thumbnail
+
+# 5.5.0-rc1
+- **added** (features-2612/multiple-attachments): up to 10 attachments in one message (choose, drop or paste), sent like emails with `attributes.attachments`
+- **added** (features-2612/multiple-attachments): preview with thumbnails to remove or add files; image grid and file cards in the messages, inbound emails included
+- **bug-fixed** (features-2612/multiple-attachments): several dropped or pasted files are kept together; no more "undefined" in a file sent without a caption
+
+# 5.4.2-rc1
 - **bug-fixed**: voice mode shows "Listening..." only once, in the message box
 - **bug-fixed**: no send button in voice mode, so a voice message can no longer be sent twice
 - **bug-fixed**: the voice transcript clears once the message is sent

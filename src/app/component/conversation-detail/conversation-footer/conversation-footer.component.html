@@ -110,6 +110,7 @@
                   [attr.disabled] = "(isFilePendingToUpload || isConversationArchived || hideTextReply)? true : null"
                   tabindex="-1"
                   type="file"
+                  multiple
                   [attr.aria-label]="translationMap?.get('BUTTON_ATTACH_FILE')"
                   [accept]="fileUploadAccept"
                   name="chat21-file"
