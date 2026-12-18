@@ -1,16 +1,19 @@
-.c21-header-label{
-    padding: 10px 0px;
-    // margin: 0px 12px;
+// Static text of the pre-chat form (it can hold links): body text, left aligned.
+// Values from the design tokens only (src/app/sass/_variables.scss).
+.c21-header-label {
     position: relative;
-    left: 0;
-    right: 0;
+    margin: 0 0 16px;
+    padding: 0;
     .c21-form-message-field {
-        padding: 0;
+        display: block;
         margin: 0;
-        line-height: 1.2em;
-        color: #616161;
-        font-size: 1.5em;
-        text-align: center;
-        word-wrap: break-word;
+        padding: 0;
+        font-family: var(--td-font-body);
+        font-size: var(--td-text-md);
+        font-weight: 400;
+        line-height: 1.5;
+        color: var(--td-text-muted);
+        text-align: left;
+        overflow-wrap: anywhere;
     }
 }

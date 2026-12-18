@@ -38,6 +38,7 @@ import { ThemeService } from './providers/theme.service';
 import { TranslatorService } from './providers/translator.service';
 // UTILS
 import * as dayjs from 'dayjs';
+import { setDateAgoLanguage } from './pipe/date-ago.pipe';
 import { MessageModel } from 'src/chat21-core/models/message';
 import { AUTH_STATE_CLOSE, AUTH_STATE_OFFLINE, AUTH_STATE_ONLINE, CHANNEL_TYPE, TYPE_MSG_FILE, TYPE_MSG_IMAGE, URL_SOUND_LIST_CONVERSATION } from 'src/chat21-core/utils/constants';
 import { supports_html5_storage } from 'src/chat21-core/utils/utils';
@@ -373,6 +374,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
                     const browserLang = this.translatorService.getLanguage();
                     // moment.locale(browserLang)
                     dayjs.locale(browserLang)
+                    setDateAgoLanguage(browserLang) // "2 minuti fa" in the widget language (dayjs had no locale files)
                     this.translatorService.translate(this.g);
                 }).then(() => {
                     /** INIT  */
@@ -2152,6 +2154,14 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
      * MODAL ALL CONVERSATION:
      * close all-conversation
      */
+    /** "Nuova conversazione" at the bottom of all conversations: the page closes, then the usual flow
+     *  (department choice and pre-chat form when they apply) */
+    onNewConversationFromAllConversations() {
+        this.logger.debug('[APP-COMP] new conversation from all conversations');
+        this.isOpenAllConversation = false;
+        this.onNewConversation();
+    }
+
     onCloseAllConversation() {
         this.logger.debug('[APP-COMP] Close all conversation');
         const isOpenHomeTEMP = this.isOpenHome;

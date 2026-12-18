@@ -14,7 +14,7 @@
     --td-accent-soft: color-mix(in srgb, var(--td-accent) 9%, #fff);     // tinted backgrounds (announcements, chips)
     --td-on-accent: #FFFFFF;            // text and icons on accent
     --td-ai: #7B5BF0;                   // AI agent presence (avatar, voice orb)
-    --td-ink: #0E1525;                  // strongest text, dark surfaces (home header)
+    --td-ink: #0E1525;                  // strongest text, dark surfaces
     --td-text: #1A2234;                 // body text
     --td-text-muted: #5A677D;           // secondary text, timestamps, labels
     --td-text-on-ink: #A8B3C7;          // secondary text on --td-ink
@@ -67,22 +67,16 @@
     --td-focus-ring: 0 0 0 3px color-mix(in srgb, var(--td-accent) 35%, transparent);
 
     /** areas that follow the customer's colors only when customized (see below) */
-    // conversation and conversations-list header: white
+    // header of home, conversation and conversations list: white
     --td-header-bg: var(--td-surface);
     --td-header-text: var(--td-text);
     --td-header-text-muted: var(--td-text-muted);   // icons, "is typing"
     --td-header-border: var(--td-border);
     --td-header-btn-hover: var(--td-surface-2);
     --td-header-avatar-bg: var(--td-accent);
-    --td-header-avatar-text: var(--td-on-accent);
+    --td-header-avatar-text: #FFFFFF;             // avatar letters always white
     --td-header-avatar-ai-bg: var(--td-ai);
     --td-header-avatar-ai-text: #FFFFFF;
-    // home header: dark
-    --td-home-header-bg: var(--td-ink);
-    --td-home-header-text: var(--td-surface);
-    --td-home-header-text-muted: var(--td-text-on-ink);
-    --td-home-btn-bg: rgba(255, 255, 255, 0.1);
-    --td-home-btn-hover: rgba(255, 255, 255, 0.18);
     // voice: AI color
     --td-voice-accent: var(--td-ai);
     // user message: light blue with dark navy text, as in ChatGPT
@@ -119,14 +113,9 @@
     --td-header-border: transparent;
     --td-header-btn-hover: color-mix(in srgb, var(--td-on-accent) 15%, transparent);
     --td-header-avatar-bg: color-mix(in srgb, var(--td-on-accent) 20%, transparent);
-    --td-header-avatar-text: var(--td-on-accent);
+    --td-header-avatar-text: #FFFFFF;             // avatar letters always white
     --td-header-avatar-ai-bg: color-mix(in srgb, var(--td-on-accent) 20%, transparent);
-    --td-header-avatar-ai-text: var(--td-on-accent);
-    --td-home-header-bg: var(--td-brand-gradient, var(--td-accent));
-    --td-home-header-text: var(--td-on-accent);
-    --td-home-header-text-muted: var(--td-on-accent);
-    --td-home-btn-bg: color-mix(in srgb, var(--td-on-accent) 12%, transparent);
-    --td-home-btn-hover: color-mix(in srgb, var(--td-on-accent) 20%, transparent);
+    --td-header-avatar-ai-text: #FFFFFF;             // avatar letters always white
     --td-voice-accent: var(--td-accent);
 }
 

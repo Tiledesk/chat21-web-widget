@@ -1,195 +1,101 @@
+// Checkbox of the pre-chat form (e.g. privacy): 18px box in the accent color, text on its right.
+// Values from the design tokens only (src/app/sass/_variables.scss); spacing in multiples of 4.
+// The classes of before (.c21-body-header-checkbox, .form-check-input, .errors, .text-danger) stay.
 
-:host {
-	--foregroundColor: #0000;
-  --themeColor: #2a6ac1;
-  --backgroundUnchecked: #ffff;
-  --dangerError: #ff0000;
-}
-
-.c21-body-header-checkbox{
-    --dangerError: #ff0000;
-    //margin: 0px 12px;
+.c21-body-header-checkbox {
     position: relative;
-    left: 0;
-    right: 0;
+    margin: 0 0 16px;
+    display: grid;
+    grid-template-columns: 18px 1fr;
+    column-gap: 10px;
+    row-gap: 4px;
+    align-items: start;
+
     .c21-form-message-field {
-        padding: 0;
         margin: 0;
-        line-height: 1.2em;
-        color: #616161;
-        font-size: 1.5em;
-        text-align: center;
-        word-wrap: break-word;
+        padding: 0;
+        font-family: var(--td-font-body);
+        font-size: var(--td-text-md);
+        font-weight: 400;
+        line-height: 1.45;
+        color: var(--td-text);
+        text-align: left;
+        overflow-wrap: anywhere;
+        cursor: pointer;
     }
 }
 
-input[type="radio"],
 input[type="checkbox"] {
-    height: 16px;
-    width: 16px;
-    vertical-align: middle;
-    margin: 0 0.4em 0.4em 0;
-    border: 1px solid var(--themeColor);
-    border-radius:3px;
-    -webkit-border-radius:3px;
+    box-sizing: border-box;
+    width: 18px;
+    height: 18px;
+    margin: 1px 0 0;          // centred on the first line of the text
+    padding: 0;
+    display: grid;
+    place-content: center;
     appearance: none;
-    -webkit-transition: box-shadow 200ms;
-    transition: box-shadow 200ms;
-}
-
-
-// /* hover state */
-input[type="checkbox"]:not(:checked):hover,
-input[type="checkbox"]:not(:checked):focus:not(:focus-visible) {
-    border-width: 2px;
-
-    //box-shadow
-    background-color: #ffffff;
-    border-radius: 4px;
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
+    -webkit-appearance: none;
+    border: 1.5px solid color-mix(in srgb, var(--td-text-muted) 60%, #fff);
+    border-radius: 5px;
+    background-color: var(--td-surface);
     cursor: pointer;
-    padding: 15px 25px;
-    transition: all 0.1s ease-in;
-}
+    transition: background-color 150ms ease-out, border-color 150ms ease-out, box-shadow 150ms ease-out;
 
-// /* active state */
-input[type="radio"]:active:not(:disabled),
-input[type="checkbox"]:active:not(:disabled) {
-    border-width: 2px;
-}
-
-// /* focus state */
-input[type="radio"]:focus:not(:focus-visible),
-input[type="checkbox"]:focus:not(:focus-visible) {
-    outline: none;
-}
-
-input[type="radio"]:focus-visible,
-input[type="checkbox"]:focus-visible {
-    outline: 2px solid var(--themeColor, #1a73e8);
-    outline-offset: 2px;
-}
-
-// /* input checked border color */
-input[type="radio"]:checked,
-input[type="checkbox"]:checked {
-    background-color: var(--themeColor);
-    animation: shrink-bounce 200ms cubic-bezier(.4,.0,.23,1);
-}
-
-// /* radio checked */
-input[type="radio"]:checked:before {
-    display: block;
-    height: 0.4em;
-    width: 0.4em;
-    position: relative;
-    left: 0.4em;
-    top: 0.4em;
-    background: var(--backgroundUnchecked);
-    border-radius: 100%;
-    content: '';
-}
-
-// /* checkbox checked */
-input[type="checkbox"]:checked:before {
-    // content: '';
-    // display: block;
-    // width: 7px;
-    // height: 14px;
-    // border: solid var(--foregroundColor);
-    // color: var(--foregroundColor);
-    // border-width: 0 3px 3px 0;
-    // -webkit-transform: rotate(45deg);
-    // transform: rotate(45deg);
-    // margin-left: 1px;
-    // margin-top: -12px;
-    // -webkit-transform-origin: 0% 100%;
-    // transform-origin: 0% 100%;
-    // background-color: transparent;
-    // -webkit-animation: rippleOn 200ms;
-    // animation: rippleOn 200ms;
-
-    content: '';
-    display: block;
-    width: 4px;
-    height: 10px;
-    border: solid var(--foregroundColor);
-    color: var(--foregroundColor);
-    border-width: 0 3px 3px 0;
-    -webkit-transform: rotate(45deg);
-    transform: rotate(45deg);
-    margin-left: 0px;
-    margin-top: -5px;
-    -webkit-transform-origin: 0% 100%;
-    transform-origin: 0% 100%;
-    background-color: transparent;
-    -webkit-animation: rippleOn 200ms;
-    animation: rippleOn 200ms;
-}
-
-
-
-input[type="checkbox"]:checked:after {
-    border: solid var(--backgroundUnchecked);
-    background-color: var(--themeColor);
-    animation: rippleOn 200ms forwards;
-}
-
-input[type="checkbox"]:not(:checked):before {
-    animation: rippleOff 200ms;
-}
-
-input[type="checkbox"]:not(:checked):after {
-    animation: rippleOff 200ms;
-}
-
-// /* disabled input */
-input:disabled {
-    opacity: .6;
-    box-shadow: none;
-    background: rgba(0, 0, 0, 0.1);
-    box-shadow:none;
-}
-
-// /* style label for disabled input */
-input:disabled + label {
-    opacity: .6;
-    cursor:default;
-    -webkit-user-select: none;
-}
-
-input[type='checkbox'].errors {
-    border: 2px solid var(--dangerError);
+    // the check mark
+    &::before {
+        content: '';
+        width: 4px;
+        height: 9px;
+        margin-top: -2px;
+        border: solid var(--td-on-accent);
+        border-width: 0 2px 2px 0;
+        transform: rotate(45deg) scale(0);
+        transition: transform 120ms ease-out;
+    }
+    &:hover {
+        border-color: var(--td-accent);
+    }
+    &:checked {
+        border-color: var(--td-accent);
+        background-color: var(--td-accent);
+    }
+    &:checked::before {
+        transform: rotate(45deg) scale(1);
+    }
+    &:focus {
+        outline: none;
+    }
+    &:focus-visible {
+        box-shadow: var(--td-focus-ring);
+    }
+    &:disabled {
+        opacity: .6;
+        cursor: default;
+    }
+    &:disabled + label {
+        opacity: .6;
+        cursor: default;
+    }
+    // the input has the class "errors" always (template): the red border only after a failed submit
+    &.errors[aria-invalid='true'] {
+        border-color: var(--td-danger);
+    }
 }
 
 .text-danger {
-    color: var(--dangerError);
-    font-size: 1em;
-    min-height: 20px;
-    background-color: var(--backgroundUnchecked);
-    margin: 0px 10px 0px 10px;
+    grid-column: 2;
+    margin: 0;
+    min-height: 0;
+    background: transparent;
+    font-family: var(--td-font-body);
+    font-size: var(--td-text-sm);
+    line-height: 1.4;
+    color: var(--td-danger);
 }
 
-  @keyframes rippleOn {
-    0% {
-      opacity: 0;
+@media (prefers-reduced-motion: reduce) {
+    input[type="checkbox"],
+    input[type="checkbox"]::before {
+        transition: none;
     }
-    50% {
-      opacity: 0.3;
-    }
-    100% {
-      opacity: 0;
-    }
-  }
-  @keyframes rippleOff {
-    0% {
-      opacity: 0;
-    }
-    50% {
-      opacity: 0.2;
-    }
-    100% {
-      opacity: 0;
-    }
-  }
-
+}

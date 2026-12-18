@@ -17,19 +17,17 @@ export function getColorBck(str: string): string {
  * @param name
  */
 export function avatarPlaceholder(name: string): string {
-    let initials = '';
-    if (name) {
-        const arrayName = name.split(' ');
-        arrayName.forEach(member => {
-            if (member.trim().length > 1 && initials.length < 3) {
-                initials += member.substring(0, 1).toUpperCase();
-            }
-            if(member.trim().length == 1){
-                initials+= member.substring(0, 1).toUpperCase();
-            }
-        });
-    }
-    return initials;
+  // at most 2 initials (first and last word): 3 letters, e.g. "DVD", did not fit in the circle.
+  // Only letters and digits count, so "Mario - Support" gives "MS" and not "M-".
+  const words = (name || '').trim().split(/\s+/)
+    .map(word => Array.from(word).find(ch => /[\p{L}\p{N}]/u.test(ch)))
+    .filter(Boolean) as string[];
+  if (words.length === 0) {
+    return '';
+  }
+  const first = words[0];
+  const last = words.length > 1 ? words[words.length - 1] : '';
+  return (first + last).toUpperCase();
 }
 
 /**

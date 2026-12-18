@@ -15,6 +15,7 @@ import { UserAgent } from 'src/models/userAgent';
 import { WaitingService } from 'src/app/providers/waiting.service';
 import { Globals } from '../../utils/globals';
 import { HomeConversationsComponent } from './home-conversations.component';
+import { IconComponent } from '../icon/icon.component';
 
 describe('HomeConversationsComponent', () => {
   let component: HomeConversationsComponent;
@@ -43,6 +44,8 @@ describe('HomeConversationsComponent', () => {
     LoggerInstance.setInstance(new CustomLogger(ngxlogger));
     TestBed.configureTestingModule({
       declarations: [HomeConversationsComponent],
+      // the real chat-icon (standalone), so the button icon is rendered as in the widget
+      imports: [IconComponent],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
         Globals,

@@ -4,7 +4,7 @@ import { Subscription } from 'rxjs';
 // services
 import { LoggerInstance } from 'src//chat21-core/providers/logger/loggerInstance';
 import { Globals } from 'src/app/utils/globals';
-import { compareValues, convertMessage } from 'src/app/utils/utils';
+import { compareValues, convertMessage, openPoweredByLink, translatedLabel } from 'src/app/utils/utils';
 import { LoggerService } from 'src/chat21-core/providers/abstract/logger.service';
 import { CustomTranslateService } from 'src/chat21-core/providers/custom-translate.service';
 
@@ -27,12 +27,16 @@ export class ListAllConversationsComponent implements OnInit, OnDestroy, AfterVi
   @Input() archivedConversations: Array<ConversationModel>;
   @Input() stylesMap: Map<string, string>;
   @Output() onConversationSelected = new EventEmitter<ConversationModel>();
-  @Output() onCloseWidget = new EventEmitter();
+  @Output() onCloseWidget = new EventEmitter();     // back: returns to the page before (the name is the old one)
+  @Output() onClosePanel = new EventEmitter();      // the close button of the bar: closes the panel
+  @Output() onNewConversation = new EventEmitter(); // the button at the bottom
   // ========= end:: Input/Output values ============//
 
 
   // ========= begin:: dichiarazione funzioni ======= //
   convertMessage = convertMessage;
+  openPoweredByLink = openPoweredByLink;
+  label = (key: string, fallback = '') => translatedLabel(this.translationMap, key, fallback);
   // ========= end:: dichiarazione funzioni ========= //
 
   // ========= begin:: sottoscrizioni ======= //
@@ -41,6 +45,11 @@ export class ListAllConversationsComponent implements OnInit, OnDestroy, AfterVi
 
   // ========= begin:: variabili del componente ======= //
   allConversations: Array<ConversationModel>;
+  // the rows shown: the open conversations first, then the closed ones, filtered by the search
+  openConversations: Array<ConversationModel> = [];
+  closedConversations: Array<ConversationModel> = [];
+  searchText = '';
+  translationMap: Map<string, string>;
 
   LABEL_START_NW_CONV: string;
   translationMapConversation: Map<string, string>;
@@ -80,6 +89,7 @@ export class ListAllConversationsComponent implements OnInit, OnDestroy, AfterVi
   public initTranslations() {
     const keysConversation = ['CLOSED'];
     this.translationMapConversation = this.customTranslateService.translateLanguage(keysConversation);
+    this.translationMap = this.customTranslateService.translateLanguage(['PREV_CONVERSATIONS', 'SEARCH_CONVERSATIONS', 'CONVERSATIONS_OPEN', 'CONVERSATIONS_CLOSED', 'NO_CONVERSATIONS_FOUND']);
   }
 
   initialize() {
@@ -117,7 +127,7 @@ export class ListAllConversationsComponent implements OnInit, OnDestroy, AfterVi
     } else if ( this.archivedConversations && this.archivedConversations.length > 0 ) {
       TEMP = this.archivedConversations;
     }
-    if (!TEMP) { return; }
+    if (!TEMP) { this.applyFilter(); return; }
     const result = [];
     const map = new Map();
     
@@ -130,12 +140,46 @@ export class ListAllConversationsComponent implements OnInit, OnDestroy, AfterVi
     this.allConversations = result;
     this.allConversations.sort(compareValues('timestamp', 'desc'));
     this.logger.debug('[LISTALLCONVERSATIONS] concatAndOrderArray ', this.allConversations);
+    this.applyFilter();
     // this.obsAllConversations.next(this.allConversations);
   }
 
+  /** Splits the conversations in open and closed and keeps the ones that match the search. */
+  applyFilter() {
+    const query = normalizeForSearch(this.searchText);
+    const matches = (conv: ConversationModel) => !query ||
+      normalizeForSearch(conv?.sender_fullname).includes(query) ||
+      normalizeForSearch(conv?.recipient_fullname).includes(query) ||
+      normalizeForSearch(conv?.last_message_text).includes(query);
+    const rows = (this.allConversations || []).filter(matches);
+    this.openConversations = rows.filter(conv => !conv.archived);
+    this.closedConversations = rows.filter(conv => conv.archived);
+  }
+
   // ========= begin:: ACTIONS ============//
+  onSearch(text: string) {
+    this.searchText = text || '';
+    this.applyFilter();
+  }
+
+  /** Escape clears the search; on an empty search it does nothing here */
+  onSearchEscape(event: Event) {
+    if (this.searchText) {
+      event.stopPropagation();
+      this.onSearch('');
+    }
+  }
+
   returnClosePage() {
     this.onCloseWidget.emit();
+  }
+
+  closePanel() {
+    this.onClosePanel.emit();
+  }
+
+  newConversation() {
+    this.onNewConversation.emit();
   }
 
   onConversationSelectedFN(conversation: ConversationModel){
@@ -197,3 +241,7 @@ export class ListAllConversationsComponent implements OnInit, OnDestroy, AfterVi
 
 }
 
+/** Lower case and without accents, so "perche" finds "perché". */
+function normalizeForSearch(text: string | undefined): string {
+  return (text || '').toString().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}

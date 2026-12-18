@@ -6,6 +6,8 @@ import { AppStorageService } from 'src/chat21-core/providers/abstract/app-storag
 
 import { LoggerService } from 'src/chat21-core/providers/abstract/logger.service';
 import { LoggerInstance } from 'src/chat21-core/providers/logger/loggerInstance';
+import { CustomTranslateService } from 'src/chat21-core/providers/custom-translate.service';
+import { openPoweredByLink, translatedLabel } from 'src/app/utils/utils';
 
 @Component({
     selector: 'chat-prechat-form',
@@ -22,6 +24,7 @@ export class PrechatFormComponent implements OnInit, AfterViewInit {
   @Input() stylesMap: Map<string, string>;
   @Output() onClosePage = new EventEmitter();
   @Output() onCloseForm = new EventEmitter();
+  @Output() onCloseWidget = new EventEmitter();   // the close button of the bar: closes the panel
   // ========= end:: Input/Output values ===========//
 
 
@@ -29,6 +32,9 @@ export class PrechatFormComponent implements OnInit, AfterViewInit {
   preChatFormGroup: FormGroup<any>;
   userFullname: string;
   userEmail: string;
+  translationMap: Map<string, string>;
+  openPoweredByLink = openPoweredByLink;
+  label = (key: string, fallback = '') => translatedLabel(this.translationMap, key, fallback);
   // ========= end:: component variables ======= //
 
   browserLang: string;
@@ -37,10 +43,12 @@ export class PrechatFormComponent implements OnInit, AfterViewInit {
   constructor(
     public g: Globals,
     public formBuilder: FormBuilder,
-    public appStorageService: AppStorageService
+    public appStorageService: AppStorageService,
+    private customTranslateService: CustomTranslateService
   ) { }
 
   ngOnInit() {
+    this.translationMap = this.customTranslateService.translateLanguage(['PRECHAT_TITLE', 'PRECHAT_SUBTITLE', 'PRECHAT_PRIVACY']);
     this.initialize();
   }
 
@@ -121,6 +129,10 @@ export class PrechatFormComponent implements OnInit, AfterViewInit {
 
   returnClosePage() {
     this.onClosePage.emit();
+  }
+
+  closeWidget() {
+    this.onCloseWidget.emit();
   }
 
   @HostListener('keydown.escape', ['$event'])

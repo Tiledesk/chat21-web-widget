@@ -18,6 +18,7 @@ export class ListConversationsComponent implements OnInit {
   @Input() limit?: number
   @Input() stylesMap: Map<string, string>;
   @Input() translationMap: Map< string, string>;
+  @Input() showClosedIcon = true;   // all conversations: the "Chiuse" section already says it
   @Output() onConversationSelected = new EventEmitter<ConversationModel>();
   @Output() onImageLoaded = new EventEmitter<ConversationModel>();
   @Output() onConversationLoaded = new EventEmitter<ConversationModel>();

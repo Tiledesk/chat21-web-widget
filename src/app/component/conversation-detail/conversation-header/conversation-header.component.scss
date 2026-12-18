@@ -17,6 +17,9 @@
     gap: 10px;
     padding: 0 10px 0 12px;
     background: var(--td-header-bg);
+    // the background starts under the border: with the theme gradient the border is transparent and
+    // must show the end of the gradient, not the start of the repeated image (a dark 1px line)
+    background-origin: border-box;
     border-bottom: 1px solid var(--td-header-border);
     color: var(--td-header-text);
     font-family: var(--td-font-body);

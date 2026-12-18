@@ -1,55 +1,22 @@
 <div id='c21-app-list-conversations'>
 
-  <div class="c21-header">
-    @if (checkShowAllConversation()) {
-      <div>
-        <div class="c21-title">{{g.PREV_CONVERSATIONS}}</div>
-        @if (g.showAllConversations == true) {
-          <button
-            type="button"
-            class="c21-button c21-button-clean"
-            [attr.aria-label]="g.SHOW_ALL_CONV"
-            (click)="returnOpenAllConversation()">
-            <span style="display:inline-block; line-height: 40px; margin-right: 10px;">{{g.SHOW_ALL_CONV}} </span>
-            <chat-icon name="menu" class="icon-menu"></chat-icon>
-          </button>
-        }
-      </div>
-    }
-    @if (!checkShowAllConversation()) {
-      <div>
-        <div class="c21-title">{{g.NO_CONVERSATION}}</div>
-        @if (listConversations && listConversations.length > 0) {
-          <div>
-            <button type="button"
-              class="c21-button c21-button-clean"
-              [attr.aria-label]="g.SHOW_ALL_CONV"
-              (click)="returnOpenAllConversation()">
-              <span style="display:inline-block; line-height: 40px; margin-right: 10px;">{{g.SHOW_ALL_CONV}}</span>
-              <chat-icon name="list" class="icon-sm icon-menu"></chat-icon>
-            </button>
-          </div>
-        }
-      </div>
-    }
-  </div>
-  <div class="clear"></div>
+  <!-- START BLOCK: available agents, "Nuova conversazione" shaped like the message box, reply time -->
+  <div class="td-home-start">
 
-  <div class="c21-body">
-
-
-    <!--CASE: no conversations EXIST - >1 agents is available -->
-    @if ((!listConversations || listConversations.length == 0) && availableAgents && availableAgents.length > 1 && g.showAvailableAgents === true) {
-      <div style="display: flex; margin: 20px 30px;">
+    <!-- available agents: only before the first conversation (as before, with 1 or more agents) -->
+    @if ((!listConversations || listConversations.length == 0) && availableAgents && availableAgents.length > 0 && g.showAvailableAgents === true) {
+      <div class="td-home-agents">
         @for (agent of availableAgents; track agent) {
           <div class="c21-pallozzo">
             <div class="c21-ball" [ngStyle] = "{ 'background-color': isImageLoaded(agent) ? 'transparent' : setColorFromString(agent.firstname) }" >
               @if (!isImageLoaded(agent)) {
-                <span class="c21-ball-label">{{avatarPlaceholder(agent.firstname)}}</span>
+                <!-- one initial: the avatars overlap by 12px, a second letter would be hidden by the next one -->
+                <span class="c21-ball-label">{{avatarPlaceholder(agent.firstname).charAt(0)}}</span>
               }
               @if (agent.imageurl) {
                 <img
                   [src]="agent.imageurl"
+                  alt=""
                   style="display: none;"
                   (load)="onImageLoad(agent)"
                   (error)="onImageError(agent)">
@@ -63,99 +30,74 @@
       </div>
     }
 
-    <!--CASE: no conversations EXIST - 1 agents is available -->
-    @if ((!listConversations || listConversations.length == 0) && availableAgents && availableAgents.length === 1 && g.showAvailableAgents === true) {
-      <div class="flex-container">
-        @for (agent of availableAgents; track agent) {
-          <div class="c21-pallozzo flex-inline-agent ">
-            <div class="c21-ball" [ngStyle] = "{ 'background-color': isImageLoaded(agent) ? 'transparent' : setColorFromString(agent.firstname) }" >
-              @if (!isImageLoaded(agent)) {
-                <span class="c21-ball-label">{{avatarPlaceholder(agent.firstname)}}</span>
-              }
-              @if (agent.imageurl) {
-                <img
-                  [src]="agent.imageurl"
-                  style="display: none;"
-                  (load)="onImageLoad(agent)"
-                  (error)="onImageError(agent)">
-              }
-              @if (isImageLoaded(agent)) {
-                <div #avatarImage class="c21-avatar-image" [style.background-image]="'url(' + agent.imageurl + ')'"></div>
-              }
-            </div>
-          </div>
-        }
-        <button type="button" aflistconv #aflistconv class="c21-button-primary"
-          [attr.aria-label]="g.LABEL_START_NW_CONV"
-          (click)="openNewConversation()">
-          <span class="v-align-center">
-            <chat-icon name="send"></chat-icon>
-          </span>
-          <span class="v-align-center c21-label-button">
-            {{g.LABEL_START_NW_CONV}}
-          </span>
-          <div class="clear"></div>
-        </button>
-      </div>
-    }
+    <!-- the button was in two places before (with one agent, or in every other case): it always showed -->
+    <div class="c21-new-conversation">
+      <button type="button" aflistconv #aflistconv class="c21-button-primary td-home-new"
+        [attr.aria-label]="g.LABEL_START_NW_CONV"
+        (click)="openNewConversation()">
+        <span class="v-align-center c21-label-button">{{g.LABEL_START_NW_CONV}}</span>
+        <span class="v-align-center td-home-new__send" aria-hidden="true">
+          <chat-icon name="arrow-up"></chat-icon>
+        </span>
+      </button>
+    </div>
 
-    <!--CASE: conversations EXIST OR >1 agents is available OR showAvailableAgents=FALSE -->
-    @if ((availableAgents && availableAgents.length > 1 ) || (listConversations && listConversations.length > 0  || (availableAgents && availableAgents.length === 0 ) || g.showAvailableAgents === false )) {
-      <div>
-        @if ((listConversations && listConversations.length > 0)) {
-          <chat-list-conversations
-            [listConversations]="listConversations"
-            [limit]="3"
-            [stylesMap]="stylesMap"
-            [translationMap]="translationMapConversation"
-            (onConversationSelected)=onConversationSelectedFN($event)
-            (onImageLoaded)="onImageLoadedFN($event)"
-            (onConversationLoaded)="onConversationLoadedFN($event)">
-          </chat-list-conversations>
-        }
-        <div class="c21-new-conversation">
-          <button type="button" aflistconv #aflistconv class="c21-button-primary"
-            [attr.aria-label]="g.LABEL_START_NW_CONV"
-            (click)="openNewConversation()">
-            <span class="v-align-center">
-              <chat-icon name="send"></chat-icon>
-            </span>
-            <span class="v-align-center c21-label-button">
-              <!-- {{LABEL_START_NW_CONV}} -->
-              {{g.LABEL_START_NW_CONV}}
-            </span>
-            <div class="clear"></div>
-          </button>
+    @if (g.showWaitTime === true) {
+      <div class="c21-footer">
+        <div class="c21-waiting-time">
+          @if (waitingTime >= 0 && g.dynamicWaitTimeReply === true ) {
+            <div>
+              {{ WAITING_TIME_FOUND_WITH_REPLYTIME_PLACEHOLDER }}
+            </div>
+          }
+          @if (waitingTime >= 0 && g.dynamicWaitTimeReply === false ) {
+            <div>
+              {{ g.WAITING_TIME_NOT_FOUND }}
+            </div>
+          }
+          @if (waitingTime == -1) {
+            <div>{{g.WAITING_TIME_NOT_FOUND}}</div>
+          }
         </div>
-      </div >
+      </div>
     }
-
-
-
   </div>
 
-
-  @if (g.showWaitTime === true) {
-    <div class="c21-footer">
-      <div class="c21-waiting-time">
-        <!-- <div *ngIf="waitingTime >= 0" >{{g.WAITING_TIME_FOUND}} {{humanWaitingTime}}</div>
-        <div *ngIf="waitingTime == -1" >{{g.WAITING_TIME_NOT_FOUND}}</div> -->
-        @if (waitingTime >= 0 && g.dynamicWaitTimeReply === true ) {
-          <div>
-            {{ WAITING_TIME_FOUND_WITH_REPLYTIME_PLACEHOLDER }}
-          </div>
+  <!-- RECENT CONVERSATIONS: simple rows, at most 3, one "see all" link -->
+  <div class="td-home-recent" [class.td-home-recent--empty]="!checkShowAllConversation()">
+    <!-- .c21-header / .c21-title: the classes of before, for the customers' stylesheets;
+         .td-header keeps the old full-width header rules (app.component.scss) away from it -->
+    <div class="c21-header td-header">
+      @if (checkShowAllConversation()) {
+        <div class="c21-title">{{g.PREV_CONVERSATIONS}}</div>
+        @if (g.showAllConversations == true) {
+          <button
+            type="button"
+            class="c21-button c21-button-clean td-home-see-all"
+            [attr.aria-label]="g.SHOW_ALL_CONV"
+            (click)="returnOpenAllConversation()">
+            <span>{{g.SHOW_ALL_CONV}}</span>
+            <chat-icon name="chevron-right" class="icon-sm"></chat-icon>
+          </button>
         }
-        @if (waitingTime >= 0 && g.dynamicWaitTimeReply === false ) {
-          <div>
-            {{ g.WAITING_TIME_NOT_FOUND }}
-          </div>
-        }
-        @if (waitingTime == -1) {
-          <div>{{g.WAITING_TIME_NOT_FOUND}}</div>
-        }
-      </div>
+      } @else {
+        <div class="c21-title">{{g.NO_CONVERSATION}}</div>
+      }
     </div>
-  }
 
+    @if (listConversations && listConversations.length > 0) {
+      <div class="c21-body">
+        <chat-list-conversations
+          [listConversations]="listConversations"
+          [limit]="3"
+          [stylesMap]="stylesMap"
+          [translationMap]="translationMapConversation"
+          (onConversationSelected)=onConversationSelectedFN($event)
+          (onImageLoaded)="onImageLoadedFN($event)"
+          (onConversationLoaded)="onConversationLoadedFN($event)">
+        </chat-list-conversations>
+      </div>
+    }
+  </div>
 
 </div>

@@ -127,5 +127,15 @@
   "AUDIO_RECORDING_RELEASE": "Relâchez pour arrêter",
   "VOICE_CONNECTING": "Connexion...",
   "VOICE_LISTENING": "Écoute...",
-  "VOICE_PROCESSING": "Traitement..."
+  "VOICE_PROCESSING": "Traitement...",
+  "DEPARTMENT_TITLE": "De quoi avez-vous besoin ?",
+  "DEPARTMENT_SUBTITLE": "Choisissez un sujet, nous vous mettrons en contact avec la bonne personne.",
+  "PRECHAT_TITLE": "Avant de commencer",
+  "PRECHAT_SUBTITLE": "Laissez-nous vos coordonnées : le premier agent disponible vous répondra.",
+  "PRECHAT_SUBMIT": "Démarrer la conversation",
+  "PRECHAT_PRIVACY": "Nous utiliserons vos données uniquement pour vous répondre.",
+  "SEARCH_CONVERSATIONS": "Rechercher dans les conversations",
+  "CONVERSATIONS_OPEN": "Ouvertes",
+  "CONVERSATIONS_CLOSED": "Fermées",
+  "NO_CONVERSATIONS_FOUND": "Aucune conversation trouvée"
 }

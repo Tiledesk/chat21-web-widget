@@ -591,7 +591,9 @@ export class Globals {
 
   setColorWithGradient() {
     this.colorGradient = 'linear-gradient(' + this.themeColor + ', ' + convertColorToRGBA(this.themeColor, this.themeColorOpacity) + ')';
-    this.colorGradient180 = 'linear-gradient( 180grad, ' + this.themeColor + ', ' + convertColorToRGBA(this.themeColor, this.themeColorOpacity) + ')';
+    // vertical: the theme color at the top, its lighter variant at the bottom (180deg; it was
+    // 180grad, i.e. 162deg, a diagonal that on a wide header looked left to right)
+    this.colorGradient180 = 'linear-gradient(180deg, ' + this.themeColor + ', ' + convertColorToRGBA(this.themeColor, this.themeColorOpacity) + ')';
     this.bubbleSentBackground = 'linear-gradient( 135grad, ' + this.bubbleSentBackground + ', ' + convertColorToRGBA(this.bubbleSentBackground, 80) + ')';
   }
 
