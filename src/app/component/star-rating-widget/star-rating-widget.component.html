@@ -47,26 +47,17 @@
               <div class="default-text">{{ g.YOUR_OPINION_ON_OUR_CUSTOMER_SERVICE }}</div>
               <fieldset class="chat21-rating" [attr.disabled]="!g.isOpenStartRating? '' : null">
                 <legend class="visually-hidden">{{ g.YOUR_RATING }}</legend>
-                <input class="c21-input-star" type="radio" id="star1" name="rating" value="1" />
-                <label (mouseover)="mouseOverRate(1)" (mouseleave)="mouseOverRate(0)" (click)="openRate(1)" class="full c21-button" for="star1" title="scarso - 1 star">
-                  <chat-icon name="star" class="star icon-xl" [filled]="true" [class.active]="mouseRate>=1"></chat-icon>
-                </label>
-                <input class="c21-input-star" type="radio" id="star2" name="rating" value="2" />
-                <label (mouseover)="mouseOverRate(2)" (mouseleave)="mouseOverRate(0)" (click)="openRate(2)" class="full c21-button" for="star2" title="sufficiente - 2 stars">
-                  <chat-icon name="star" class="star icon-xl" [filled]="true" [class.active]="mouseRate>=2"></chat-icon>
-                </label>
-                <input class="c21-input-star" type="radio" id="star3" name="rating" value="3" />
-                <label (mouseover)="mouseOverRate(3)" (mouseleave)="mouseOverRate(0)" (click)="openRate(3)" class="full c21-button" for="star3" title="buono - 3 stars">
-                  <chat-icon name="star" class="star icon-xl" [filled]="true" [class.active]="mouseRate>=3"></chat-icon>
-                </label>
-                <input class="c21-input-star" type="radio" id="star4" name="rating" value="4" />
-                <label (mouseover)="mouseOverRate(4)" (mouseleave)="mouseOverRate(0)" (click)="openRate(4)" class="full c21-button" for="star4" title="ottimo - 4 stars">
-                  <chat-icon name="star" class="star icon-xl" [filled]="true" [class.active]="mouseRate>=4"></chat-icon>
-                </label>
-                <input class="c21-input-star" type="radio" id="star5" name="rating" value="5" />
-                <label (mouseover)="mouseOverRate(5)" (mouseleave)="mouseOverRate(0)" (click)="openRate(5)" class="full c21-button" for="star5" title="eccellente - 5 stars">
-                  <chat-icon name="star" class="star icon-xl" [filled]="true" [class.active]="mouseRate>=5"></chat-icon>
-                </label>
+                <!-- one real button per star: Tab to reach it, Enter or Space to rate (WCAG 2.1.1) -->
+                @for (n of stars; track n) {
+                  <button type="button" class="full c21-button c21-star-button"
+                    [attr.aria-label]="starLabels[n - 1]"
+                    [title]="starLabels[n - 1]"
+                    (mouseover)="mouseOverRate(n)" (mouseleave)="mouseOverRate(0)"
+                    (focus)="mouseOverRate(n)" (blur)="mouseOverRate(0)"
+                    (click)="openRate(n)">
+                    <chat-icon name="star" class="star icon-xl" [filled]="true" [class.active]="mouseRate>=n"></chat-icon>
+                  </button>
+                }
               </fieldset>
             </div>
             <div class="clear"></div>

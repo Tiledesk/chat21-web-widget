@@ -1359,7 +1359,11 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
 
     /** close popup conversation */
     private f21_close() {
+        const focusWasInside = this.isFocusInsidePanel();
         this.g.setIsOpen(false);
+        if (focusWasInside) {
+            this.focusLauncherSoon();
+        }
         this.g.isOpenNewMessage = false;
         this.appStorageService.setItem(LOCALSTORAGE_KEYS.IS_OPEN, 'false');
         // this.g.setShadow(this.g.isOpen)
@@ -1778,6 +1782,49 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
 
+    /** the keyboard focus is inside the open panel (not on the host page) */
+    private isFocusInsidePanel(): boolean {
+        const panel = document.getElementById('chat21-conversations');
+        return !!panel && document.hasFocus() && panel.contains(document.activeElement);
+    }
+
+    /** focus on the panel itself: the screen reader reads its name, Tab goes to the first control.
+     * The panel, not the text field: on mobile a focused field would open the keyboard */
+    private focusPanelSoon() {
+        setTimeout(() => {
+            const panel = document.getElementById('chat21-conversations');
+            if (panel && this.g.isOpen && !panel.contains(document.activeElement)) {
+                panel.focus({ preventScroll: true });
+            }
+        }, 50);
+    }
+
+    /** focus back on the launcher, re-created when the widget closes */
+    private focusLauncherSoon() {
+        setTimeout(() => {
+            const launcher = document.getElementById('c21-launcher-button');
+            if (launcher && !this.g.isOpen) {
+                launcher.focus({ preventScroll: true });
+            }
+        }, 50);
+    }
+
+    /** Esc closes the widget (WCAG 2.1.2), unless a window inside it (preview, emoji, rating, menus) handles it */
+    onPanelEscape(event: KeyboardEvent) {
+        if (!this.g.isOpen || event.defaultPrevented) {
+            return;
+        }
+        const target = event.target as HTMLElement;
+        if (target && target.closest && target.closest('[aria-modal="true"], dialog, [role="menu"], [role="listbox"], .emoji-mart')) {
+            return;
+        }
+        if (target && target.closest && target.closest('[aria-expanded="true"]')) {
+            return;
+        }
+        event.preventDefault();
+        this.onCloseWidget();
+    }
+
     /** DDP reload widget */
     async reloadWidget() { 
         this.openCloseWidget();
@@ -1849,7 +1896,15 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
             this.triggerOnCloseEvent();
         }
         //change status to the widget
+        const focusWasInside = this.isFocusInsidePanel();
         this.g.setIsOpen(!this.g.isOpen);
+        // keyboard and screen readers (WCAG 2.4.3): opened from the launcher, the focus goes into the panel;
+        // closed from inside, it goes back to the launcher. Never when the call comes from the host page.
+        if (this.g.isOpen === true && document.hasFocus()) {
+            this.focusPanelSoon();
+        } else if (this.g.isOpen === false && focusWasInside) {
+            this.focusLauncherSoon();
+        }
         this.appStorageService.setItem(LOCALSTORAGE_KEYS.IS_OPEN, this.g.isOpen);
         //show loading if widget is open and user is not logged
         if(this.g.isOpen === true && !this.g.isLogged){

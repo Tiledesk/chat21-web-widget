@@ -28,10 +28,10 @@
     border-radius: var(--td-radius-lg);
     background: var(--td-surface);
     transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
-    // while typing: a slightly darker grey border, no accent and no ring (as in ChatGPT, 18/12/2026);
-    // the caret already says where the focus is
+    // while typing: a grey border, no accent and no ring (as in ChatGPT, 18/12/2026), dark enough
+    // to show the focus (WCAG 2.4.7, 1.4.11): --td-text-muted is 5.7:1 on white (the lighter mix was 2.2:1)
     &:focus-within {
-        border-color: color-mix(in srgb, var(--td-text-muted) 45%, var(--td-border));
+        border-color: var(--td-text-muted);
         box-shadow: none;
     }
 

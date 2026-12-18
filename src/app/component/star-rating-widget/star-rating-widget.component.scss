@@ -138,43 +138,23 @@
     margin: 20px auto;
     font-size: 1.6em;
     padding: 0px;
-    input.c21-input-star {
+    .c21-star-button {
+      // a real <button>: no native look, the star icon is the whole button
+      -webkit-appearance: none;
+      appearance: none;
+      background: none;
       border: 0;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      position: absolute !important;
-      clip: rect(1px 1px 1px 1px);
-      clip: rect(1px, 1px, 1px, 1px);
-      opacity: 0;
-    }
-    label.c21-button {
-      position: relative;
-      // float: right;
-      display: inline;
-      float: none;
+      padding: 0;
+      margin: 0 2px;
+      font: inherit;
       color: #C8C8C8;
+      cursor: pointer;
+      border-radius: var(--td-radius-sm, 8px);
+      line-height: 0;
     }
-    label.c21-button:before {
-      margin: 5px;
-      // content: "\f005";
-      // font-family: 'Font Awesome\ 5 Free';
-      display: inline-block;
-      // font-size: 1.5em;
-      font-size: 24px;
-      color: #ccc;
-      -webkit-user-select: none;
-      -moz-user-select: none;
-      user-select: none;
-    }
-    input.c21-input-star:checked ~ label.c21-button:before {
-      color: #FFC107;
-    }
-    label.c21-button:hover ~ label.c21-button:before {
-      color: #ffdb70;
-    }
-    label.c21-button:hover:before {
-      color: #FFC107;
+    .c21-star-button:focus-visible {
+      outline: 2px solid var(--td-accent, #1359BD);
+      outline-offset: 2px;
     }
   }
 
@@ -199,7 +179,7 @@
     chat-icon.star {
       color: #efefef;
     }
-    label:hover chat-icon.star,
+    .c21-star-button:hover chat-icon.star,
     chat-icon.star.active {
       color: #FFD700;
     }

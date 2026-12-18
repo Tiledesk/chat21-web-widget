@@ -1,4 +1,5 @@
-import { Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy, Optional } from '@angular/core';
+import { CustomTranslateService } from 'src/chat21-core/providers/custom-translate.service';
 import { StarRatingWidgetService } from 'src/app/providers/star-rating-widget.service';
 import { Globals } from 'src/app/utils/globals';
 import { LoggerService } from 'src/chat21-core/providers/abstract/logger.service';
@@ -29,6 +30,9 @@ export class StarRatingWidgetComponent implements OnInit {
   mouseRate: number;
   step: number;
   message: string;
+  readonly stars = [1, 2, 3, 4, 5];
+  /** accessible name of each star, in the widget language ("1 su 5, scarso") */
+  starLabels: string[] = [];
 
   // STRING (FOR TRANSLATION) PASSED IN THE TEMPLATE
   // CUSTOMER_SATISFACTION: string;
@@ -43,11 +47,18 @@ export class StarRatingWidgetComponent implements OnInit {
 
   constructor(
     public starRatingWidgetService: StarRatingWidgetService,
-    public g: Globals
+    public g: Globals,
+    @Optional() private customTranslateService?: CustomTranslateService
   ) { }
 
   ngOnInit() {
     this.step = 0;
+    const keys = this.stars.map(n => 'STAR_RATING_' + n);
+    const labels = this.customTranslateService?.translateLanguage(keys) || new Map<string, string>();
+    this.starLabels = this.stars.map((n, i) => {
+      const label = labels.get(keys[i]);
+      return label && label !== keys[i] ? label : n + '/5';
+    });
   }
 
   dowloadTranscript() {

@@ -1,3 +1,4 @@
+import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { SimpleChange } from '@angular/core';
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
@@ -11,6 +12,7 @@ describe('LinkButtonComponent', () => {
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [LinkButtonComponent],
+      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 
@@ -83,5 +85,14 @@ describe('LinkButtonComponent', () => {
     spyOn(component.onButtonClicked, 'emit');
     component.actionButtonUrl();
     expect(component.onButtonClicked.emit).not.toHaveBeenCalled();
+  });
+
+  it('is a real button, reachable and pressable from the keyboard', () => {
+    component.button = { value: 'L', link: 'u', target: 'blank' };
+    fixture.detectChanges();
+    const el = fixture.nativeElement.querySelector('.url') as HTMLButtonElement;
+    expect(el.tagName).toBe('BUTTON');
+    expect(el.type).toBe('button');
+    expect(fixture.nativeElement.querySelector('.icon-button-action').getAttribute('aria-hidden')).toBe('true');
   });
 });

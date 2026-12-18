@@ -6,6 +6,14 @@
 ### **Copyrigth**: 
 *Tiledesk SRL*
 
+# features-2612/accessibility 18/12/2026
+- **bug-fixed** (features-2612/accessibility): the chatbot reply buttons (text, action, link) are real buttons, so they can be reached with Tab and pressed with Enter or Space; in archived conversations they are aria-disabled and do nothing also from the keyboard (WCAG 2.1.1)
+- **bug-fixed** (features-2612/accessibility): the star rating works from the keyboard: one button per star with a name in the widget language ("1 su 5, scarso", new keys STAR_RATING_1-5 in it/en/es/fr) instead of hidden radios that only reacted to the mouse
+- **bug-fixed** (features-2612/accessibility): visible keyboard focus: the focus ring is 2px of panel colour plus 2px of accent (6.6:1 on white, visible also on a header in the customer colour) instead of the accent at 35% (1.8:1); the text box border while typing is --td-text-muted (5.7:1) instead of a light grey (2.2:1)
+- **bug-fixed** (features-2612/accessibility): focus on open and close: opened from the launcher the focus goes into the panel (role dialog, named after the widget title), closed from inside it goes back to the launcher; never when open/close comes from the host page
+- **added** (features-2612/accessibility): Esc closes the widget, unless a window inside it (preview, emoji, rating, menus, forms) uses the key
+- **added** (features-2612/accessibility): global .visually-hidden class (text for screen readers only), used by the rating legend that was visible because the class was not defined
+
 # features-2612/generative-ui-v1 18/12/2026
 - **changed** (features-2612/generative-ui-v1): when a person joins the conversation the chat shows a centred card with avatar, name and "si è unito alla conversazione" (new keys MEMBER_JOINED_TEXT and MEMBER_JOINED_FALLBACK_NAME in it/en/es/fr), instead of the small gray pill with the garbled text "Giulia alla chat si è unito"; bots, system and the other info messages keep the pill
 - **bug-fixed** (features-2612/generative-ui-v1): avatar initials are at most 2 (first and last word, "DP" instead of "DVD"), so they stay inside the circle; smaller letters in the conversation rows (13px); one initial on the overlapping agent avatars of the home

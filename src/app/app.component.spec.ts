@@ -149,6 +149,41 @@ describe('AppComponent', () => {
     });
   });
 
+  describe('keyboard: Esc closes the widget (WCAG 2.1.2)', () => {
+    const esc = (target: HTMLElement) => {
+      const event = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+      Object.defineProperty(event, 'target', { value: target });
+      return event;
+    };
+
+    it('closes the open widget', () => {
+      component.g.isOpen = true;
+      const spy = spyOn(component, 'onCloseWidget');
+      component.onPanelEscape(esc(document.createElement('textarea')));
+      expect(spy).toHaveBeenCalled();
+    });
+
+    it('leaves it to a window inside the widget (preview, emoji, rating)', () => {
+      component.g.isOpen = true;
+      const spy = spyOn(component, 'onCloseWidget');
+      const modal = document.createElement('div');
+      modal.setAttribute('aria-modal', 'true');
+      const inner = document.createElement('button');
+      modal.appendChild(inner);
+      component.onPanelEscape(esc(inner));
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('does nothing when another handler already used the key', () => {
+      component.g.isOpen = true;
+      const spy = spyOn(component, 'onCloseWidget');
+      const event = esc(document.createElement('div'));
+      event.preventDefault();
+      component.onPanelEscape(event);
+      expect(spy).not.toHaveBeenCalled();
+    });
+  });
+
   // it(`should have as title 'widget'`, () => {
   //   expect(component.title).toEqual('widget');
   // });
