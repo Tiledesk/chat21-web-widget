@@ -83,6 +83,21 @@
 - **changed** (features-2612/generative-ui-v1): the design tokens are written in their own style element, placed before the customer's stylesheet (cssSource): a customer theme file can now change every --td-* token, theme color and bubbles included, without !important; values that could break out of the CSS rule are ignored; the token defaults have no specificity (:where), because launch.js loads the widget stylesheet at the end of the iframe body, after the tokens and the customer's file
 - **fixed** (features-2612/generative-ui-v1): the redesigned conversation and home headers keep the classes they had before (.c21-header, .c21-header-button, .c21-title), so the customers' stylesheets (cssSource) written for them keep working; the old .c21-header layout rules skip them
 - **fixed** (features-2612/generative-ui-v1): a project that still sends the old default colors (e.g. themeColor #2a6ac1 saved by older dashboards) gets the whole new look: the old defaults become the new ones (#2B50E8, #F4F6FA, #1A2234) before they are used, instead of the new layout with the old blue on bubbles, send and buttons
+# 5.5.0-rc4
+- **changed** (features-2612/generative-ui-v1): new look from design tokens (--td-*): Inter font, accent #1359BD, 20px panel corners; customized colors, fonts and customer CSS keep working
+- **changed** (features-2612/generative-ui-v1): home with a band in the theme color, welcome in Inter 28px, "Nuova conversazione" card with send arrow, reply time, available agents and recent conversations
+- **changed** (features-2612/generative-ui-v1): conversation header and launcher restyled, vertical theme gradient, unread badge on the launcher
+- **changed** (features-2612/generative-ui-v1): messages as in ChatGPT: light blue user bubble, AI answers as plain text, Inter 14px, cleaner markdown
+- **changed** (features-2612/generative-ui-v1): composer in one card: attach and emoji on the left, mic and voice/send on the right; "Chiudi chat" next to Powered by
+- **changed** (features-2612/generative-ui-v1): recording with red dot and timer, restyled audio preview, scroll to bottom button as in ChatGPT
+- **changed** (features-2612/generative-ui-v1): department choice, pre-chat form and all conversations aligned to the mockups: new titles and texts, simple rows, close button in the bar
+- **added** (features-2612/generative-ui-v1): search, open/closed sections and "Nuova conversazione" button in all conversations
+- **bug-fixed** (features-2612/generative-ui-v1): avatar initials at most 2 and always white
+- **bug-fixed** (features-2612/generative-ui-v1): conversation times in the widget language ("2 min fa", "adesso")
+- **bug-fixed** (features-2612/generative-ui-v1): single focus line on "Nuova conversazione"; "vedi tutte" works again
+- **bug-fixed** (features-2612/generative-ui-v1): voice mode keeps the typed text and the message layout; microphone no longer stays on after a quick click
+- **bug-fixed** (features-2612/generative-ui-v1): emoji picker no longer cut; audio waveform in the theme color
+- **added** (features-2612/generative-ui-v1): new translation keys for voice, recording, department, pre-chat form and search (it, en, es, fr)
 
 # 5.5.0-rc3
 - **changed** (features-2612/multiple-attachments): tapping an image opens it full screen inside the widget, white background and close button top right (no more new browser tab)
