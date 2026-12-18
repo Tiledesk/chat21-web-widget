@@ -62,6 +62,8 @@
   "INFO_SUPPORT_USER_ADDED_YOU_VERB": "ont été ajoutés à ",
   "INFO_SUPPORT_USER_ADDED_COMPLEMENT": "rejointe",
   "INFO_SUPPORT_USER_ADDED_VERB": "la discussion",
+  "MEMBER_JOINED_TEXT": "a rejoint la conversation",
+  "MEMBER_JOINED_FALLBACK_NAME": "Un agent",
   "INFO_SUPPORT_CHAT_REOPENED": "Discussion rouvert",
   "INFO_SUPPORT_CHAT_CLOSED": "Discussion fermé",
   "INFO_SUPPORT_LEAD_UPDATED": "Prospect mis à jour",

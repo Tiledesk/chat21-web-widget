@@ -62,6 +62,8 @@
   "INFO_SUPPORT_USER_ADDED_YOU_VERB": "have been added to ",
   "INFO_SUPPORT_USER_ADDED_COMPLEMENT": "joined",
   "INFO_SUPPORT_USER_ADDED_VERB": "the chat",
+  "MEMBER_JOINED_TEXT": "joined the conversation",
+  "MEMBER_JOINED_FALLBACK_NAME": "An agent",
   "INFO_SUPPORT_CHAT_REOPENED": "Chat reopened",
   "INFO_SUPPORT_CHAT_CLOSED": "Chat closed",
   "INFO_SUPPORT_LEAD_UPDATED": "Lead updated",

@@ -97,7 +97,8 @@
                   @if (messageType(MESSAGE_TYPE_INFO, message)) {
                     <div class="msg_info_container">
                       <chat-info-message class="messages"
-                        [message]="message">
+                        [message]="message"
+                        [baseLocation]="baseLocation">
                       </chat-info-message>
                     </div>
                   }

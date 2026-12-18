@@ -1,3 +1,17 @@
+@if (isMemberJoined) {
+    <div class="member-joined"
+        tooltip="{{message.timestamp | dateAgo}} ({{message.timestamp | date:'shortDate'}} {{message.timestamp | date:'HH:mm:ss'}})" placement="left">
+        <div class="member-joined-avatar">
+            <chat-avatar-image
+                [senderID]="memberId"
+                [senderFullname]="memberName"
+                [baseLocation]="baseLocation">
+            </chat-avatar-image>
+        </div>
+        <div class="member-joined-name">{{ memberName }}</div>
+        <div class="member-joined-text">{{ memberJoinedText }}</div>
+    </div>
+} @else {
 <div class="info-container">
     <div class="spinner">
         <div class="bounce3"></div>
@@ -19,4 +33,4 @@
         <div class="bounce3"></div>
     </div>
 </div>
-  
+}
