@@ -30,7 +30,9 @@ p {
     letter-spacing: normal;
     font-stretch: normal;
     font-variant: normal;
-    font-weight: 400; // was 300: Inter at 300 is too light for body text
+    // light in the AI answer (--td-message-font-weight, conversation-content), regular elsewhere
+    font-weight: var(--td-message-font-weight, 400);
+    word-spacing: var(--td-message-word-spacing, normal);
     overflow: hidden;
 }
 

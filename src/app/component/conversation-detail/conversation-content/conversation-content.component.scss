@@ -273,7 +273,10 @@
                             max-width: calc(100% - 28px);
                             margin: auto 14px;
                             --td-message-padding: var(--td-ai-message-padding);
-                            --td-message-line-height: var(--td-line-height-message);
+                            // same type in text (chat-text) and voice (chat-audio-sync) answers
+                            --td-message-line-height: var(--td-ai-line-height);
+                            --td-message-font-weight: var(--td-ai-font-weight);
+                            --td-message-word-spacing: var(--td-ai-word-spacing);
                             // the customer's font size when customized (ThemeService), else 14px,
                             // never smaller than the default size
                             --td-message-font-size: var(--td-ai-font-size, max(var(--td-text-message), var(--font-size-bubble-message, 14px)));

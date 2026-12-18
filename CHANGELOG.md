@@ -7,6 +7,7 @@
 *Tiledesk SRL*
 
 # features-2612/generative-ui-v1 17/12/2026
+- **bug-fixed** (features-2612/generative-ui-v1): AI answers look the same in text and voice conversations: light weight, 23px lines, words 6px apart, #0D0D0D, 12px above and below, as in the voice answers (shared variables in chat-text and chat-audio-sync)
 - **changed** (features-2612/generative-ui-v1): composer laid out as in ChatGPT: attachment and emoji on the left; mic, then one round button on the right (voice while the field is empty, send as soon as there is text); no "Parla" label
 - **changed** (features-2612/generative-ui-v1): "Chiudi chat" moved from the composer to the bottom row: powered by on the left, "Chiudi chat" on the right, both quiet text links with the same roll over (darker text, underlined label)
 - **changed** (features-2612/generative-ui-v1): messages as in ChatGPT: user bubble #E4F1FE with #092241 text, 18px radius without tail; AI answer as plain text #0D0D0D; Inter 14px with 22px lines for user, AI and the prompt field (16px on touch screens, so iOS does not zoom the page)

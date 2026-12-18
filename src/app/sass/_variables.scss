@@ -40,6 +40,11 @@
     --td-text-message: 14px;            // message text, user and AI, and the prompt field (reference: langchain.com chat)
     --td-line-height: 1.5;
     --td-line-height-message: 1.57;     // 22px lines at 14px (reference: langchain.com chat)
+    // AI agent answer, text or voice (tts): light weight, 23px lines at 14px, words 6px apart,
+    // the look of the voice conversations (chat-audio-sync), the reference for every bot message
+    --td-ai-font-weight: 300;
+    --td-ai-line-height: 1.65;
+    --td-ai-word-spacing: 0.15em;
     --td-message-text: #0D0D0D;         // message text (AI answer, prompt field), as in ChatGPT
     --td-paragraph-gap: 0.75em;         // space between paragraphs, lists and headings in a message
 
@@ -87,7 +92,7 @@
     --td-ai-message-bg: transparent;
     --td-ai-message-text: var(--td-message-text);
     --td-ai-message-radius: 0;
-    --td-ai-message-padding: 2px 0;
+    --td-ai-message-padding: 12px 0;    // the air around the voice answers, text aligned with the buttons below
 }
 
 // touch screens: messages and prompt field at 16px, the same size, because iOS zooms the page
