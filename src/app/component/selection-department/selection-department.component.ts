@@ -6,6 +6,8 @@ import { AppStorageService } from 'src/chat21-core/providers/abstract/app-storag
 import { LoggerService } from 'src/chat21-core/providers/abstract/logger.service';
 import { DepartmentModel } from 'src/models/department';
 import { LOCALSTORAGE_KEYS } from 'src/app/utils/constants';
+import { CustomTranslateService } from 'src/chat21-core/providers/custom-translate.service';
+import { openPoweredByLink, translatedLabel } from 'src/app/utils/utils';
 
 @Component({
     selector: 'chat-selection-department',
@@ -21,6 +23,7 @@ export class SelectionDepartmentComponent implements OnInit, AfterViewInit {
     // ========= begin:: Input/Output values ===========//
     @Output() onDepartmentSelected = new EventEmitter<any>();
     @Output() onClose = new EventEmitter();
+    @Output() onCloseWidget = new EventEmitter();   // the close button of the bar: closes the panel
     @Output() onOpen = new EventEmitter();
     @Output() onBeforeDepartmentsFormRender = new EventEmitter();
     // @Input() token: string;
@@ -28,6 +31,9 @@ export class SelectionDepartmentComponent implements OnInit, AfterViewInit {
 
     // ========= begin:: component variables ======= //
     departments: DepartmentModel[];
+    translationMap: Map<string, string>;
+    openPoweredByLink = openPoweredByLink;
+    label = (key: string, fallback = '') => translatedLabel(this.translationMap, key, fallback);
     private logger: LoggerService = LoggerInstance.getInstance();
     // isLogged: boolean;
     // projectid: string;
@@ -37,11 +43,13 @@ export class SelectionDepartmentComponent implements OnInit, AfterViewInit {
         private elementRef: ElementRef,
         public g: Globals,
         public appStorageService: AppStorageService,
+        private customTranslateService: CustomTranslateService,
     ) {
     }
 
     ngOnInit() {
         this.logger.debug('[SELECT-DEP] ngOnInit');
+        this.translationMap = this.customTranslateService.translateLanguage(['DEPARTMENT_TITLE', 'DEPARTMENT_SUBTITLE']);
         this.elementRef.nativeElement.querySelector('#chat21-selection-department').style.setProperty('--backgroundColor', this.g.themeForegroundColor);
         this.elementRef.nativeElement.querySelector('#chat21-selection-department').style.setProperty('--textColor', this.g.themeColor);
         this.elementRef.nativeElement.querySelector('#chat21-selection-department').style.setProperty('--hoverBackgroundColor', this.g.themeColor);
@@ -173,6 +181,11 @@ export class SelectionDepartmentComponent implements OnInit, AfterViewInit {
     closePage() {
         this.logger.debug('[SELECT-DEP] closePage');
         this.onClose.emit();
+    }
+
+    closeWidget() {
+        this.logger.debug('[SELECT-DEP] closeWidget');
+        this.onCloseWidget.emit();
     }
 
     @HostListener('keydown.escape', ['$event'])

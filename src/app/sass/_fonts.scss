@@ -1,0 +1,20 @@
+// =========== FONTS =============== //
+// Self-hosted, latin subset, variable weight (OFL licences next to the files).
+// No request to third-party font CDNs from the customers' sites.
+// font-display: swap -> the text shows at once in the fallback font.
+
+@font-face {
+    font-family: 'Inter';
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url('./fonts/inter-latin-wght.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Space Grotesk';
+    font-style: normal;
+    font-weight: 300 700;
+    font-display: swap;
+    src: url('./fonts/space-grotesk-latin-wght.woff2') format('woff2');
+}

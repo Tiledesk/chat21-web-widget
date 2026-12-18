@@ -1,334 +1,153 @@
+// "Le tue conversazioni" (mockup 18/12/2026): the page bar, a search field, the open conversations
+// and then the closed ones in rows as the home, "Nuova conversazione" and "Powered by" at the bottom.
+// Shared page look in src/app/sass/_page.scss; values from the design tokens only.
+@use 'src/app/sass/page' as page;
+
 #c21-app-list-all-conversations {
-    position: relative;
-    display: block;
-    width: 100%;
-    height: auto;
-    font-size: 10px;
+    @include page.root;
 
-    background-color: #ffffff;
-    width: 100%;
-    height: 100%;
-    position: relative;
-    margin: 0px;
-    padding: 0px;
+    /*********  header **********/
+    .c21-header.td-allconv-header {
+        @include page.header;
+    }
+    .td-allconv-btn {
+        @include page.header-btn;
+    }
 
-    .c21-header {
-        overflow: hidden;
-        width: 100%;
-        height: var(--chat-header-height);
-        position: relative;
+    /*********  search **********/
+    // 40px tinted field, 12px from the panel: the rows below line up with its edges
+    .td-allconv-search {
+        flex-shrink: 0;
+        box-sizing: border-box;
+        height: 40px;
+        margin: 16px 12px 0;
+        padding: 0 12px 0 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        border-radius: var(--td-radius-md);
+        background-color: var(--td-surface-2);
+        color: var(--td-text-muted);
+        --chat-icon-size: 16px;
+        transition: box-shadow 150ms ease-out;
+
+        &:focus-within {
+            box-shadow: inset 0 0 0 1px var(--td-accent);
+        }
+    }
+    // the id beats the global "input { font-size: 16px !important }" (app.component.scss); on touch
+    // screens 16px stays, or iOS zooms the page on focus
+    .td-allconv-search .td-allconv-search__input {
+        flex: 1 1 auto;
+        min-width: 0;
+        height: 100%;
         margin: 0;
         padding: 0;
-
-        .c21-title {
-            position: absolute;
-            left: 50px;
-            right: 100px;
-            display: flex;
-            align-items: center;
-            width: auto;
-            height: 42px;
-            padding: 0px;
-            margin: 5px 0px;
-            font-size: 1.6em;
-            font-weight: 500;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+        border: none;
+        outline: none;
+        background: transparent;
+        color: var(--td-text);
+        font-family: var(--td-font-body);
+        font-size: 13px !important;
+        line-height: 18px;
+        -webkit-appearance: none;
+        appearance: none;
+        &::placeholder {
+            color: var(--td-text-muted);
+            opacity: 1;
         }
-    
-        .titleText {
-            position: relative;
-            font-size: 1em;
-            line-height: 40px;
-            text-align: left;
+        &::-webkit-search-cancel-button {
+            cursor: pointer;
+        }
+        @media (pointer: coarse) {
+            font-size: 16px !important;
+        }
+    }
+
+    /*********  body **********/
+    .c21-body {
+        @include page.body;
+    }
+    .td-allconv-list {
+        box-sizing: border-box;
+        width: 100%;
+        max-width: 560px;           // wide panel (max, top, fullscreen): the column stays readable
+        margin: 0 auto;
+        padding: 0 12px 12px;
+
+        // rows of chat-list-conversations as in the home: rounded, without dividers
+        // (custom properties read by list-conversations.component.scss); the hover background
+        // goes from 12px to 12px, the content stays at 20px, in line with the section titles
+        --td-conv-row-height: 56px;
+        --td-conv-row-pad-x: 8px;
+        --td-conv-row-radius: var(--td-radius-md);
+        --td-conv-row-divider: none;
+    }
+    // "Aperte", "Chiuse"
+    .td-allconv-section {
+        margin: 12px 8px 8px;
+        padding: 0;
+        font-family: var(--td-font-body);
+        font-size: var(--td-text-sm);
+        font-weight: 600;
+        line-height: 16px;
+        color: var(--td-text-muted);
+    }
+    .td-allconv-section ~ .td-allconv-section {
+        margin-top: 16px;
+    }
+    .td-allconv-empty {
+        margin: 24px 8px;
+        font-size: 13px;
+        line-height: 19px;
+        color: var(--td-text-muted);
+        text-align: center;
+    }
+
+    /*********  footer **********/
+    .td-allconv-footer {
+        flex-shrink: 0;
+        box-sizing: border-box;
+        width: 100%;
+        max-width: 560px;
+        margin: 0 auto;
+        padding: 12px 20px 0;
+    }
+    // the id beats the global "#tiledesk-container button.c21-button-primary" (40px, margin 25px)
+    button.c21-button-primary.td-allconv-new {
+        box-sizing: border-box;
+        width: 100%;
+        height: 48px;
+        margin: 0 0 8px;
+        padding: 0 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: none;
+        border-radius: 14px;
+        background-color: var(--td-accent);
+        color: var(--td-on-accent);
+        font-family: var(--td-font-body);
+        font-size: var(--td-text-md);
+        font-weight: 600;
+        line-height: normal;
+        cursor: pointer;
+        transition: background-color 150ms ease-out;
+
+        &:hover {
+            background-color: var(--td-accent-hover);
+        }
+        &:focus-visible {
+            outline: none;
+            box-shadow: 0 0 0 2px var(--td-surface), 0 0 0 4px var(--td-accent);
+        }
+        .c21-label-button {
             margin: 0;
+            font-size: inherit;
             font-weight: inherit;
         }
-        .avatar-project {
-            position: relative;
-            padding: 0;
-            margin: 0;
-            margin: 0 10px 0 0;
-            float: left;
-            height: 42px;
-            width: 42px;
-            line-height: 42px;
-        }
-        .avatar-placeholder {
-            font-size: 16px;
-        }
-        .avatar-image {
-            max-width: 30px;
-            max-height: 30px;
-            margin: 6px;
-        }
-
-        .c21-header-container{
-            position: relative;
-            height: 100%;
-            width: 100%;
-            margin: 0 auto;
-
-            .c21-header-content {
-                position: absolute;
-                top: 0;
-                left: 0;
-                width: 100%;
-                height: 100%;
-
-                // .c21-header-button{
-                //     height: 100%;
-                //     display: flex;
-                //     align-items: center;
-                //     margin: 0 10px 0 10px;
-                //     cursor: pointer;
-
-                //     &.c21-right{
-                //         float: right;
-                //     }
-                //     &.c21-left{
-                //         float: left;
-                //     }
-                //     &.c21-close{
-                //         display: none;
-                //     }
-                // }
-
-                // .c21-title {
-                //     position: absolute;
-                //     left: 0;
-                //     display: inline-block;
-                //     width: calc(100% - 190px);
-                //     height: 1.6em;
-                //     line-height: 1.6em;
-                //     padding: 0px;
-                //     margin: 10px 75px;
-                //     text-align: center;
-                //     font-size: 1.6em;
-                //     font-weight: 500;
-                //     white-space: nowrap;
-                //     overflow: hidden;
-                //     text-overflow: ellipsis;             
-                // }
-
-                .c21-header-writing{
-                    position: absolute;
-                    bottom: 3px;
-                    width: 100%;
-                    text-align: center;
-                    margin: 0px;
-                    padding: 0px;
-                    font-size: 1.1em;
-                    color: #ffffff;
-                }
-            }
-        }
     }
-
-
-
-
-
-
-    .c21-pallozzo{
-        display: inline;
-    }
-
-    
-    .c21-ball {
-        position: relative;
-        // border: 2px solid #ffffff;
-        width: 52px;
-        height: 52px;
-        border-radius: 50%;
-        margin: 0;
-        display: inline-flex;
-        align-items: center;
-        text-align: center;
-        margin-left: -10px;
-        .c21-ball-label {
-            color: #ffffff;
-            margin: auto;
-            font-size: 20px;
-            user-select: none;
-            font-weight: 500;
-        }
-        .c21-avatar-image {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            margin: 0;
-            background-repeat: no-repeat;
-            background-position: center;
-            background-size: cover;
-            border-radius: 50%;
-        }
-    }
-
-    .c21-body {
-        position: relative;
-        display: block;
-        width: 100%;
-        height: calc( 100% - 52px );
-        top: 0px;
-        font-size: 1em;
-        -webkit-box-shadow: none;
-        box-shadow: none;
-        overflow: auto;
-
-
-        .c21-item-conversation {
-            width: 100%;
-            height: auto;
-            position: relative;
-            margin: auto;
-            padding: 0px 0px;
-            cursor: pointer;
-            -webkit-appearance: initial;
-            border: none;
-            border-bottom: 1px solid var(--light-gray);
-            background-color: #ffffff;
-            text-align: left;
-            
-            .c21-body-conv{
-                position: relative;
-                // border-top: 1px solid #eee;
-                // width: calc(100% - 48px);
-                width: auto;
-                margin: 0 24px;
-                position: relative;
-                display: flex;
-                align-items: center;
-                height: 80px;
-                text-align: left;
-  
-                .c21-left-conv {
-                    width: auto;
-                    height: 100%;
-                    float: left;
-                    display: flex;
-                    align-items: center;
-
-                    .c21-icon-avatar {
-                        position: relative;
-                        padding: 0;
-                        margin: 0;
-                        height: 40px;
-                        width: 40px;
-                        min-height: 40px;
-                        min-width: 40px;
-                        line-height: 40px;
-                        border-radius: 50%;
-                        overflow: hidden;
-                        background-color: #ffffff;
-                        .c21-avatar-placeholder {
-                            position: absolute;
-                            top: 0;
-                            left: 0;
-                            width: 100%;
-                            height: 100%;
-                            border-radius: 50%;
-                            text-align: center;
-                            font-size: 14px;
-                            color: #ffffff;
-                            font-weight: 500;
-                        }
-                        .c21-avatar-image {
-                            position: absolute;
-                            top: 0;
-                            left: 0;
-                            width: 100%;
-                            height: 100%;
-                            margin: 2px 0 0 0;
-                            background-repeat: no-repeat;
-                            background-position: center;
-                            background-size: cover;
-                        }
-                    }
-                }
-
-                .c21-right-conv {
-                    width: calc( 100% - 65px);
-                    margin-left: 15px;
-                    height: auto;
-                    float: left;
-                    padding: 17px 0;
-                    .c21-last-time {
-                        font-size: 0.8em;
-                        color: #aaaaaa;
-                        float: right;
-                        display: block;
-                        padding: 0;
-                        margin: 0;
-                        width: auto;
-                        height: auto;
-                    }
-                    .c21-name {
-                        font-weight: 700;
-                        color: #3a3c4c;
-                        font-size: 1.3em;
-                        line-height: 1.7;
-                        min-height: 20px;
-                    }
-                    .c21-msg {
-                        font-weight: 200;
-                        color: #3a3c4c;
-                        font-size: 1.3em;
-                        line-height: 1.7;
-                        max-height: 21px;
-                        
-                    }
-                    .not-read.c21-msg {
-                        font-weight: 500;
-                    }
-                }
-            }
-        }
-    
-        .c21-item-conversation:hover,
-        .c21-item-conversation:focus,
-        .c21-item-conversation:active {
-            // outline-width: 0px;
-            background-color: #fafafa;
-        }
-        
-    }
-
-
-    .c21-divBudge {
-        position: absolute;
-        top: 40px;
-        left: inherit;
-        right: 10px ;//0px;
-        width: 10px;
-        height: 10px;
-        min-width: 10px;
-        font-size: 1.2em;
-        line-height: 10px;
-        border-radius: 50%;
-        background-color: red;
-        color: white;
-        font-weight: bold;
-        padding: 0px;
-        text-align: center;
-        margin-right: 0px;
-        display: inline-block;
-    }
-      
-    .c21-lablel-close{
-        border: 1px solid #e2e2e2;
-        background-color: #ececec;
-        padding: 4px;
-        border-radius: 4px;
-        position: absolute;
-        right: 0px;
-        bottom: 2px;
-        margin-right: -10px;
-        color: #858585;
-        font-weight: 500;
+    .td-page-powered {
+        @include page.powered;
     }
 }
-  

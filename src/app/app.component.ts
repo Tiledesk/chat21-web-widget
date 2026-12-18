@@ -34,9 +34,11 @@ import { Triggerhandler } from 'src/chat21-core/utils/triggerHandler';
 /** OTHERS */
 import { AppConfigService } from './providers/app-config.service';
 import { GlobalSettingsService } from './providers/global-settings.service';
+import { ThemeService } from './providers/theme.service';
 import { TranslatorService } from './providers/translator.service';
 // UTILS
 import * as dayjs from 'dayjs';
+import { setDateAgoLanguage } from './pipe/date-ago.pipe';
 import { MessageModel } from 'src/chat21-core/models/message';
 import { AUTH_STATE_CLOSE, AUTH_STATE_OFFLINE, AUTH_STATE_ONLINE, CHANNEL_TYPE, TYPE_MSG_FILE, TYPE_MSG_IMAGE, URL_SOUND_LIST_CONVERSATION } from 'src/chat21-core/utils/constants';
 import { supports_html5_storage } from 'src/chat21-core/utils/utils';
@@ -151,7 +153,8 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
     public imageRepoService: ImageRepoService,
     public typingService: TypingService,
     public presenceService: PresenceService,
-    public uploadService: UploadService
+    public uploadService: UploadService,
+    private themeService: ThemeService
   ){}
 
 
@@ -371,6 +374,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
                     const browserLang = this.translatorService.getLanguage();
                     // moment.locale(browserLang)
                     dayjs.locale(browserLang)
+                    setDateAgoLanguage(browserLang) // "2 minuti fa" in the widget language (dayjs had no locale files)
                     this.translatorService.translate(this.g);
                 }).then(() => {
                     /** INIT  */
@@ -519,7 +523,11 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
                 // this.initConversationsHandler(this.g.tenant, that.g.senderId);
                 /* If singleConversation mode is active wait to showWidget: do it later in initConversationsHandler */
                 const hasBotsRules = Array.isArray(this.g.botsRules) && this.g.botsRules.length > 0;
-                if ((autoStart || hasBotsRules) && !that.g.singleConversation) { 
+                const botRulesEnabled = this.g.project.profile?.customization?.rules;
+                this.logger.log('botRulesEnabled ----------------->', botRulesEnabled);
+                this.logger.log('hasBotsRules ----------------->', hasBotsRules);
+                this.logger.log('autoStart ----------------->', autoStart);
+                if ((autoStart || (hasBotsRules && botRulesEnabled)) && !that.g.singleConversation) { 
                     that.showWidget();
                 }
 
@@ -547,10 +555,17 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
                 // that.hideWidget();
                 // that.g.setParameter('isShown', false, true);
                 that.triggerOnAuthStateChanged(that.stateLoggedUser);
+                /**
+                 * Auto-authenticate if:
+                 * - autoStart is true
+                 * - onPageChangeVisibilityDesktop is open
+                 * - onPageChangeVisibilityMobile is open
+                 * - botsRules is enabled and not empty
+                 */
                 const shouldAutoAuthenticate = autoStart ||
                     this.g.onPageChangeVisibilityDesktop === 'open' ||
                     this.g.onPageChangeVisibilityMobile === 'open' ||
-                    (Array.isArray(this.g.botsRules) && this.g.botsRules.length > 0)
+                    (Array.isArray(this.g.botsRules) && this.g.botsRules.length > 0 && this.g.project.profile?.customization?.rules)
                     // || this.g.hasCalloutInWidgetConfig;
                 if (shouldAutoAuthenticate) {
                     that.authenticate();
@@ -2164,6 +2179,14 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
      * MODAL ALL CONVERSATION:
      * close all-conversation
      */
+    /** "Nuova conversazione" at the bottom of all conversations: the page closes, then the usual flow
+     *  (department choice and pre-chat form when they apply) */
+    onNewConversationFromAllConversations() {
+        this.logger.debug('[APP-COMP] new conversation from all conversations');
+        this.isOpenAllConversation = false;
+        this.onNewConversation();
+    }
+
     onCloseAllConversation() {
         this.logger.debug('[APP-COMP] Close all conversation');
         const isOpenHomeTEMP = this.isOpenHome;
@@ -2429,13 +2452,8 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         this.styleMapConversation.set('buttonHoverTextColor', this.g.buttonHoverTextColor)
         this.styleMapConversation.set('iconColor', '#5f6368')
 
-        this.el.nativeElement.style.setProperty('--button-in-msg-background-color', this.g.bubbleSentBackground)
-        this.el.nativeElement.style.setProperty('--button-in-msg-font-size', this.g.buttonFontSize)
-        this.el.nativeElement.style.setProperty('--button-in-msg-font-family', this.g.fontFamily)
-        this.el.nativeElement.style.setProperty('--chat-header-height', this.g.hideHeaderConversation? '0px': null)
-        this.el.nativeElement.style.setProperty('--font-size-bubble-message', this.g.fontSize)
-        this.el.nativeElement.style.setProperty('--font-family-bubble-message', this.g.fontFamily)
-        this.el.nativeElement.style.setProperty('--chat-footer-close-button-height', this.g.closeChatInConversation? '30px': '0px')
+        // design tokens and legacy CSS variables, written in one place
+        this.themeService.apply(this.g, this.el.nativeElement)
 
     }
 

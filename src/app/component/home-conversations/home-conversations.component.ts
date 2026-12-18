@@ -1,4 +1,5 @@
 
+import { resolvePhoto } from 'src/app/utils/photo-cache';
 import { Component, EventEmitter, Input, OnDestroy, OnInit, Output, ChangeDetectionStrategy } from '@angular/core';
 
 import { Subscription } from 'rxjs';
@@ -129,6 +130,7 @@ export class HomeConversationsComponent implements OnInit, OnDestroy {
     this.availableAgents = this.g.availableAgents.slice(0, 5)
     this.availableAgents.forEach(agent => {
       agent.imageurl = this.imageRepoService.getImagePhotoUrl(agent.id)
+      this.loadAgentPhoto(agent)
     })
 
     //this.logger.debug('senderId: ', this.senderId]);
@@ -214,6 +216,12 @@ export class HomeConversationsComponent implements OnInit, OnDestroy {
       return false;
     }
     return this.imageLoadedMap.get(agent.id) === true;
+  }
+
+  /** Photo of an available agent, asked once for the whole widget and remembered for 24 hours (utils/photo-cache). */
+  private loadAgentPhoto(agent: UserAgent) {
+    if (!agent?.imageurl) return;
+    resolvePhoto(agent.imageurl).then(ok => ok ? this.onImageLoad(agent) : this.onImageError(agent));
   }
 
   /**

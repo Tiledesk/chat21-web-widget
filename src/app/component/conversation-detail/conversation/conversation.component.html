@@ -29,6 +29,7 @@
       [stylesMap]="stylesMap"
       [translationMap]="translationMapHeader"
       [widgetTitle]="$safeNavigationMigration(g?.project?.widgetTitle)"
+      [responderKind]="lastServerSenderKind"
       [build_version]="g?.singleConversation? $safeNavigationMigration(g?.BUILD_VERSION): null"
       [windowContext]="$safeNavigationMigration(g?.windowContext)"
       [isMenuShow]="isMenuShow"
@@ -110,7 +111,10 @@
     [baseLocation]="$safeNavigationMigration(g?.baseLocation)"
     [translationMap]="translationMapPreview"
     [stylesMap]="stylesMap"
+    [fileUploadAccept]="$safeNavigationMigration(g?.fileUploadAccept)"
     (onSendAttachment)="onSendAttachment($event)"
+    (onAddAttachments)="onAddAttachments($event)"
+    (onRemoveAttachment)="onRemoveAttachment($event)"
     (onCloseModalPreview)="onCloseModalPreview()">
   </chat-conversation-attachment-preview>
 }
@@ -134,7 +138,7 @@
       class="c21-button-clean"
       [attr.aria-label]="translationMapContent?.get('BUTTON_SCROLL_TO_BOTTOM') || 'Scroll to last message'"
       (click)="scrollToBottom()">
-      <chat-icon name="chevron-down" class="icon-lg"></chat-icon>
+      <chat-icon name="arrow-down"></chat-icon>
       @if (messagesBadgeCount!=0) {
         <span id="chat21-divBudge" class="c21-divBudge" aria-hidden="true">{{messagesBadgeCount}}</span>
       }

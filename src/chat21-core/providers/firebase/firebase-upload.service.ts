@@ -106,7 +106,7 @@ export class FirebaseUploadService extends UploadService {
 
   }
 
-  public uploadFile(userId: string, upload: UploadModel): Promise<{downloadURL: string, src: any}> {
+  public uploadFile(userId: string, upload: UploadModel): Promise<{downloadURL: string, src: any, filename?: string}> {
     const that = this;
     const uid = this.createGuid();
     const urlImagesNodeFirebase = '/public/images/' + userId + '/' + uid + '/' + upload.file.name;
@@ -156,7 +156,7 @@ export class FirebaseUploadService extends UploadService {
         that.logger.debug('[FIREBASEUploadSERVICE] Upload is complete', upload);
         
         const downloadURL = await uploadTask.snapshot.ref.getDownloadURL();
-        resolve({downloadURL: downloadURL, src: downloadURL})
+        resolve({downloadURL: downloadURL, src: downloadURL, filename: urlImagesNodeFirebase})
         // that.BSStateUpload.next({upload: upload});
 
       });

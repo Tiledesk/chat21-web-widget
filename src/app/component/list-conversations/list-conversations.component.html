@@ -7,17 +7,9 @@
         (click)="openConversationByID(conversation)">
         <div class="c21-body-conv">
           <div class="c21-left-conv">
-            <div class="c21-ball" [ngStyle]="{'background': isImageLoaded(conversation) ? 'transparent' : 'linear-gradient(rgb(255,255,255) -125%, ' + conversation.color + ')'}">
+            <div class="c21-ball" [ngStyle]="{'background': isImageLoaded(conversation) ? 'transparent' : conversation.color}">
               @if (!isImageLoaded(conversation)) {
                 <span class="c21-ball-label" aria-hidden="true">{{conversation?.avatar}}</span>
-              }
-              @if (conversation?.image) {
-                <img
-                  [src]="conversation.image"
-                  alt=""
-                  style="display: none;"
-                  (load)="onImageLoad(conversation)"
-                  (error)="onImageError(conversation)">
               }
               @if (isImageLoaded(conversation)) {
                 <div #avatarImage class="c21-avatar-image" [style.background-image]="'url(' + conversation.image + ')'"></div>
@@ -30,25 +22,25 @@
             <!-- --- IMAGE PREVIEW ICON ---- -->
             @if (conversation?.type ==='image') {
               <div [class.not-read]="conversation?.is_new" class="c21-msg" style="float: left; margin-right: 5px;">
-                <chat-icon name="image" [color]="'#000000'"></chat-icon>
+                <chat-icon name="image"></chat-icon>
               </div>
             }
             <!-- --- ATTACHMENT ICON ---- -->
             @if (conversation.type !== 'image' && conversation.type !== 'text') {
               <div [class.not-read]="conversation.is_new" class="c21-msg" style="float: left; margin-right: 5px;">
-                <chat-icon name="paperclip" [color]="'#000000'"></chat-icon>
+                <chat-icon name="paperclip"></chat-icon>
               </div>
             }
             <!-- --- LAST MESSAGE ---- -->
-            <div [class.not-read]="conversation.is_new" [class.archived]="conversation.archived" class="truncate c21-msg">{{conversation.last_message_text}}</div>
+            <div [class.not-read]="conversation.is_new" [class.archived]="conversation.archived" [class.c21-msg--two-marks]="conversation.is_new && conversation.archived && showClosedIcon" class="truncate c21-msg">{{conversation.last_message_text}}</div>
           </div>
           @if (conversation.is_new) {
-            <div [ngStyle]="{ 'background-color': stylesMap.get('themeColor') }" class="c21-divBudge" aria-hidden="true">{{conversation.badge}}</div>
+            <div class="c21-divBudge" [class.c21-divBudge--before-clock]="conversation.archived && showClosedIcon" aria-hidden="true">{{conversation.badge}}</div>
           }
-          @if (conversation.archived) {
+          @if (conversation.archived && showClosedIcon) {
             <div class="c21-icon-archived-chat">
               <span class="c21-header-button c21-right c21-close" [attr.aria-label]="translationMap.get('CLOSED')" role="img">
-                <chat-icon name="history" class="icon-lg" [color]="'#aaaaaa'"></chat-icon>
+                <chat-icon name="history"></chat-icon>
               </span>
             </div>
           }

@@ -37,6 +37,8 @@ export class ConversationHeaderComponent implements OnInit, OnChanges {
   @Input() stylesMap: Map<string, string>
   @Input() translationMap: Map< string, string>;
   @Input() widgetTitle: string;
+  /** Who answered last ('bot' = AI agent): the avatar turns violet with the voice icon. */
+  @Input() responderKind: 'bot' | 'human' | null = null;
   @Input() build_version: string;
   @Output() onBack = new EventEmitter();
   @Output() onCloseWidget = new EventEmitter();

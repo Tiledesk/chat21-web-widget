@@ -7,6 +7,7 @@ import { Globals } from 'src/app/utils/globals';
 import { AppStorageService } from 'src/chat21-core/providers/abstract/app-storage.service';
 import { CustomLogger } from 'src/chat21-core/providers/logger/customLogger';
 import { LoggerInstance } from 'src/chat21-core/providers/logger/loggerInstance';
+import { CustomTranslateService } from 'src/chat21-core/providers/custom-translate.service';
 
 import { PrechatFormComponent } from './prechat-form.component';
 
@@ -24,6 +25,7 @@ class ChatFormBuilderStubComponent {
   @Output() onErrorRenderForm = new EventEmitter<void>();
 }
 
+import { IconComponent } from '../../icon/icon.component';
 describe('PrechatFormComponent', () => {
   let component: PrechatFormComponent;
   let fixture: ComponentFixture<PrechatFormComponent>;
@@ -45,8 +47,10 @@ describe('PrechatFormComponent', () => {
 
     TestBed.configureTestingModule({
       declarations: [PrechatFormComponent, ChatFormBuilderStubComponent],
-      imports: [A11yModule, ReactiveFormsModule],
+      imports: [A11yModule, ReactiveFormsModule, IconComponent],
       providers: [
+        // the page titles come from the translations; empty map = the old labels as fallback
+        { provide: CustomTranslateService, useValue: { translateLanguage: () => new Map<string, string>() } },
         Globals,
         FormBuilder,
         { provide: AppStorageService, useValue: appStorage },

@@ -13,7 +13,7 @@
       @if (messages && this.messages.length === 0 && !isTypings) {
         <span>
           <user-typing class="loading"
-            [color]="$safeNavigationMigration(stylesMap?.get('iconColor'))"
+            [color]="'var(--td-text-muted)'"
             [translationMap]="translationMap"
             [idUserTypingNow]="idUserTypingNow"
             [nameUserTypingNow]="nameUserTypingNow">
@@ -27,7 +27,8 @@
 
             <div id="{{idDivScroll}}" class="c21-contentScroll" > <!-- (resized)="onResized($event)" -->
               @for (message of messages; track message; let first = $first; let last = $last; let i = $index) {
-                <div class="rowMsg">
+                <!-- new-turn: the other side starts speaking, more space above (ChatGPT / Claude) -->
+                <div class="rowMsg" [class.new-turn]="i > 0 && !isSameSender($safeNavigationMigration(message?.sender), i)">
                   <!-- message SENDER:: -->
                   @if (messageType(MESSAGE_TYPE_MINE, message) && !message.isJustRecived) {
                     <div role="article" class="msg_container base_sent">
@@ -36,10 +37,9 @@
                       <chat-bubble-message class="messages msg_sent"
                         [class.no-background]="(isImage(message) || isFrame(message)) && ((message?.text && message?.text.trim() === '') || !message?.text)"
                         [class.emoticon]="isEmojii($safeNavigationMigration(message?.text))"
-                        [ngStyle]="{'background': stylesMap.get('bubbleSentBackground'), 'color': stylesMap.get('bubbleSentTextColor')}"
                         [ngClass]="{'button-in-msg' : message?.metadata && message?.metadata?.button}"
                         [message]="message"
-                        [fontColor]="stylesMap.get('bubbleSentTextColor')"
+                        [fontColor]="userTextColor"
                         [stylesMap]="stylesMap"
                         [translationMap]="translationMap"
                         (onBeforeMessageRender)="onBeforeMessageRenderFN($event)"
@@ -54,9 +54,16 @@
                   }
                   <!-- message RECIPIENT:: -->
                   @if (messageType(MESSAGE_TYPE_OTHERS, message)) {
-                    <div role="article" class="msg_container base_receive">
-                      @if (!isSameSender($safeNavigationMigration(message?.sender), i) && !isStreamAudioActive) {
+                    <!-- one style for every received message, chatbot or operator (18/12/2026): plain text as the AI
+                         answers, in a bubble only when the received color is customized (--td-ai-message-*).
+                         It no longer depends on recognising the sender: on the server the chatbot sender is the bare
+                         bot id (no "bot_"), so only the Reply messages with flowAttributes.chatbot_id looked like AI. -->
+                    <div role="article" class="msg_container base_receive msg_ai_container">
+                      <!-- same layout in voice mode as in the archived conversation: avatar, grouping and margins do not change -->
+                      @if (!isSameSender($safeNavigationMigration(message?.sender), i)) {
+                        <!-- the avatar shows only in the wide modes (see .msg_ai_container in the scss) -->
                         <chat-avatar-image
+                          class="ai-avatar"
                           [ngClass]="{'slide-in-left': false}"
                           [senderID]="$safeNavigationMigration(message?.sender)"
                           [senderFullname]="$safeNavigationMigration(message?.sender_fullname)"
@@ -69,12 +76,12 @@
                         [ngClass]="{'slide-in-left': false}"
                         [class.no-background]="(isImage(message) || isFrame(message) || isCarousel(message)) && ((message?.text && message?.text.trim() === '') || !message?.text)"
                         [class.emoticon]="isEmojii($safeNavigationMigration(message?.text))"
-                        [class.fullSizeMessage]="isStreamAudioActive"
-                        [style.margin-left]="isSameSender($safeNavigationMigration(message?.sender), i) && !isStreamAudioActive ? 'calc(var(--avatar-width) + 10px)' : null"
-                        [ngStyle]="{'background': stylesMap.get('bubbleReceivedBackground'), 'color': stylesMap.get('bubbleReceivedTextColor'), 'width':isFrame(message) ?'100%' : null}"
+                        [class.msg_ai]="true"
+                        [class.same-sender]="isSameSender($safeNavigationMigration(message?.sender), i)"
+                        [style.width]="isFrame(message) ? '100%' : null"
                         [isSameSender]="isSameSender($safeNavigationMigration(message?.sender), i)"
                         [message]="message"
-                        [fontColor]="stylesMap.get('bubbleReceivedTextColor')"
+                        [fontColor]="aiTextColor"
                         [stylesMap]="stylesMap"
                         [translationMap]="translationMap"
                         [streamOnArrival]="canPlayIncomingStreamAnimation(message)"
@@ -136,9 +143,9 @@
               @if (showUploadProgress && !showThinkingMessage) {
                 <div class="msg_container base_sent" >
                   <div class="chat21-spinner active" id="chat21-spinner" style="margin: 0px 6px 0px;">
-                    <div class="chat21-bounce1" [ngStyle]="{'background-color': stylesMap.get('iconColor')}"></div>
-                    <div class="chat21-bounce2" [ngStyle]="{'background-color': stylesMap.get('iconColor'), 'opacity': 0.4}"></div>
-                    <div class="chat21-bounce3" [ngStyle]="{'background-color': stylesMap.get('iconColor'), 'opacity': 0.6}"></div>
+                    <div class="chat21-bounce1"></div>
+                    <div class="chat21-bounce2"></div>
+                    <div class="chat21-bounce3"></div>
                   </div>
                 </div>
               }
@@ -154,7 +161,7 @@
                     </chat-avatar-image>
                   }
                   <user-typing
-                    [color]="$safeNavigationMigration(stylesMap?.get('iconColor'))"
+                    [color]="'var(--td-text-muted)'"
                     [ngClass]="{'userTypingNowExist': !idUserTypingNow}"
                     [translationMap]="translationMap"
                     [idUserTypingNow]="idUserTypingNow"
@@ -166,9 +173,7 @@
               @if (showThinkingMessage && lastServerSenderKind === 'bot') {
                 <div class="msg_container base_receive thinking_receive">
                   <user-typing class="loading thinking-dots"
-                    [class.fullSize]="isStreamAudioActive"
-                    [color]="$safeNavigationMigration(stylesMap?.get('iconColor'))"
-                    [class.fullSize]="isStreamAudioActive"
+                    [color]="'var(--td-text-muted)'"
                     [translationMap]="translationMap"
                     [idUserTypingNow]="idUserTypingNow"
                     [nameUserTypingNow]="nameUserTypingNow">

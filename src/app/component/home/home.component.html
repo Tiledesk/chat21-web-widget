@@ -3,119 +3,92 @@
   role="region"
   [attr.aria-label]="g?.welcomeTitle || g?.project?.widgetTitle || 'Chat'">
 
-  <!-- HEADER -->
-  <div class="c21-header" (click)="hideMenuOptions()" [ngStyle]="{'color': g.themeForegroundColor, 'background-image': g.colorGradient }" >
-
-    <div class="c21-header-container">
-
-
-
-
-      <!-- ICON CLOSE CHAT -->
-      <div class="c21-header-button" [ngStyle]="{'display': (g.hideHeaderCloseButton)?'none':'block'}">
-
-        <!-- ICON MAXIMIZE -->
-        @if (size === 'min' && !fullscreenMode && !g?.isMobile) {
-          <div class="c21-size-button">
-            <button [attr.disabled]="(isButtonsDisabled)?true:null"
-              type="button"
-              class="c21-close-button-body"
-              [attr.aria-label]="translationMap?.get('MAXIMIZE')"
-              [ngStyle]="{'display': (hideHeaderConversationOptionsMenu)?'none':'flex'}"
-              (click)="onChangeSize('max')">
-              <chat-icon name="maximize-2" [color]="$safeNavigationMigration(stylesMap?.get('foregroundColor'))"></chat-icon>
-            </button>
-          </div>
-        }
-
-        <!-- ICON MINIMIZE -->
-        @if (size==='top' && !fullscreenMode && !g?.isMobile) {
-          <div class="c21-size-button">
-            <button [attr.disabled]="(isButtonsDisabled)?true:null"
-              type="button"
-              class="c21-close-button-body"
-              [attr.aria-label]="translationMap?.get('MINIMIZE')"
-              [ngStyle]="{'display': (hideHeaderConversationOptionsMenu)?'none':'flex'}"
-              (click)="onChangeSize('min')">
-              <chat-icon name="minimize-2" [color]="$safeNavigationMigration(stylesMap?.get('foregroundColor'))"></chat-icon>
-            </button>
-          </div>
-        }
-
-        <!-- ICON TOP -->
-        @if (size==='max' && !fullscreenMode && !g?.isMobile) {
-          <div class="c21-size-button">
-            <button [attr.disabled]="(isButtonsDisabled)?true:null"
-              type="button"
-              class="c21-close-button-body"
-              [attr.aria-label]="translationMap?.get('CENTER')"
-              [ngStyle]="{'display': (hideHeaderConversationOptionsMenu)?'none':'flex'}"
-              (click)="onChangeSize('top')">
-              <chat-icon name="unfold-horizontal" [color]="$safeNavigationMigration(stylesMap?.get('foregroundColor'))"></chat-icon>
-            </button>
-          </div>
-        }
-
-
-        <div class="c21-close-button">
-          <button type="button"
-            class="c21-close-button-body"
-            [attr.aria-label]="translationMapHeader?.get('BUTTON_CLOSE_TO_ICON')"
-            (click)="f21_close()">
-            <chat-icon name="chevron-down" [color]="g.themeForegroundColor"></chat-icon>
-          </button>
-        </div>
-      </div>
-
-      <!-- CONTENT HEADER -->
-      <div class="c21-header-content">
-        <!-- LOGO HEADER -->
-        @if (g.project.logoChat !== 'nologo') {
-          <div class='avatar-project' item-start>
-            <img #avatarImage class="avatar-image" [src]="g.project.logoChat"/>
-          </div>
-        }
-
-        <!-- MESSAGE HEADER -->
-        <div class="c21-text fade-in-bottom">
-          <h1 class="c21-text-welcome">{{g?.welcomeTitle}}</h1>
-          @if (g.welcomeMsg) {
-            <p class="c21-text-intro">{{g.welcomeMsg}}</p>
-          }
-        </div>
-      </div>
+  <!-- HEADER: on the colored band of the home (theme color, --td-accent), white title and buttons.
+       .c21-header: the class it had before, kept for the customers' stylesheets (cssSource);
+       .td-header keeps the old header rules of app.component.scss away from it -->
+  <div class="td-home-header td-header c21-header" (click)="hideMenuOptions()">
+    <div class="td-home-header__brand">
+      <!-- LOGO HEADER -->
+      @if (g.project.logoChat !== 'nologo') {
+        <img #avatarImage class="td-home-header__logo" [src]="g.project.logoChat" alt=""/>
+      }
+      @if (g?.project?.widgetTitle) {
+        <span class="td-home-header__title">{{g.project.widgetTitle}}</span>
+      }
     </div>
 
+    @if (!g.hideHeaderCloseButton) {
+      <div class="td-home-header__actions">
+        <!-- ICON MAXIMIZE -->
+        @if (size === 'min' && !fullscreenMode && !g?.isMobile && !hideHeaderConversationOptionsMenu) {
+          <button [attr.disabled]="(isButtonsDisabled)?true:null"
+            type="button"
+            class="td-home-btn c21-header-button"
+            [attr.aria-label]="translationMap?.get('MAXIMIZE')"
+            (click)="onChangeSize('max')">
+            <chat-icon name="maximize-2"></chat-icon>
+          </button>
+        }
+        <!-- ICON MINIMIZE -->
+        @if (size==='top' && !fullscreenMode && !g?.isMobile && !hideHeaderConversationOptionsMenu) {
+          <button [attr.disabled]="(isButtonsDisabled)?true:null"
+            type="button"
+            class="td-home-btn c21-header-button"
+            [attr.aria-label]="translationMap?.get('MINIMIZE')"
+            (click)="onChangeSize('min')">
+            <chat-icon name="minimize-2"></chat-icon>
+          </button>
+        }
+        <!-- ICON TOP -->
+        @if (size==='max' && !fullscreenMode && !g?.isMobile && !hideHeaderConversationOptionsMenu) {
+          <button [attr.disabled]="(isButtonsDisabled)?true:null"
+            type="button"
+            class="td-home-btn c21-header-button"
+            [attr.aria-label]="translationMap?.get('CENTER')"
+            (click)="onChangeSize('top')">
+            <chat-icon name="unfold-horizontal"></chat-icon>
+          </button>
+        }
+        <!-- ICON CLOSE -->
+        <button type="button"
+          class="td-home-btn c21-header-button c21-close-button-body"
+          [attr.aria-label]="translationMapHeader?.get('BUTTON_CLOSE_TO_ICON')"
+          (click)="f21_close()">
+          <chat-icon name="chevron-down" class="icon-lg"></chat-icon>
+        </button>
+      </div>
+    }
   </div>
 
-
-
-  <!-- CONTENT -->
-  <div class="c21-body" (click)="hideMenuOptions()">
-
-    <!-- <div class="c21-body-container"> -->
-    <div class="c21-body-content" [class.nologo]="g.project.logoChat === 'nologo'">
-      <div class="c21-cards">
-        <div class="c21-card-blank fade-in-top"></div>
-        <div class="c21-card fade-in-top ">
-          <chat-home-conversations
-            [listConversations]="listConversations"
-            [archivedConversations]="archivedConversations"
-            [hideNewConversationButton]="hideNewConversationButton"
-            [stylesMap]="stylesMap"
-            (onNewConversation)="onNewConversationFN()"
-            (onConversationSelected)="onConversationSelectedFN($event)"
-            (onOpenAllConvesations)="onOpenAllConversation()"
-            (onImageLoaded)="onImageLoadedFN($event)"
-            (onConversationLoaded)="onConversationLoadedFN($event)">
-          </chat-home-conversations>
-        </div>
+  <!-- CONTENT: the welcome on the colored band, then the start card that sits on the end of the band
+       and the recent conversations on white -->
+  <div class="td-home-body" (click)="hideMenuOptions()">
+    <div class="td-home-band">
+      <!-- MESSAGE HEADER: the welcome, white on the theme color -->
+      <div class="c21-text fade-in-bottom td-home-hero">
+        <h1 class="c21-text-welcome">{{g?.welcomeTitle}}</h1>
+        @if (g.welcomeMsg) {
+          <p class="c21-text-intro">{{g.welcomeMsg}}</p>
+        }
       </div>
     </div>
-  <!-- </div> -->
-
-
-</div>
+    <div class="td-home-main">
+      <!-- .c21-card: the class the card had before, kept for the customers' stylesheets -->
+      <div class="c21-card td-home-card fade-in-top">
+        <chat-home-conversations
+          [listConversations]="listConversations"
+          [archivedConversations]="archivedConversations"
+          [hideNewConversationButton]="hideNewConversationButton"
+          [stylesMap]="stylesMap"
+          (onNewConversation)="onNewConversationFN()"
+          (onConversationSelected)="onConversationSelectedFN($event)"
+          (onOpenAllConvesations)="onOpenAllConversation()"
+          (onImageLoaded)="onImageLoadedFN($event)"
+          (onConversationLoaded)="onConversationLoadedFN($event)">
+        </chat-home-conversations>
+      </div>
+    </div>
+  </div>
 
 <!-- FOOTER - CONTENT -->
 @if (g?.whatsappNumber || g?.telegramUsername || g?.messangerPageTitle) {

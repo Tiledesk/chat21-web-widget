@@ -11,6 +11,7 @@ import { LoggerService } from '../../chat21-core/providers/abstract/logger.servi
 import { LoggerInstance } from '../../chat21-core/providers/logger/loggerInstance';
 import { ensureAccessibleTextColor, invertColor, isAllowedUrlInText, isJsonArray, normalizeColorToHex } from '../../chat21-core/utils/utils';
 import { AppConfigService } from './app-config.service';
+import { ThemeService, replaceLegacyDefaultColors } from './theme.service';
 import { LOCALSTORAGE_KEYS } from '../utils/constants';
 
 
@@ -67,6 +68,8 @@ export class GlobalSettingsService {
         this.globals.logLevel = this.appConfigService.getConfig().logLevel
         /**SET PERSISTENCE parameter */
         this.globals.persistence = this.appConfigService.getConfig().authPersistence
+        /**SET CLOSE CHAT IN CONVERSATION parameter */
+        this.globals.closeChatInConversation = stringToBoolean(this.appConfigService.getConfig().closeChatInConversation);
 
         // ------------------------------- //
         /** LOAD PARAMETERS FROM SERVER
@@ -74,37 +77,37 @@ export class GlobalSettingsService {
          * set parameters in globals
         */
         // const projectid = globals.projectid;
-        this.getProjectParametersById(projectid).subscribe( response => {
-            const project = response['project'];
-            if (project) {
-                that.globals.project.initialize(
-                    project['id'],
-                    project['activeOperatingHours'],
-                    project['channels'],
-                    project['name'],
-                    project['createdAt'],
-                    project['createdBy'],
-                    project['isActiveSubscription'],
-                    project['profile'],
-                    project['agents'],
-                    project['trialDays'],
-                    project['type'],
-                    project['status'],
-                    project['trialDaysLeft'],
-                    project['trialExpired'],
-                    project['updatedAt'],
-                    project['settings'],
-                    project['versions']
-                );
-            }
-            // console.log('globals.project ----------------->', that.globals.project);
-            that.setParameters(response);
-        }, (error) => {
-            // console.log('2 - ::getProjectParametersById', error);
-            that.setParameters(null);
-        }, () => {
-            // console.log('3 - setParameters ');
-            // that.setParameters(null);
+        this.getProjectParametersById(projectid).subscribe({
+            next: (response) => {
+                const project = response['project'];
+                if (project) {
+                    that.globals.project.initialize(
+                        project['id'],
+                        project['activeOperatingHours'],
+                        project['channels'],
+                        project['name'],
+                        project['createdAt'],
+                        project['createdBy'],
+                        project['isActiveSubscription'],
+                        project['profile'],
+                        project['agents'],
+                        project['trialDays'],
+                        project['type'],
+                        project['status'],
+                        project['trialDaysLeft'],
+                        project['trialExpired'],
+                        project['updatedAt'],
+                        project['settings'],
+                        project['versions']
+                    );
+                }
+                // console.log('globals.project ----------------->', that.globals.project);
+                that.setParameters(response);
+            },
+            error: () => {
+                // console.log('2 - ::getProjectParametersById', error);
+                that.setParameters(null);
+            },
         });
 
     }
@@ -333,6 +336,8 @@ export class GlobalSettingsService {
         this.setVariablesFromUrlParameters(this.globals);
         
         this.setDepartmentFromExternal();
+        /** old default colors (before the redesign) still sent by some projects -> the new defaults */
+        replaceLegacyDefaultColors(this.globals);
         /** set color with gradient from theme's colors */
         this.globals.setColorWithGradient();
         /** set css iframe from parameters */
@@ -427,7 +432,8 @@ export class GlobalSettingsService {
      * so rules with the same specificity override local / bundled CSS.
      */
     private applyCustomCssOverrideFromGlobals(): void {
-        const id = 'tiledesk-widget-css-override';
+        // same id ThemeService looks for, to keep its tokens before this stylesheet
+        const id = ThemeService.CUSTOMER_CSS_ID;
         document.getElementById(id)?.remove();
 
         const href = (this.globals.cssSource || '').trim();

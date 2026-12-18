@@ -1,94 +1,60 @@
+// Pre-chat form: the fields one under the other and the submit button at full width
+// (mockup 18/12/2026: 48px, 14px corners, 14px text).
+// Values from the design tokens only (src/app/sass/_variables.scss); spacing in multiples of 4.
+// The fields are styled by their own components (src/app/component/form/inputs).
 
-.c21-label-button {
-    font-size: 1.2em !important;
-}
-
-
-.c21-new-conversation{
-    width: auto;
-    height: auto;
-    position: relative;
-    border-top: 0px solid #eeeeee;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: none;
-    vertical-align: top;
-
-    button.c21-button-primary{
-        margin: 10px 0px;
+#chat21-form-container {
+    margin: 0;
+    padding: 0;
+    // each field is in a <span>: one block per row
+    > span {
+        display: block;
     }
 }
 
-#chat21-form-container {
-    // padding: 0 0 30px 0;
+#chat21-form-builder .c21-new-conversation {
+    width: 100%;
+    margin: 0;                      // the last field keeps 16px under it
+    padding: 0;
+    display: flex;
+    box-shadow: none;
+    border: 0;
 
-    .c21-input-container {
-        border-bottom: 1px solid rgba(211, 212, 213, .4);
-        -webkit-border-radius: 3px;
-        -moz-border-radius: 3px;
-        -ms-border-radius: 3px;
-        -o-border-radius: 3px;
-        border-radius: 3px;
-        background-color: #ffffff;
-        margin: 0 0 7px 0;
-        position: relative;
-        margin: 0;
-        padding: 0;
-        overflow: hidden;
+    // the global "#tiledesk-container button.c21-button-primary" (app.component.scss) is a 40px button
+    // with 25px margins: the id of the container above beats it
+    button.c21-button-primary.td-form-submit {
+        box-sizing: border-box;
         width: 100%;
-        height: 36px;
-        display: inline-flex;
-        input, 
-        select {
-            width: 100%;
-            margin: 0;
-            border: 0;
-            padding: 12px 0;
-            background-color: #ffffff;
-            vertical-align: middle;
-        }
-        input {
-            display: block;
-            padding: 11px 10px 8px 10px;
-            color: #616161;
-            font-size: 1.3em;
-            font-weight: 300;
-            line-height: 1.2em;
-            -webkit-box-shadow: none;
-            box-shadow: none;
+        height: 48px;
+        margin: 0;
+        padding: 0 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        line-height: 1;
+        border: 0;
+        border-radius: 14px;
+        background-color: var(--td-accent);
+        color: var(--td-on-accent);
+        font-family: var(--td-font-body);
+        font-size: var(--td-text-md);
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 150ms ease-out;
 
-            &.errors {
-                border: 1px solid red;
-            }
+        &:hover,
+        &:active {
+            background-color: var(--td-accent-hover);
         }
-        input::placeholder {
-            color: rgb(179, 182, 184);
-            font-weight: initial;
-            opacity: 1; /* Firefox */
-        }
-        input:-ms-input-placeholder { /* Internet Explorer 10-11 */
-            /* color: #cccccc; */
-            color: rgb(179, 182, 184);
-            font-weight: initial;
-        }
-
-        /* Remove input border colour */
-        input:focus,
-        input:active,
-        input:hover,
-        input:visited {
-            box-shadow: none;
-            background-color: #ffffff;
+        &:focus-visible {
             outline: none;
+            box-shadow: 0 0 0 2px var(--td-surface), 0 0 0 4px var(--td-accent);
         }
-        
-        /* Remove input background colour for Chrome autocomplete */
-        input:-webkit-autofill,
-        input:-webkit-autofill:hover,
-        input:-webkit-autofill:focus,
-        input:-webkit-autofill:active {
-            transition: background-color 5000s ease-in-out 0s;
+        .c21-label-button {
+            margin: 0;
+            font-size: inherit;
+            font-weight: inherit;
         }
     }
 }

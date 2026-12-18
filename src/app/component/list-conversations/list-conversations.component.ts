@@ -1,3 +1,4 @@
+import { resolvePhoto } from 'src/app/utils/photo-cache';
 import { Component, EventEmitter, Input, IterableDiffers, OnInit, Output, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
 import { ConversationModel } from '../../../chat21-core/models/conversation';
 import { LoggerService } from '../../../chat21-core/providers/abstract/logger.service';
@@ -18,6 +19,7 @@ export class ListConversationsComponent implements OnInit {
   @Input() limit?: number
   @Input() stylesMap: Map<string, string>;
   @Input() translationMap: Map< string, string>;
+  @Input() showClosedIcon = true;   // all conversations: the "Chiuse" section already says it
   @Output() onConversationSelected = new EventEmitter<ConversationModel>();
   @Output() onImageLoaded = new EventEmitter<ConversationModel>();
   @Output() onConversationLoaded = new EventEmitter<ConversationModel>();
@@ -38,6 +40,7 @@ export class ListConversationsComponent implements OnInit {
 
   uidConvSelected: string;
   imageLoadedMap: Map<string, boolean> = new Map<string, boolean>();
+  private photoRequested = new Set<string>();
   constructor(private iterableDiffers: IterableDiffers) {
       this.iterableDifferListConv = this.iterableDiffers.find([]).create(null);
       
@@ -77,7 +80,18 @@ export class ListConversationsComponent implements OnInit {
     if (!conversation?.image) {
       return false;
     }
+    if (!this.imageLoadedMap.has(conversation.uid)) {
+      this.loadPhoto(conversation);
+    }
     return this.imageLoadedMap.get(conversation.uid) === true;
+  }
+
+  /** Photo of a row, asked once for the whole widget and remembered for 24 hours (utils/photo-cache).
+   *  Always answered asynchronously, so the row never changes during the same change detection. */
+  private loadPhoto(conversation: ConversationModel) {
+    if (this.photoRequested.has(conversation.uid)) return;
+    this.photoRequested.add(conversation.uid);
+    resolvePhoto(conversation.image).then(ok => ok ? this.onImageLoad(conversation) : this.onImageError(conversation));
   }
 
   /**

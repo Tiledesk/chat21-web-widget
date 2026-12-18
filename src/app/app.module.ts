@@ -23,6 +23,7 @@ import { BubbleMessageComponent } from './component/message/bubble-message/bubbl
 import { AvatarComponent } from './component/message/avatar/avatar.component';
 import { TextComponent } from './component/message/text/text.component';
 import { ImageComponent } from './component/message/image/image.component';
+import { AttachmentsComponent } from './component/message/attachments/attachments.component';
 import { InfoMessageComponent } from './component/message/info-message/info-message.component';
 import { HtmlComponent } from './component/message/html/html.component';
 import { FrameComponent } from './component/message/frame/frame.component';
@@ -305,6 +306,7 @@ export function uploadFactory(http: HttpClient, appConfig: AppConfigService, app
     FrameComponent,
     HtmlComponent,
     ImageComponent,
+    AttachmentsComponent,
     InfoMessageComponent,
     ReturnReceiptComponent,
     TextComponent,

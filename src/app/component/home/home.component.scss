@@ -1,8 +1,12 @@
 #chat21-home-component {
+    // column: header / scrolling body / social / powered-by (mockup home.html)
     position: absolute;
     width: 100%;
     height: 100%;
-    background-color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--td-surface);
+    font-family: var(--td-font-body);
     /*********  Animations **********/
     &.start-animation .fade-in-top {
         -webkit-animation: fade-in-top 0.5s cubic-bezier(0.390, 0.575, 0.565, 1.000) 0.3s both;
@@ -18,299 +22,223 @@
     // }
 
 
-    /*********  c21-header **********/
-    .c21-header {
-        position: absolute;
-        width: 100%;
-        height: 500px; //252px;
-        border-radius: 0px 0px 16px 16px;
+    /*********  band **********/
+    // the colored band of the home: the theme color (--td-accent) under the header and the welcome,
+    // a little lighter at the bottom, then a 90px fade to white behind the start card.
+    // The header paints the first 56px of it, the body the rest (it scrolls with the content)
+    --td-home-band-top: color-mix(in srgb, var(--td-accent) 97%, #fff);
+    --td-home-band-mid: color-mix(in srgb, var(--td-accent) 94%, #fff);     // the color at 56px
+    --td-home-band-end: color-mix(in srgb, var(--td-accent) 90%, #fff);
+    --td-home-band-text: var(--td-on-accent);
+    --td-home-band-fade: 90px;
+    --td-home-card-overlap: 56px;           // how far the start card sits on the band (all of it, mockup 18/12)
+
+    /*********  header **********/
+    // on the band: no background of its own, no line under it, white title and buttons
+    .td-home-header {
+        flex-shrink: 0;
+        box-sizing: border-box;
+        height: var(--chat-header-height);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 10px 0 16px;
+        background: linear-gradient(180deg, var(--td-home-band-top), var(--td-home-band-mid));
+        border-bottom: none;
+        color: var(--td-home-band-text);
+    }
+    .td-home-header__brand {
+        flex: 1 1 auto;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+    }
+    .td-home-header__logo {
+        width: 24px;
+        height: 24px;
+        flex-shrink: 0;
+        border-radius: var(--td-radius-sm);
+        object-fit: contain;
+    }
+    .td-home-header__title {
+        font-family: var(--td-font-body);
+        font-size: var(--td-text-lg);
+        font-weight: 600;
+        line-height: 1.3;
+        color: var(--td-home-band-text);
+        white-space: nowrap;
         overflow: hidden;
-        margin: 0;
-        padding: 0;
-
-        .c21-header-container {
-            padding: 0;
-            margin: 0;
-            width: 100%;
-            height: 100%;
-            position: absolute;
-
-            .avatar-project {
-                position: relative;
-                padding: 0;
-                margin: 0;
-                height: 70px;//52px;
-                width: 80px; //100%;
-                line-height: 52px;
-            
-                .avatar-placeholder {
-                    position: absolute;
-                    top: 0;
-                    left: 0;
-                    width: 100%;
-                    height: 100%;
-                    border-radius: 50%;
-                    max-width: 52px;
-                    text-align: center;
-                    font-size: 20px;
-                    color: #ffffff;
-                    font-weight: 500;
-                }
-                .avatar-image {
-                    max-width: 100%;
-                    max-height: 100%;
-                    height: auto;
-                    width: auto;
-                }
-            }
-            
-            .c21-header-button {
-                display: block;
-                width: 100%;
-                height: 70px;
-                position: absolute;
-                margin: 0;
-            }
-
-            .flex-container {
-                display: flex;
-                align-items: stretch;
-                margin: 30px 40px 0px 40px;
-                width: auto;
-                height: auto;
-                
-                .avatar-project {
-                    width: 22%;
-                }
-
-                .c21-text {
-                    .c21-text-welcome {
-                        overflow: hidden;
-                        line-height: 1.2em;
-                        max-height: 2.4em;
-                        font-weight: 400;
-                        font-size: 3.0em; 
-                        margin: 0 0 10px 0;
-                    }
-                    .c21-text-intro {
-                        display: inline-block;
-                        font-size: 1.4em;
-                        font-weight: 300;
-                        line-height: 1.2em;
-                        max-height: 2.4em;
-                        margin: 0;
-                    }
-                }
-            }
-
-            .c21-header-content {
-                // position: relative;
-                margin: 55px 40px 0px 40px; //30px 40px 0px 40px;
-                width: auto;
-                height: auto;
-
-                display: flex;
-                align-items: stretch;
-                
-                .c21-logo {
-                    position: relative;
-                    width: auto;
-                    height: 70px;
-                    margin-bottom: 20px;
-                    img {
-                        max-width: 100%;
-                        max-height: 100%;
-                        margin: auto 0;
-                        display: block;
-                    }
-                }
-                .c21-text {
-                    margin: 0 0 0 15px;
-
-                    .c21-text-welcome {
-                        overflow: hidden;
-                        line-height: 1.4em; //1.2em;
-                        max-height: 3em; //2.4em;
-                        font-weight: 200;
-                        font-size: 2.5em; //3.0em; 
-                        margin: 0 0 15px 0;
-                    }
-                    .c21-text-intro {
-                        display: inline-block;
-                        font-size: 1.7em; //1.4em;
-                        font-weight: 600; //400;
-                        line-height: 1.2em;
-                        max-height: 2.4em;
-                        margin: 0;
-                    }
-                }
-            }
-
-            .c21-size-button {
-                position: absolute;
-                width: 35px;
-                height: 35px;
-                top: 0;
-                right: 35px;
-                margin: 10px;
-                z-index: 10;
-                align-items: center;
-                button {
-                    display: flex;
-                    cursor: pointer;
-                    width: 35px;
-                    height: 35px;
-                    border-radius: 8px;
-                    padding: 0px;
-                    margin: 0px;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    border: none;
-                    background-color: rgba(0, 0, 0, 0);
-                    &:hover {
-                        background-color: rgba(0, 0, 0, 0.4);
-                    }
-                    svg {
-                        margin: 0 auto;
-                        fill: #ffffff;
-                    }
-                }
-                
-            }
-
-        }
-
-        // .c21-header-container::after{
-        //     content: "";
-        //     position: absolute;
-        //     width: calc(100% + 10px);
-        //     bottom: -16px;
-        //     left: -5px;
-        //     border-image-source: url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzNzIgMTUiPgogIDxwYXRoIGQ9Ik0zNDkuOCAxLjRDMzM0LjUuNCAzMTguNSAwIDMwMiAwaC0yLjVjLTkuMSAwLTE4LjQuMS0yNy44LjQtMzQuNSAxLTY4LjMgMy0xMDIuMyA0LjctMTQgLjUtMjggMS4yLTQxLjUgMS42Qzg0IDcuNyA0MS42IDUuMyAwIDIuMnY4LjRjNDEuNiAzIDg0IDUuMyAxMjguMiA0LjEgMTMuNS0uNCAyNy41LTEuMSA0MS41LTEuNiAzMy45LTEuNyA2Ny44LTMuNiAxMDIuMy00LjcgOS40LS4zIDE4LjctLjQgMjcuOC0uNGgyLjVjMTYuNSAwIDMyLjQuNCA0Ny44IDEuNCA4LjQuMyAxNS42LjcgMjIgMS4yVjIuMmMtNi41LS41LTEzLjgtLjUtMjIuMy0uOHoiIGZpbGw9IiNmZmYiLz4KPC9zdmc+Cg==);
-        //     border-image-slice: 56 0 100%;
-        //     border-image-width: 0 0 26px;
-        //     border-image-repeat: stretch;
-        //     border-width: 0px 0px 34px;
-        //     border-bottom-style: solid;
-        //     border-color: initial;
-        //     border-top-style: initial;
-        //     border-left-style: initial;
-        //     border-right-style: initial;
-            
-        // }
+        text-overflow: ellipsis;
     }
-
-    /*********  c21-body **********/
-    .c21-body {
-        position: absolute;
-        width: 100%;
-        height: calc(100% - 30px); //100%;
-        padding: 0px;
-        margin: 0px;
-        overflow: auto;
-        background-color: #ffffff;
-        top: 0;
-        box-shadow: none;
-        // .c21-body-container {
-            // padding: 0 16px;
-            // position: relative;
-
-            .c21-body-content {
-                position: relative;
-                padding: 180px 25px 20px 25px; //210px 10px 20px 10px;
-                margin: 0;
-                &.nologo{
-                    padding: 180px 10px 20px 10px;
-                }
-                .c21-cards {
-                    .c21-card-blank{
-                        width: 0;
-                        height: 0;
-                        position: absolute;
-                        margin: -8px 16px;
-                        border-radius: 0;
-                        z-index: 40;
-                        border-style: solid;
-                        border-width: 0px 15px 15px 15px;
-                        border-color: transparent transparent #ffffff transparent;
-                    }
-
-                    .c21-card {
-                        position: relative;
-                        margin-bottom: 20px;
-                        background-color: #ffffff;
-                        border-radius: 16px; //3px;
-                        font-size: 1.4em;
-                        line-height: 1.4;
-                        color: var(--black);
-                        overflow: hidden;
-                        // -webkit-box-shadow: 0 4px 15px 0 var(--trasp-light-black), 0 1px 2px 0 var(--trasp-light-black);
-                        // box-shadow: 0 4px 15px 0 var(--trasp-light-black), 0 1px 2px 0 var(--trasp-light-black);
-
-                        box-shadow:rgba(0, 0, 0, 0.16) 0px 8px 36px 0px;
-                        z-index: 20;
-                        text-align: left;
-
-                        // width: 325px; //comment to make responsive
-                    }
-                } 
-            } 
-        // }
+    .td-home-header__actions {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        flex-shrink: 0;
+        margin-left: auto;
     }
-
-    .c21-footer-content{
-        position: absolute;
-        width: 100%;
-        height: 40px; //30px;
-        bottom: 40px;
-        // left: 0px;
-        // right: 0px;
+    .td-home-btn {
+        width: 32px;
+        height: 32px;
         display: flex;
         align-items: center;
         justify-content: center;
-        background-color: white;
-        // box-shadow: 0 0px 10px 0px $trasp-light-gray;
+        padding: 0;
+        border: none;
+        border-radius: var(--td-radius-sm);
+        background: transparent;
+        color: var(--td-home-band-text);
+        cursor: pointer;
+        position: relative;
+        --chat-icon-size: 22px;
+        transition: background-color 150ms ease-out;
+        // 44px touch target
+        &::after {
+            content: '';
+            position: absolute;
+            inset: -6px;
+        }
+        &:hover:not([disabled]) {
+            background: color-mix(in srgb, var(--td-home-band-text) 15%, transparent);
+        }
+        &:focus-visible {
+            outline: none;
+            box-shadow: 0 0 0 2px var(--td-home-band-text);
+        }
+        &[disabled] {
+            opacity: .4;
+            cursor: default;
+        }
+    }
+
+    /*********  body **********/
+    // the band with the welcome on the full width, then one column at most 560px wide (wide panel)
+    .td-home-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        padding: 0 0 24px;
+        background: var(--td-surface);
+    }
+    .td-home-band {
+        flex-shrink: 0;
+        box-sizing: border-box;
+        width: 100%;
+        // under the welcome: the space the start card sits on, plus the end of the fade under it
+        // mockup 18/12/2026: the welcome 20px under the bar, the card 68px under the welcome
+        padding: 24px 20px calc(var(--td-home-card-overlap) + 64px);
+        background: linear-gradient(180deg,
+            var(--td-home-band-mid) 0,
+            var(--td-home-band-end) calc(100% - var(--td-home-band-fade)),
+            var(--td-surface) 100%);
+    }
+    .td-home-hero {
+        box-sizing: border-box;
+        width: 100%;
+        max-width: 520px;           // the 560px column without its 20px sides
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        text-align: left;
+
+        .c21-text-welcome {
+            margin: 0;
+            font-family: var(--td-font-body);
+            font-size: 28px;
+            font-weight: 600;
+            letter-spacing: -0.005em;
+            line-height: 35px;
+            color: var(--td-home-band-text);
+        }
+        .c21-text-intro {
+            margin: 0;
+            font-size: var(--td-text-lg);
+            line-height: 1.4;
+            color: color-mix(in srgb, var(--td-home-band-text) 85%, transparent);
+        }
+    }
+    .td-home-main {
+        position: relative;         // above the band it overlaps
+        box-sizing: border-box;
+        width: 100%;
+        max-width: 560px;
+        margin: calc(-1 * var(--td-home-card-overlap)) auto 0;
+        padding: 0 20px;
+    }
+    // the card of before: now just the place of the start block and the recent conversations
+    .td-home-card {
+        position: relative;
+        flex-shrink: 0;
+        background: transparent;
+        color: var(--td-text);
+        text-align: left;
+    }
+
+    // social channels: one row, no border
+    .c21-footer-content{
+        position: relative;
+        flex-shrink: 0;
+        width: 100%;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        background-color: var(--td-surface);
         z-index: 20;
-        gap: 10px;
 
         .label-item{
             line-height: 20px;
             position: relative;
-            margin: 0 10px 0px 10px;
-            color: #777777;
-            font-size: 1.2em;
+            margin: 0 4px 0 0;
+            color: var(--td-text-muted);
+            font-size: var(--td-text-sm);
         }
-        // border-top: 1px solid $trasp-light-gray;
         #c21-whatsapp, #c21-telegram, #c21-messanger{
             .c21-button-primary{
                 background-color: transparent;
-                color: white;
+                color: var(--td-text);
                 margin: 0;
-                padding: 5px;
-                height: 35px;
-                width: 35px;
+                padding: 4px;
+                border: none;
+                height: 40px;
+                width: 40px;
                 display: flex;
+                align-items: center;
                 justify-content: center;
-                
+                border-radius: var(--td-radius-md);
+                svg {
+                    // their own size: WhatsApp 28px, Telegram and Messenger 26px
+                    transition: transform 150ms ease-out;
+                }
+                &:focus-visible {
+                    outline: none;
+                    box-shadow: var(--td-focus-ring);
+                }
             }
             &:hover svg{
-                transform: scale(1.2);
+                transform: scale(1.1);
             }
-
         }
     }
 
     /*********  c21-footer **********/
-    .c21-footer {
-        position: absolute;
+    // "Powered by": one centered line, no band and no border.
+    // Only the footer of the home: this component does not encapsulate its styles, and the reply
+    // time of chat-home-conversations is a .c21-footer too
+    > .c21-footer {
+        position: relative;
+        flex-shrink: 0;
         width: 100%;
-        height: 40px; //30px;
-        bottom: 0px;
-        // left: 0px;
-        // right: 0px;
+        height: 36px;
         display: flex;
-        background-color: white;
+        justify-content: center;
+        background-color: var(--td-surface);
         // box-shadow: 0 0px 10px 0px $trasp-light-gray;
         z-index: 20;
         // border-top: 1px solid $trasp-light-gray;
@@ -318,12 +246,12 @@
             display: block !important;
         }
         .c21-powered-by {
-            height: 40px;
+            height: 36px;
             // text-align: center;
             padding: 0 15px;
             // margin: 5px 0;
             // position: absolute;
-            color: var(--dark-gray);
+            color: var(--td-text-muted);
             top: 0;
             // left: 20px; //60px;
             // right: 60px;
@@ -334,12 +262,12 @@
                 text-decoration: none;
                 cursor: pointer;
                 display: inline-block;
-                color: var(--dark-gray);
-                font-size: 1.2em;
-                font-weight: 500;
+                color: color-mix(in srgb, var(--td-text-muted) 75%, var(--td-surface));   // lighter, as in the mockups
+                font-size: var(--td-text-xs);
+                font-weight: 400;
                 line-height: 22px;
 
-                font-family: var(--font-family-powered-by);
+                font-family: var(--td-font-body);
                 letter-spacing: 0.24px;
                 -webkit-font-smoothing: antialiased;
     
@@ -375,7 +303,9 @@
         }
 
         #c21-powered-by {
-            width: calc(100% - 40px);
+            display: flex;
+            justify-content: center;
+            max-width: calc(100% - 80px);   // room for the settings button on the right
             &:hover {
                 div.build_version {
                     display: block;
@@ -387,15 +317,4 @@
 
     
 
-}
-/*********************************/
-/******* CSS MOBILE VER **********/
-/*********************************/
-
-@media (max-width: 451px) {
-    #tiledesk-container {
-        .c21-header-button.close {
-            display: flex;
-        }
-    } 
 }

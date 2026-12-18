@@ -1,8 +1,7 @@
 import { Injectable, NO_ERRORS_SCHEMA } from '@angular/core';
-import { ComponentFixture, fakeAsync, TestBed, tick, waitForAsync } from '@angular/core/testing';
+import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { AppStorageService } from '../../../chat21-core/providers/abstract/app-storage.service';
-import { convertColorToRGBA } from 'src/chat21-core/utils/utils';
 import { Globals } from '../../utils/globals';
 import { LauncherButtonComponent } from './launcher-button.component';
 
@@ -78,37 +77,47 @@ describe('LauncherButtonComponent', () => {
     expect(btn.style.height).toBe('80px');
   });
 
-  it('con baloonImage: sfondo pulsante null e immagine con stesso border-radius', () => {
+  it('con baloonImage: classe has-image (niente disco colorato) e immagine con stesso border-radius', () => {
     globals.baloonImage = 'https://cdn.example/launcher.svg';
     globals.baloonShape = '8px';
     fixture.detectChanges();
     const btn = fixture.debugElement.query(By.css('#c21-launcher-button')).nativeElement as HTMLElement;
-    expect(btn.style.backgroundColor === '' || btn.style.backgroundColor === 'rgba(0, 0, 0, 0)').toBe(true);
+    expect(btn.classList.contains('has-image')).toBe(true);
+    expect(btn.style.backgroundColor).toBe('');
     const img = fixture.debugElement.query(By.css('img')).nativeElement as HTMLImageElement;
     expect(img.src).toContain('launcher.svg');
     expect(img.style.borderRadius).toBe('8px');
   });
 
-  it('senza baloonImage: usa themeColor come background e classe allineamento sinistro', () => {
+  it('senza baloonImage: colore dai token (nessuno stile inline) e classe allineamento sinistro', () => {
     globals.baloonImage = '';
     globals.align = 'left';
-    globals.themeColor = '#ff0000';
     fixture.detectChanges();
     const btn = fixture.debugElement.query(By.css('#c21-launcher-button')).nativeElement as HTMLElement;
-    expect(btn.style.backgroundColor).not.toBe('');
+    expect(btn.classList.contains('has-image')).toBe(false);
+    expect(btn.style.backgroundColor).toBe('');
+    expect(btn.style.boxShadow).toBe('');
     expect(btn.classList.contains('c21-align-left')).toBe(true);
   });
 
-  it('ngAfterViewInit imposta box-shadow quando widget chiuso', fakeAsync(() => {
-    globals.isOpen = false;
+  it('mostra il badge dei non letti e lo annuncia nella aria-label', () => {
+    globals.BUTTON_OPEN_CHAT = 'Apri chat';
+    globals.conversationsBadge = 2;
     fixture.detectChanges();
-    tick(0);
-    const btn = fixture.debugElement.query(By.css('#c21-launcher-button'))?.nativeElement as HTMLElement;
-    expect(btn).toBeTruthy();
-    const shadow = btn.style.boxShadow.replace(/\s/g, '');
-    expect(shadow).toContain('0px4px20px');
-    expect(shadow).toContain(convertColorToRGBA(globals.themeColor, 50).replace(/\s/g, ''));
-  }));
+    const btn = fixture.debugElement.query(By.css('#c21-launcher-button')).nativeElement as HTMLElement;
+    const badge = fixture.debugElement.query(By.css('.c21-launcher-badge')).nativeElement as HTMLElement;
+    expect(badge.textContent.trim()).toBe('2');
+    expect(btn.getAttribute('aria-label')).toBe('Apri chat (2)');
+  });
+
+  it('senza non letti non mostra il badge; oltre 9 mostra 9+', () => {
+    globals.conversationsBadge = 0;
+    fixture.detectChanges();
+    expect(fixture.debugElement.query(By.css('.c21-launcher-badge'))).toBeNull();
+    globals.conversationsBadge = 12;
+    fixture.detectChanges();
+    expect(fixture.debugElement.query(By.css('.c21-launcher-badge')).nativeElement.textContent.trim()).toBe('9+');
+  });
 
   it('openCloseWidget emette lo stato corrente di isOpen', () => {
     globals.isOpen = false;

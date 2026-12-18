@@ -99,14 +99,14 @@ describe('ConversationContentComponent', () => {
   });
 
   describe('ngOnChanges', () => {
-    it('should set CSS variables on .c21-body from stylesMap', () => {
+    it('should not write CSS variables on .c21-body (colors come from the --td-* tokens)', () => {
       const body = (fixture.debugElement.nativeElement as HTMLElement).querySelector('.c21-body') as HTMLElement;
       spyOn(body.style, 'setProperty');
       component.ngOnChanges({
         stylesMap: new SimpleChange(null, component.stylesMap, true),
       });
-      expect(body.style.setProperty).toHaveBeenCalledWith('--textColorSent', '#111');
-      expect(body.style.setProperty).toHaveBeenCalledWith('--textColorReceive', '#222');
+      expect(body.style.setProperty).not.toHaveBeenCalled();
+      expect(component.aiTextColor).toBeTruthy();
     });
   });
 
@@ -291,14 +291,4 @@ describe('ConversationContentComponent', () => {
     });
   });
 
-  describe('ngOnChanges styles edge', () => {
-    it('should not touch DOM when bubble color keys are absent', () => {
-      const spy = spyOn((component as any).elementRef.nativeElement, 'querySelector');
-      component.stylesMap = new Map();
-      component.ngOnChanges({
-        stylesMap: new SimpleChange(null, component.stylesMap, false),
-      });
-      expect(spy).not.toHaveBeenCalled();
-    });
-  });
 });
