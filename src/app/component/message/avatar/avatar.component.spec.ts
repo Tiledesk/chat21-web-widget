@@ -1,3 +1,4 @@
+import { clearPhotoCache } from 'src/app/utils/photo-cache';
 import { Injectable } from '@angular/core';
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 import { ImageRepoService } from '../../../../chat21-core/providers/abstract/image-repo.service';
@@ -15,6 +16,8 @@ class ImageRepoStub extends ImageRepoService {
 describe('AvatarComponent', () => {
   let component: AvatarComponent;
   let fixture: ComponentFixture<AvatarComponent>;
+
+  afterEach(() => clearPhotoCache());
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
