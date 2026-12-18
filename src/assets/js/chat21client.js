@@ -24,6 +24,10 @@ const RECONNECT_BASE_MS = 1000;             // reconnect backoff: 1 s, doubling 
 const RECONNECT_MAX_MS = 30 * 1000;         // ...capped at 30 s
 const SCOPE_REFUSAL_WINDOW_MS = 2000;       // a close this soon after a subscribe/publish is a scope refusal
 const SCOPE_REFUSAL_LIMIT = 3;              // consecutive scope refusals before giving up ('refused')
+const CONNACK_REFUSAL_CODES = [4, 5];       // CONNACK return codes: bad username or password, not authorized
+const CONNACK_REFUSAL_LIMIT = 3;            // CONNACK refusals with no successful connect between: 'refused'
+const CLOSE_TIMEOUT_MS = 2000;              // close(): longest wait for UNSUBSCRIBE / DISCONNECT before ending anyway
+const MAX_TIMER_DELAY_MS = 2147483647;      // setTimeout's largest delay (2^31 - 1 ms); larger ones fire at once
 const CLOSE_REASON_CLOSE = 'close';
 const CLOSE_REASON_REFUSED = 'refused';
 
@@ -98,6 +102,7 @@ class Chat21Client {
         this._refreshTimer = null;
         this._reconnectFailures = 0;   // consecutive failed reconnects (backoff exponent)
         this._scopeRefusals = 0;       // consecutive closes within SCOPE_REFUSAL_WINDOW_MS of a subscribe/publish
+        this._connackRefusals = 0;     // CONNACK refusals (rc 4 / 5) since the last successful connect
         this._lastScopedOpAt = 0;
         this._refreshing = false;      // our own DISCONNECT before a planned refresh: its close is expected
     }
@@ -1145,22 +1150,28 @@ class Chat21Client {
     // setTokenProvider(provider) switches the client to provider mode; provider: () => Promise<string>
     // resolves the current raw JWT (no "Bearer "). Call it before connect(). In provider mode:
     // - connect() uses reconnectPeriod 0 (mqtt.js never reconnects by itself), clean:false and the
-    //   stable client_id (a persistent session: the broker queues messages across a reconnect);
+    //   client_id of this Chat21Client instance: stable across its reconnects, new for every page load
+    //   and for another identity (a persistent session: the broker queues messages across a reconnect;
+    //   a session queue left behind lives until the broker's MQTT session expiry);
     // - on every close not caused by close(), wait min(1 s * 2^n, 30 s) (n = consecutive failures),
     //   ask the provider for a token and reconnect with it; a connect resets n and re-subscribes;
     // - at the token's exp - 30 s, a planned refresh: new token, end(false) (DISCONNECT: the broker
     //   does not publish the will, no presence flicker), reconnect with the new token;
     // - 3 closes in a row within 2 s of a subscribe/publish are scope refusals: stop, and call the
-    //   onDisconnect callback with 'refused'. An unplanned drop calls it with 'close', as today;
+    //   onDisconnect callback with 'refused'; so do 3 CONNACK refusals (rc 4 / 5) with no successful
+    //   connect between (a network failure, with no CONNACK, keeps backing off). An unplanned drop
+    //   calls it with 'close', as today;
     // - REST calls send "Bearer <latest token>".
     // close() (logout, identity switch) cancels the pending reconnect, the refresh timer and any
-    // provider promise in flight. setTokenProvider(null) returns to today's behaviour.
+    // provider promise in flight, and always calls back exactly once (also after a drop).
+    // setTokenProvider(null) returns to today's behaviour.
 
     setTokenProvider(provider) {
         this._stopTokenProviderWork();
         this.tokenProvider = typeof provider === 'function' ? provider : null;
         this._reconnectFailures = 0;
         this._scopeRefusals = 0;
+        this._connackRefusals = 0;
     }
 
     _stopTokenProviderWork() {
@@ -1189,6 +1200,7 @@ class Chat21Client {
         this._connectCallback = callback;
         this._reconnectFailures = 0;
         this._scopeRefusals = 0;
+        this._connackRefusals = 0;
         this._lastScopedOpAt = 0;
         this.connected = false;
         // a new mqtt client: subscribe and attach the message handler on it (start())
@@ -1227,6 +1239,10 @@ class Chat21Client {
         });
         client.on('error', (error) => {
             console.error("Chat client error event", error);
+            if (this._isCurrent(client, epoch) && error && CONNACK_REFUSAL_CODES.indexOf(error.code) !== -1) {
+                // the broker refused the CONNECT (token rejected); the close that follows counts it
+                this._connackRefusals++;
+            }
         });
     }
 
@@ -1235,6 +1251,7 @@ class Chat21Client {
             return;
         }
         this._reconnectFailures = 0;
+        this._connackRefusals = 0;
         this._refreshing = false;
         this._scheduleTokenRefresh(epoch);
         if (this.on_message_handler && this.topic_inbox) {
@@ -1258,7 +1275,7 @@ class Chat21Client {
             JSON.stringify({connected: true}),
             null, (err) => {
                 if (err) {
-                    console.error("Error con presence publish:", err);
+                    console.error("Error on presence publish:", err);
                 }
             }
         );
@@ -1279,8 +1296,8 @@ class Chat21Client {
         this._scopeRefusals = refusal ? this._scopeRefusals + 1 : 0;
         const wasConnected = this.connected;
         this.connected = false;
-        if (this._scopeRefusals >= SCOPE_REFUSAL_LIMIT) {
-            console.warn("Chat client: the broker refused the token's scope " + SCOPE_REFUSAL_LIMIT + " times in a row, not reconnecting");
+        if (this._connackRefusals >= CONNACK_REFUSAL_LIMIT || this._scopeRefusals >= SCOPE_REFUSAL_LIMIT) {
+            console.warn("Chat client: the broker refused the token " + (this._connackRefusals >= CONNACK_REFUSAL_LIMIT ? "at CONNECT" : "scope") + " repeatedly, not reconnecting");
             this._stopTokenProviderWork();
             if (this._disconnectCallback) {
                 this._disconnectCallback(CLOSE_REASON_REFUSED);
@@ -1321,7 +1338,7 @@ class Chat21Client {
         if (!exp) {
             return;
         }
-        const delay = Math.max(0, exp - TOKEN_REFRESH_MARGIN_MS - Date.now());
+        const delay = Math.min(MAX_TIMER_DELAY_MS, Math.max(0, exp - TOKEN_REFRESH_MARGIN_MS - Date.now()));
         this._refreshTimer = setTimeout(() => {
             this._refreshTimer = null;
             this._plannedRefresh(epoch);
@@ -1389,28 +1406,49 @@ class Chat21Client {
     _closeWithTokenProvider(callback) {
         this._stopTokenProviderWork();
         const client = this.client;
-        if (!client) {
-            return;
-        }
-        if (this.topic_inbox && client.connected) {
-            client.unsubscribe(this.topic_inbox, (err) => {
-                if (this.log) {console.log("unsubscribed from", this.topic_inbox);}
-                client.end(() => {
-                    this._resetAfterClose();
-                    if (callback) {
-                        callback();
-                    }
-                });
-            });
-            return;
-        }
-        // not connected (a reconnect was pending): an unsubscribe would never be acknowledged
-        const wasSubscribed = !!this.topic_inbox;
-        client.end(true, () => {
+        let done = false;
+        let timeout = null;
+        // exactly once, whatever happens to the connection meanwhile
+        const finish = () => {
+            if (done) {
+                return;
+            }
+            done = true;
+            clearTimeout(timeout);
             this._resetAfterClose();
-            if (wasSubscribed && callback) {
+            if (callback) {
                 callback();
             }
+        };
+        if (!client) {
+            finish();
+            return;
+        }
+        if (!this.topic_inbox || !client.connected) {
+            // dropped, reconnecting or never connected: mqtt.js would never call end()'s callback for a
+            // stream that is already closed, and an unsubscribe would never be acknowledged
+            client.end(true);
+            finish();
+            return;
+        }
+        const topic = this.topic_inbox;
+        timeout = setTimeout(() => {
+            // no UNSUBSCRIBE ack / DISCONNECT completion in time (the link dropped mid-way)
+            client.end(true);
+            finish();
+        }, CLOSE_TIMEOUT_MS);
+        client.unsubscribe(topic, (err) => {
+            if (done) {
+                return;
+            }
+            if (this.log) {console.log("unsubscribed from", topic);}
+            if (err || !client.connected) {
+                // the connection closed before the ack
+                client.end(true);
+                finish();
+                return;
+            }
+            client.end(() => finish());
         });
     }
 

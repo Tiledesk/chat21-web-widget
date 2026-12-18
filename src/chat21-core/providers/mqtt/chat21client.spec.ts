@@ -6,11 +6,17 @@ function fakeJwt(name: string, expSeconds: number): string {
   return b64url({ alg: 'none' }) + '.' + b64url({ sub: name, exp: expSeconds }) + '.sig-' + name;
 }
 
-/** A fake mqtt.js client: records options and calls, emits the events the client listens to. */
+/**
+ * A fake mqtt.js client: records options and calls, emits the events the client listens to. end()
+ * behaves like mqtt.js 4.2.6: its callback runs on the stream's close, so never when the stream is
+ * already closed (after a drop); at once when an end is already in progress.
+ */
 class FakeMqtt {
   handlers: { [event: string]: Array<(...args: any[]) => void> } = {};
   connected = false;
   disconnecting = false;
+  /** the current stream is closed (dropped, ended, or a failed connect) */
+  streamClosed = false;
   passwordAtReconnect: string[] = [];
   subscribe: jasmine.Spy;
   unsubscribe: jasmine.Spy;
@@ -30,13 +36,23 @@ class FakeMqtt {
     });
     this.end = jasmine.createSpy('end').and.callFake((force?: any, cb?: any) => {
       if (typeof force === 'function') { cb = force; }
-      const wasConnected = this.connected;
+      if (this.disconnecting) {
+        if (cb) { cb(); }
+        return;
+      }
+      this.disconnecting = true;
+      if (this.streamClosed) {
+        return; // mqtt.js: stream.destroy() is a no-op, 'close' never fires again: no callback
+      }
       this.connected = false;
-      if (wasConnected) { this.emit('close'); }
+      this.streamClosed = true;
+      this.emit('close');
       if (cb) { cb(); }
     });
     this.reconnect = jasmine.createSpy('reconnect').and.callFake(() => {
       this.passwordAtReconnect.push(this.options.password);
+      this.disconnecting = false;
+      this.streamClosed = false; // a new stream, connecting
     });
   }
 
@@ -52,12 +68,20 @@ class FakeMqtt {
   /** CONNACK accepted */
   connack() {
     this.connected = true;
+    this.streamClosed = false;
     this.emit('connect', {});
+  }
+
+  /** CONNACK refused with this return code (mqtt.js emits 'error' with error.code), then the stream closes */
+  refuse(code: number) {
+    this.emit('error', Object.assign(new Error('Connection refused'), { code }));
+    this.drop();
   }
 
   /** the broker (or the network) closed the connection */
   drop() {
     this.connected = false;
+    this.streamClosed = true;
     this.emit('close');
   }
 }
@@ -414,6 +438,174 @@ describe('Chat21Client', () => {
       expect(client.user_id).toBe('v-2');
       second.connack();
       expect(second.subscribe).toHaveBeenCalledOnceWith('apps/tilechat/users/v-2/#', jasmine.any(Function));
+    });
+
+    describe('close() always calls back exactly once and never reconnects', () => {
+      async function expectClosedOnce(mq: FakeMqtt, closed: jasmine.Spy) {
+        expect(closed).toHaveBeenCalledTimes(1);
+        jasmine.clock().tick(600000);
+        await flush();
+        expect(closed).toHaveBeenCalledTimes(1);
+        expect(client.topic_inbox).toBeNull();
+      }
+
+      it('after a drop, with the reconnect timer pending', async () => {
+        start();
+        const mq = latest();
+        mq.drop();
+        const closed = jasmine.createSpy('closed');
+        client.close(closed);
+        await expectClosedOnce(mq, closed);
+        expect(provider).not.toHaveBeenCalled();
+        expect(mq.reconnect).not.toHaveBeenCalled();
+      });
+
+      it('after a drop, with the provider promise pending', async () => {
+        start();
+        const mq = latest();
+        let resolveToken: (t: string) => void;
+        provider.and.callFake(() => new Promise<string>(r => { resolveToken = r; }));
+        mq.drop();
+        jasmine.clock().tick(1000);
+        await flush();
+        const closed = jasmine.createSpy('closed');
+        client.close(closed);
+        resolveToken(fakeJwt('late', T0 / 1000 + 900));
+        await expectClosedOnce(mq, closed);
+        expect(mq.reconnect).not.toHaveBeenCalled();
+      });
+
+      it('after the first connect failed (never online)', async () => {
+        client.setTokenProvider(provider);
+        client.connect('v-1', fakeJwt('t0', T0 / 1000 + 300), connectedCb);
+        const mq = latest();
+        mq.drop();
+        const closed = jasmine.createSpy('closed');
+        client.close(closed);
+        await expectClosedOnce(mq, closed);
+        expect(provider).not.toHaveBeenCalled();
+        expect(connectedCb).not.toHaveBeenCalled();
+      });
+
+      it('a drop between UNSUBSCRIBE and its ack (the unsubscribe fails)', async () => {
+        start();
+        const mq = latest();
+        mq.unsubscribe.and.callFake((topic: string, cb: any) => { mq.drop(); cb(new Error('Connection closed')); });
+        const closed = jasmine.createSpy('closed');
+        client.close(closed);
+        await expectClosedOnce(mq, closed);
+        expect(mq.reconnect).not.toHaveBeenCalled();
+      });
+
+      it('no UNSUBSCRIBE ack at all: the bounded wait ends it', async () => {
+        start();
+        const mq = latest();
+        mq.unsubscribe.and.callFake(() => { mq.streamClosed = true; });
+        const closed = jasmine.createSpy('closed');
+        client.close(closed);
+        expect(closed).not.toHaveBeenCalled();
+        jasmine.clock().tick(2000);
+        await expectClosedOnce(mq, closed);
+        expect(mq.end).toHaveBeenCalledWith(true);
+      });
+
+      it('a drop after the ack, during the DISCONNECT (end never calls back): the bounded wait ends it', async () => {
+        start();
+        const mq = latest();
+        mq.end.and.callFake(() => { /* the link died: no close, no callback */ });
+        const closed = jasmine.createSpy('closed');
+        client.close(closed);
+        jasmine.clock().tick(2000);
+        await expectClosedOnce(mq, closed);
+      });
+    });
+
+    it('3 CONNACK refusals (rc 5) → stop, \'refused\'', async () => {
+      start();
+      const mq = latest();
+      jasmine.clock().tick(10000); // the later closes are not within 2 s of a subscribe/publish
+      tokens.push(fakeJwt('a', T0 / 1000 + 900), fakeJwt('b', T0 / 1000 + 900), fakeJwt('c', T0 / 1000 + 900));
+      mq.drop();
+      jasmine.clock().tick(1000);
+      await flush();
+      mq.refuse(5);
+      jasmine.clock().tick(2000);
+      await flush();
+      mq.refuse(5);
+      jasmine.clock().tick(4000);
+      await flush();
+      expect(states).toEqual(['close']);
+      mq.refuse(5);
+      expect(states).toEqual(['close', 'refused']);
+      jasmine.clock().tick(600000);
+      await flush();
+      expect(mq.reconnect).toHaveBeenCalledTimes(3);
+    });
+
+    it('CONNACK rc 4 (bad username or password) counts too', async () => {
+      start();
+      const mq = latest();
+      jasmine.clock().tick(10000);
+      mq.refuse(4);
+      for (const wait of [1000, 2000]) {
+        tokens.push(fakeJwt('x', T0 / 1000 + 900));
+        jasmine.clock().tick(wait);
+        await flush();
+        mq.refuse(4);
+      }
+      expect(states).toEqual(['close', 'refused']);
+    });
+
+    it('network failures without CONNACK keep backing off', async () => {
+      start();
+      const mq = latest();
+      jasmine.clock().tick(10000);
+      mq.drop();
+      const waits = [1000, 2000, 4000, 8000, 16000, 30000];
+      for (const wait of waits) {
+        tokens.push(fakeJwt('n', T0 / 1000 + 900000));
+        jasmine.clock().tick(wait);
+        await flush();
+        mq.drop();
+      }
+      expect(mq.reconnect).toHaveBeenCalledTimes(waits.length);
+      expect(states).toEqual(['close']);
+    });
+
+    it('a successful connect resets the CONNACK refusal count', async () => {
+      start();
+      const mq = latest();
+      jasmine.clock().tick(10000);
+      mq.refuse(5); // 1 (closes an open connection)
+      tokens.push(fakeJwt('a', T0 / 1000 + 900));
+      jasmine.clock().tick(1000);
+      await flush();
+      mq.refuse(5); // 2
+      tokens.push(fakeJwt('b', T0 / 1000 + 900));
+      jasmine.clock().tick(2000);
+      await flush();
+      mq.connack(); // reset
+      jasmine.clock().tick(10000);
+      mq.refuse(5); // 1
+      tokens.push(fakeJwt('c', T0 / 1000 + 900));
+      jasmine.clock().tick(1000);
+      await flush();
+      mq.refuse(5); // 2
+      expect(states).not.toContain('refused');
+    });
+
+    it('an exp beyond setTimeout\'s range does not refresh at once (delay clamped to 2^31-1)', async () => {
+      start(fakeJwt('far', T0 / 1000 + 40 * 24 * 3600));
+      tokens.push(fakeJwt('next', T0 / 1000 + 80 * 24 * 3600));
+      jasmine.clock().tick(1000);
+      await flush();
+      expect(provider).not.toHaveBeenCalled();
+      jasmine.clock().tick(2147483647 - 1000 - 1);
+      await flush();
+      expect(provider).not.toHaveBeenCalled();
+      jasmine.clock().tick(1);
+      await flush();
+      expect(provider).toHaveBeenCalledTimes(1);
     });
 
     it('REST Authorization is \'Bearer <latest token>\' in provider mode, raw token otherwise', async () => {

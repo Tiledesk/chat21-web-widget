@@ -185,12 +185,13 @@ z
     });
   }
 
-  /** keycloak: a pending visitor connect never completes; a client not online stops reconnecting. */
+  /** keycloak: a pending visitor connect never completes; a client not online (or dropped) stops reconnecting. */
   cancelVisitorConnect(): void {
     this.visitorConnectSeq++;
     const client = this.chat21Service.chatClient;
-    if (client && !client.topic_inbox) {
-      // not online: close() cancels a pending reconnect / refresh (an online client is logged out by the caller)
+    if (client && (!client.topic_inbox || !client.connected)) {
+      // not online, or dropped and reconnecting: close() cancels its pending reconnect / refresh, so it
+      // never asks the provider again (an online client is logged out by the caller)
       client.close();
     }
   }

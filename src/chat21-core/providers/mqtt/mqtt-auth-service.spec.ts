@@ -219,6 +219,17 @@ describe('MQTTAuthService keycloak: MQTT on the visitor token', () => {
     expect(chatClient.setTokenProvider).toHaveBeenCalledTimes(1);
   });
 
+  it('cancelVisitorConnect(): a dropped (reconnecting) client still subscribed is closed; an online one is left to logout()', () => {
+    chatClient.topic_inbox = 'apps/tilechat/users/v-1/#';
+    chatClient.connected = false;
+    service.cancelVisitorConnect();
+    expect(chatClient.close).toHaveBeenCalledTimes(1);
+    chatClient.close.calls.reset();
+    chatClient.connected = true;
+    service.cancelVisitorConnect();
+    expect(chatClient.close).not.toHaveBeenCalled();
+  });
+
   it('cancelVisitorConnect(): a pending connect never completes; a client not online is closed', async () => {
     const pending = deferred<string>();
     chatClient.topic_inbox = null;
