@@ -502,7 +502,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
                 this.uploadService.initialize(this.g.projectid)
                 
                 /* If singleConversation mode is active wait to startUI: do it later in initConversationsHandler */
-                that.g.singleConversation? null: that.startUI();
+                that.g.singleConversation? that.holdViewUntilStartUI(): that.startUI();
                 that.triggerOnAuthStateChanged(that.stateLoggedUser);
                 that.logger.debug('[APP-COMP]  1 - IMPOSTO STATO CONNESSO UTENTE ', autoStart);
                 
@@ -732,6 +732,19 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         this.g.setParameter('recipientId', this.hostRecipientId, false);
     }
     // ========= end:: AUTHENTICATION ============//
+
+    /**
+     * singleConversation: startUI() comes only after initConversationsHandler() and the call for the
+     * last conversation. Until then the open panel shows the loading overlay, not the home nor any
+     * other page; startUI() decides the view and hides the overlay.
+     */
+    private holdViewUntilStartUI() {
+        this.isOpenHome = false;
+        this.g.setParameter('isOpenPrechatForm', false);
+        if (this.g.isOpen) {
+            this.loading = true;
+        }
+    }
 
     // ========= begin:: START UI ============//
     private startUI() {
@@ -1824,6 +1837,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
                 if(this.g.singleConversation){
                     this.isOpenHome = false;
                     this.g.setParameter('isOpenPrechatForm', false)
+                    this.loading = true; // until startUI(), at the end of initConversationsHandler()
                     this.initConversationsHandler(this.g.tenant, this.g.senderId)
                     // this.manageWidgetSingleConversation()
                 } else if (this.g.startFromHome) {

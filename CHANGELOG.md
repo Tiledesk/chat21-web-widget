@@ -6,6 +6,9 @@
 ### **Copyrigth**: 
 *Tiledesk SRL*
 
+# features-2612/widget-prechat-flash 18/12/2026
+- **bug-fixed** (features-2612/widget-prechat-flash): with `singleConversation` (Design Studio test, shared chatbot page) the prechat form no longer flashes before the new conversation opens, also with the prechat form off: the form starts closed and, until the conversation is ready, the panel shows the loading spinner instead of the home
+
 # 5.4.2
 - **bug-fixed**: voice mode shows "Listening..." only once, in the message box
 - **bug-fixed**: no send button in voice mode, so a voice message can no longer be sent twice

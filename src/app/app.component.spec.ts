@@ -149,6 +149,63 @@ describe('AppComponent', () => {
     });
   });
 
+  describe('no prechat form flash while a single conversation starts', () => {
+    beforeEach(() => {
+      spyOn(component as any, 'triggerOnViewInit').and.stub();
+      spyOn(component.g, 'setParentBodyStyleMobile').and.stub();
+      spyOn(component.g, 'setElementStyle').and.stub();
+    });
+
+    it('the prechat form starts closed', () => {
+      const g = new Globals();
+      g.initDefafultParameters();
+      expect(g.isOpenPrechatForm).toBeFalse();
+    });
+
+    it('an authenticated user waiting for startUI() sees no prechat form', () => {
+      const g = new Globals();
+      g.initDefafultParameters();
+      component.g.isOpenPrechatForm = g.isOpenPrechatForm;
+      component.g.senderId = 'user-A';
+      component.g.isOpen = true;
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('chat-prechat-form')).toBeNull();
+    });
+
+    it('waiting for startUI() with the panel open shows the loading overlay, not the home', () => {
+      component.g.isOpen = true;
+      component.isOpenHome = true;
+      component.loading = false;
+      (component as any).holdViewUntilStartUI();
+      expect(component.isOpenHome).toBeFalse();
+      expect(component.g.isOpenPrechatForm).toBeFalse();
+      expect(component.loading).toBeTrue();
+    });
+
+    it('waiting for startUI() with the panel closed shows no overlay', () => {
+      component.g.isOpen = false;
+      component.loading = false;
+      (component as any).holdViewUntilStartUI();
+      expect(component.loading).toBeFalse();
+    });
+
+    it('startUI() hides the overlay and opens the new conversation', () => {
+      component.g.isOpen = true;
+      component.g.recipientId = null;
+      component.g.singleConversation = true;
+      component.g.restartConversation = true;
+      component.g.preChatForm = false;
+      component.g.departments = [];
+      spyOn(component as any, 'getStoredRecipientId').and.returnValue(null);
+      spyOn(component as any, 'startNewConversation').and.stub();
+      (component as any).holdViewUntilStartUI();
+      (component as any).startUI();
+      expect(component.loading).toBeFalse();
+      expect(component.g.isOpenPrechatForm).toBeFalse();
+      expect(component.isOpenConversation).toBeTrue();
+    });
+  });
+
   // it(`should have as title 'widget'`, () => {
   //   expect(component.title).toEqual('widget');
   // });
