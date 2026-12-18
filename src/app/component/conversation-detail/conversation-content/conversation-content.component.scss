@@ -263,8 +263,8 @@
                             margin-left: calc(var(--avatar-width) + 10px);
                         }
 
-                        // AI agent: plain text, no bubble (mockup conversazione.html); in a bubble of
-                        // the received color when the customer customized it (--td-ai-message-*, sass/_variables.scss)
+                        // every received message (chatbot or operator): plain text, no bubble (mockup conversazione.html);
+                        // in a bubble of the received color when the customer customized it (--td-ai-message-*, sass/_variables.scss)
                         &.msg_ai {
                             background: var(--td-ai-message-bg);
                             color: var(--td-ai-message-text);
@@ -280,7 +280,7 @@
                             // the customer's font size when customized (ThemeService), else 14px,
                             // never smaller than the default size
                             --td-message-font-size: var(--td-ai-font-size, max(var(--td-text-message), var(--font-size-bubble-message, 14px)));
-                            // the header already says who answers: no sender name above AI text
+                            // the header already says who answers: no sender name above the text
                             ::ng-deep .message_sender_fullname {
                                 display: none;
                             }
@@ -290,7 +290,7 @@
                         }
                     }
 
-                    // AI agent avatar: hidden in the narrow panel, back in the wide modes (max, top, fullscreen)
+                    // avatar of the received messages: hidden in the narrow panel, back in the wide modes (max, top, fullscreen)
                     &.msg_ai_container chat-avatar-image.ai-avatar {
                         display: none;
                     }
