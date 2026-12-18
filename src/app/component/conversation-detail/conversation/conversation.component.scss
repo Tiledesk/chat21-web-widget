@@ -269,8 +269,9 @@ dialog:-internal-dialog-in-top-layer{
         // wide modes: the composer is already a card (footer component); here it only gets a shadow
         .textarea-container.td-composer {
             box-shadow: var(--td-shadow-card);
+            // while typing: no accent ring, only the darker border of the footer component
             &:focus-within {
-                box-shadow: 0 0 0 3px var(--td-accent-soft), var(--td-shadow-card);
+                box-shadow: var(--td-shadow-card);
             }
         }
     }

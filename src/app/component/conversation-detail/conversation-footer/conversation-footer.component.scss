@@ -28,9 +28,11 @@
     border-radius: var(--td-radius-lg);
     background: var(--td-surface);
     transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
+    // while typing: a slightly darker grey border, no accent and no ring (as in ChatGPT, 18/12/2026);
+    // the caret already says where the focus is
     &:focus-within {
-        border-color: var(--td-accent);
-        box-shadow: 0 0 0 3px var(--td-accent-soft);
+        border-color: color-mix(in srgb, var(--td-text-muted) 45%, var(--td-border));
+        box-shadow: none;
     }
 
     // recording and voice: the state takes the place of the text, on one row, centred in the card

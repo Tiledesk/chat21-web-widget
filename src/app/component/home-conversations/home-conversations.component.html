@@ -13,14 +13,7 @@
                 <!-- one initial: the avatars overlap by 12px, a second letter would be hidden by the next one -->
                 <span class="c21-ball-label">{{avatarPlaceholder(agent.firstname).charAt(0)}}</span>
               }
-              @if (agent.imageurl) {
-                <img
-                  [src]="agent.imageurl"
-                  alt=""
-                  style="display: none;"
-                  (load)="onImageLoad(agent)"
-                  (error)="onImageError(agent)">
-              }
+              <!-- the photo is asked by loadAgentPhoto (photo memory, no hidden image that fails with a 404) -->
               @if (isImageLoaded(agent)) {
                 <div #avatarImage class="c21-avatar-image" [style.background-image]="'url(' + agent.imageurl + ')'"></div>
               }
