@@ -25,7 +25,8 @@ class FakeMqtt {
   reconnect: jasmine.Spy;
 
   constructor(public endpoint: string, public options: any) {
-    this.subscribe = jasmine.createSpy('subscribe').and.callFake((topic: string, cb?: any) => {
+    this.subscribe = jasmine.createSpy('subscribe').and.callFake((topic: string, opts?: any, cb?: any) => {
+      if (typeof opts === 'function') { cb = opts; }
       this.emit('packetsend', { cmd: 'subscribe', topic });
       if (cb) { cb(null); }
     });
@@ -146,6 +147,24 @@ describe('Chat21Client', () => {
       expect(cb).toHaveBeenCalledTimes(1);
     });
 
+    it('no provider: the inbox subscribe is today\'s (no options: QoS 0)', () => {
+      client.connect('u-1', 'chat21-token-1', () => { });
+      latest().connack();
+      expect(latest().subscribe).toHaveBeenCalledOnceWith('apps/tilechat/users/u-1/#', jasmine.any(Function));
+    });
+
+    it('no provider: a repeated message, DUP flag or not, is handled every time (no dedupe)', () => {
+      const added = jasmine.createSpy('added');
+      client.onMessageAdded(added);
+      client.connect('u-1', 'chat21-token-1', () => { });
+      latest().connack();
+      const topic = 'apps/tilechat/users/u-1/messages/support-group-1/clientadded';
+      const payload = JSON.stringify({ message_id: 'm-1', text: 'hi' });
+      latest().emit('message', topic, payload, { qos: 0, dup: false });
+      latest().emit('message', topic, payload, { qos: 1, dup: true });
+      expect(added).toHaveBeenCalledTimes(2);
+    });
+
     it('no provider: a close is reported as today and nothing reconnects by itself (mqtt.js does)', async () => {
       const states: string[] = [];
       client.connect('u-1', 'chat21-token-1', () => { });
@@ -238,10 +257,95 @@ describe('Chat21Client', () => {
       expect(provider).toHaveBeenCalledTimes(2);
     });
 
+    it('provider: the inbox is subscribed at QoS 1, on the first connect and on every reconnect', async () => {
+      start();
+      const mq = latest();
+      expect(mq.subscribe.calls.allArgs()).toEqual([['apps/tilechat/users/v-1/#', { qos: 1 }, jasmine.any(Function)]]);
+      tokens.push(fakeJwt('a', T0 / 1000 + 900));
+      mq.drop();
+      jasmine.clock().tick(1000);
+      await flush();
+      mq.connack();
+      expect(mq.subscribe).toHaveBeenCalledTimes(2);
+      expect(mq.subscribe.calls.mostRecent().args.slice(0, 2)).toEqual(['apps/tilechat/users/v-1/#', { qos: 1 }]);
+    });
+
+    describe('provider: a redelivered message (QoS 1, DUP flag) is handled once', () => {
+      const topic = 'apps/tilechat/users/v-1/messages/support-group-1/clientadded';
+      const payload = JSON.stringify({ message_id: 'm-1', text: 'hi', timestamp: 1 });
+      let added: jasmine.Spy;
+      let inConversation: jasmine.Spy;
+      let conversationAdded: jasmine.Spy;
+
+      beforeEach(() => {
+        added = jasmine.createSpy('added');
+        inConversation = jasmine.createSpy('inConversation');
+        conversationAdded = jasmine.createSpy('conversationAdded');
+        client.onMessageAdded(added);
+        client.onMessageAddedInConversation('support-group-1', inConversation);
+        client.onConversationAdded(conversationAdded);
+        start();
+      });
+
+      it('a DUP copy of a message already handled (old connection, then the next one) is dropped', async () => {
+        const mq = latest();
+        mq.emit('message', topic, payload, { qos: 1, dup: false });
+        // the planned refresh: the PUBACK never reached the broker, which redelivers on the next connection
+        tokens.push(fakeJwt('a', T0 / 1000 + 900));
+        mq.drop();
+        jasmine.clock().tick(1000);
+        await flush();
+        mq.connack();
+        mq.emit('message', topic, payload, { qos: 1, dup: true });
+        expect(added).toHaveBeenCalledTimes(1);
+        expect(inConversation).toHaveBeenCalledTimes(1);
+        expect(conversationAdded).toHaveBeenCalledTimes(1);
+      });
+
+      it('a DUP message never handled before (the old connection never processed it) is handled', () => {
+        latest().emit('message', topic, payload, { qos: 1, dup: true });
+        expect(added).toHaveBeenCalledTimes(1);
+        expect(inConversation).toHaveBeenCalledTimes(1);
+      });
+
+      it('the same content again without DUP is a new delivery: handled', () => {
+        latest().emit('message', topic, payload, { qos: 1, dup: false });
+        latest().emit('message', topic, payload, { qos: 1, dup: false });
+        expect(added).toHaveBeenCalledTimes(2);
+      });
+
+      it('another topic or payload is never a redelivery', () => {
+        latest().emit('message', topic, payload, { qos: 1, dup: false });
+        latest().emit('message', topic.replace('support-group-1', 'support-group-2'), payload, { qos: 1, dup: true });
+        latest().emit('message', topic, JSON.stringify({ message_id: 'm-2', text: 'hi', timestamp: 2 }), { qos: 1, dup: true });
+        expect(added).toHaveBeenCalledTimes(3);
+      });
+
+      it('remembers the last 256 messages only (bounded)', () => {
+        const mq = latest();
+        const p = (i: number) => JSON.stringify({ message_id: 'm-' + i });
+        for (let i = 0; i < 257; i++) {
+          mq.emit('message', topic, p(i), { qos: 1, dup: false });
+        }
+        expect(added).toHaveBeenCalledTimes(257);
+        mq.emit('message', topic, p(0), { qos: 1, dup: true });   // forgotten: handled again
+        mq.emit('message', topic, p(256), { qos: 1, dup: true }); // remembered: dropped
+        expect(added).toHaveBeenCalledTimes(258);
+      });
+
+      it('a new connect (identity switch) forgets what was handled', () => {
+        latest().emit('message', topic, payload, { qos: 1, dup: false });
+        client.connect('v-1', fakeJwt('t9', T0 / 1000 + 300), connectedCb);
+        latest().connack();
+        latest().emit('message', topic, payload, { qos: 1, dup: true });
+        expect(added).toHaveBeenCalledTimes(2);
+      });
+    });
+
     it('connect resets backoff and re-subscribes', async () => {
       start();
       const mq = latest();
-      expect(mq.subscribe).toHaveBeenCalledOnceWith('apps/tilechat/users/v-1/#', jasmine.any(Function));
+      expect(mq.subscribe).toHaveBeenCalledOnceWith('apps/tilechat/users/v-1/#', { qos: 1 }, jasmine.any(Function));
       // two failed attempts: the next wait would be 4 s
       for (const wait of [1000, 2000]) {
         tokens.push(fakeJwt('a', T0 / 1000 + 900));
@@ -437,7 +541,7 @@ describe('Chat21Client', () => {
       expect(second.reconnect).not.toHaveBeenCalled();
       expect(client.user_id).toBe('v-2');
       second.connack();
-      expect(second.subscribe).toHaveBeenCalledOnceWith('apps/tilechat/users/v-2/#', jasmine.any(Function));
+      expect(second.subscribe).toHaveBeenCalledOnceWith('apps/tilechat/users/v-2/#', { qos: 1 }, jasmine.any(Function));
     });
 
     describe('close() always calls back exactly once and never reconnects', () => {

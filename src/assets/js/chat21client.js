@@ -30,6 +30,12 @@ const CLOSE_TIMEOUT_MS = 2000;              // close(): longest wait for UNSUBSC
 const MAX_TIMER_DELAY_MS = 2147483647;      // setTimeout's largest delay (2^31 - 1 ms); larger ones fire at once
 const CLOSE_REASON_CLOSE = 'close';
 const CLOSE_REASON_REFUSED = 'refused';
+// The inbox subscription in provider mode: QoS 1 on the persistent session (clean:false). A message the broker hands to
+// the connection at the instant of a planned refresh's DISCONNECT is not acknowledged, so the broker redelivers it on
+// the next connection (QoS 0 lost it). QoS 1 is at least once: a redelivery (DUP flag) of a message already handled is
+// dropped (see _isRedelivered). legacy / dual keep today's QoS 0 subscription.
+const PROVIDER_INBOX_QOS = 1;
+const REDELIVERY_MEMORY = 256;              // the last inbox messages remembered to recognise a redelivered copy
 
 class Chat21Client {
     constructor(options) {
@@ -105,6 +111,7 @@ class Chat21Client {
         this._connackRefusals = 0;     // CONNACK refusals (rc 4 / 5) since the last successful connect
         this._lastScopedOpAt = 0;
         this._refreshing = false;      // our own DISCONNECT before a planned refresh: its close is expected
+        this._handledInbox = new Set(); // provider mode: topic + payload of the last inbox messages handled
     }
 
     /** mqtt.js connect; a seam for specs only (they replace it with a fake client factory). */
@@ -120,7 +127,7 @@ class Chat21Client {
         if (this.log) {
             console.log("subscribing to:", this.user_id, "topic", this.topic_inbox);
         }
-        this.client.subscribe(this.topic_inbox, (err)  => {
+        this._subscribeInbox(this.client, (err)  => {
             if (err) {
                 console.error("An error occurred while subscribing user", this.user_id, "on topic:", this.topic_inbox, "Error:", err);
             }
@@ -129,6 +136,38 @@ class Chat21Client {
             }
             subscribedCallback();
         });
+    }
+
+    /** The inbox subscription: QoS 1 in provider mode (keycloak), today's QoS 0 subscribe otherwise (legacy / dual). */
+    _subscribeInbox(client, callback) {
+        if (this.tokenProvider) {
+            client.subscribe(this.topic_inbox, { qos: PROVIDER_INBOX_QOS }, callback);
+        } else {
+            client.subscribe(this.topic_inbox, callback);
+        }
+    }
+
+    /**
+     * Provider mode only: true for a redelivered copy (DUP flag, QoS 1 at least once) of an inbox message already
+     * handled, which is then dropped (it would show twice and count twice in the unread badges). A redelivered message
+     * not handled before (the old connection never processed it) is handled. legacy / dual: always false.
+     */
+    _isRedelivered(topic, message, packet) {
+        if (!this.tokenProvider) {
+            return false;
+        }
+        const key = topic + '\n' + message.toString();
+        if (this._handledInbox.has(key)) {
+            if (packet && packet.dup) {
+                return true;
+            }
+            this._handledInbox.delete(key); // the same content again, not a redelivery: handled, remembered as latest
+        }
+        this._handledInbox.add(key);
+        if (this._handledInbox.size > REDELIVERY_MEMORY) {
+            this._handledInbox.delete(this._handledInbox.values().next().value);
+        }
+        return false;
     }
 
     sendMessage(text, type, recipient_id, recipient_fullname, sender_fullname, attributes, metadata, channel_type, callback) {
@@ -583,7 +622,13 @@ class Chat21Client {
         this.subscribeToMyConversations(() => {
             // no more than one "on_message" handler, thanks.
             // console.log("Subscribed to MyConversations.");
-            this.on_message_handler = this.client.on('message', (topic, message) => {
+            this.on_message_handler = this.client.on('message', (topic, message, packet) => {
+                if (this._isRedelivered(topic, message, packet)) {
+                    if (this.log) {
+                        console.log("redelivered message dropped (already handled), topic:" + topic)
+                    }
+                    return;
+                }
                 if (this.log) {
                     console.log("topic:" + topic + "\nmessage payload:" + message)
                 }
@@ -1155,6 +1200,8 @@ class Chat21Client {
     //   a session queue left behind lives until the broker's MQTT session expiry);
     // - on every close not caused by close(), wait min(1 s * 2^n, 30 s) (n = consecutive failures),
     //   ask the provider for a token and reconnect with it; a connect resets n and re-subscribes;
+    // - the inbox is subscribed at QoS 1 (PROVIDER_INBOX_QOS): what the broker handed to a closing connection
+    //   unacknowledged is redelivered on the next one; a redelivered copy of a message already handled is dropped;
     // - at the token's exp - 30 s, a planned refresh: new token, end(false) (DISCONNECT: the broker
     //   does not publish the will, no presence flicker), reconnect with the new token;
     // - 3 closes in a row within 2 s of a subscribe/publish are scope refusals: stop, and call the
@@ -1206,6 +1253,7 @@ class Chat21Client {
         // a new mqtt client: subscribe and attach the message handler on it (start())
         this.on_message_handler = null;
         this.topic_inbox = null;
+        this._handledInbox.clear();
         if (this.log) {
             console.log("connecting user_id:", user_id, "(token provider mode)");
         }
@@ -1256,7 +1304,7 @@ class Chat21Client {
         this._scheduleTokenRefresh(epoch);
         if (this.on_message_handler && this.topic_inbox) {
             // reconnected: subscribe again, as on the first connection
-            client.subscribe(this.topic_inbox, (err) => {
+            this._subscribeInbox(client, (err) => {
                 if (err) {
                     console.error("An error occurred while re-subscribing user", this.user_id, "on topic:", this.topic_inbox, "Error:", err);
                 }
