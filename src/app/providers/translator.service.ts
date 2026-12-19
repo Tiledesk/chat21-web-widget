@@ -178,7 +178,21 @@ export class TranslatorService {
             ).subscribe(
               (remoteData: any) => {
                 // Sovrascrivi le traduzioni con quelle remote della lingua selezionata
-                if (remoteData && remoteData['data']) {
+                // the server answers with the project language when it has no labels for browserLang
+                // (e.g. EN asked, IT returned): those texts would sit under lang="en" (WCAG 3.1.1)
+                const remoteLang = (remoteData && typeof remoteData['lang'] === 'string') ? remoteData['lang'].toLowerCase().substring(0, 2) : null;
+                const otherLanguage = !!remoteLang && remoteLang !== browserLang.toLowerCase().substring(0, 2);
+                if (remoteData && remoteData['data'] && otherLanguage && !loadedFromDefault) {
+                  // the local file of browserLang is already loaded: keep it
+                  this.logger.debug(`[TRANSLATOR-SERV] »»»» initI18n Remote labels are in '${remoteLang}', not '${browserLang}': keeping local translations`);
+                } else if (remoteData && remoteData['data'] && otherLanguage) {
+                  // no local file for browserLang: the remote labels are better than the English default,
+                  // but the page declares their real language
+                  this.language = browserLang.toLowerCase();
+                  this.g.lang = browserLang;
+                  this.translateWithBrowserLang(remoteData['data'], this.language);
+                  this.syncDocumentLang(remoteLang);
+                } else if (remoteData && remoteData['data']) {
                   this.logger.debug(`[TRANSLATOR-SERV] »»»» initI18n Remote translation for '${browserLang}' loaded successfully, overwriting local translations`);
                   // Usa sempre la lingua selezionata quando il remoto è disponibile
                   this.language = browserLang.toLowerCase();

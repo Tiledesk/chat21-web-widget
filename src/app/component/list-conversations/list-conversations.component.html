@@ -3,7 +3,6 @@
     <div role="listitem">
       <button type="button"
         class="c21-item-conversation"
-        [attr.aria-label]="rowLabel(conversation, $safeNavigationMigration(conversation?.timestamp) | dateAgo)"
         (click)="openConversationByID(conversation)">
         <div class="c21-body-conv">
           <div class="c21-left-conv">
@@ -36,6 +35,7 @@
           </div>
           @if (conversation.is_new) {
             <div class="c21-divBudge" [class.c21-divBudge--before-clock]="conversation.archived && showClosedIcon" aria-hidden="true">{{conversation.badge}}</div>
+            <span class="visually-hidden">{{ unreadLabel(conversation) }}</span>
           }
           @if (conversation.archived && showClosedIcon) {
             <div class="c21-icon-archived-chat">

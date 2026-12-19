@@ -249,6 +249,14 @@
             min-width: auto;
             max-width: 100%;
         }
+        /* the open panel fills the screen: the launcher margins (inline right/left/bottom, e.g. 100px
+           and 50px) pushed it out of a 320px screen, header and send button cut (WCAG 1.4.10 Reflow,
+           desktop browser zoomed to 400%) */
+        #tiledesk-container.open #tiledeskdiv {
+            left: 0 !important;
+            right: 0 !important;
+            bottom: 0 !important;
+        }
         /* the new message preview fits a 320px screen too (WCAG 1.4.10 Reflow) */
         #tiledesk-container.closed #tiledeskdiv.messagePreview {
             min-width: auto;

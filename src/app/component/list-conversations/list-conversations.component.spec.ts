@@ -59,11 +59,11 @@ describe('ListConversationsComponent', () => {
   });
 
   // WCAG 1.3.1 / 4.1.2: the name of a row says what the row shows
-  it('names a row with sender, time, message, unread count and closed state', () => {
-    component.translationMap = new Map([['CLOSED', 'Chiusa'], ['UNREAD_MESSAGES', 'non letti']]);
-    const conv: any = { sender_fullname: 'Giulia', last_message_text: 'Ciao', is_new: true, badge: 3, archived: true };
-    expect(component.rowLabel(conv, '2 minuti fa')).toBe('Giulia, 2 minuti fa: Ciao, 3 non letti, Chiusa');
-    component.showClosedIcon = false; // the "Chiuse" section already says it
-    expect(component.rowLabel({ ...conv, is_new: false }, '2 minuti fa')).toBe('Giulia, 2 minuti fa: Ciao');
+  it('reads the unread count next to the badge, and leaves the row name to its visible text', () => {
+    component.translationMap = new Map([['UNREAD_MESSAGES', 'non letti']]);
+    const conv: any = { sender_fullname: 'Giulia', last_message_text: 'Ciao', is_new: true, badge: 3 };
+    expect(component.unreadLabel(conv)).toBe('3 non letti');
+    expect(component.unreadLabel({ ...conv, badge: 0 })).toBe('non letti');
+    expect(component.unreadLabel({ ...conv, is_new: false })).toBe('');
   });
 });

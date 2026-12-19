@@ -94,6 +94,10 @@ button {
     align-items: center;
     padding: 0px;
     z-index: 0;
+    // visible keyboard focus (WCAG 2.4.7): the outline: none above hid it, like every other control
+    &:focus-visible {
+      box-shadow: var(--td-focus-ring);
+    }
   }
   
   .mic-button chat-icon {

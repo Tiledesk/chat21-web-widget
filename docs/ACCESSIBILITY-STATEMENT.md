@@ -1,7 +1,7 @@
 # Accessibility Statement — Tiledesk Web Widget
 
-> **DRAFT — not for distribution yet.** This statement is based on a self-assessment by code review.
-> Before it is given to customers, the live checks listed in § 7 must be completed and the items marked
+> **DRAFT — not for distribution yet.** This statement is based on a self-assessment by code review and
+> automated checks of the running widget. Before it is given to customers, the screen reader checks listed in § 7 must be completed and the items marked
 > *[to be defined]* must be filled in.
 
 | | |
@@ -12,6 +12,7 @@
 | Conformance status | **Partially conformant**: some parts do not yet fully conform (see § 4) |
 | Date of this statement | 19 December 2026 |
 | Detailed report | [`TILEDESK_WIDGET_ACCESSIBILITY_STATEMENT_COMPLETE.md`](./TILEDESK_WIDGET_ACCESSIBILITY_STATEMENT_COMPLETE.md): criterion-by-criterion conformance report |
+| Other languages | Italian: [`ACCESSIBILITY-STATEMENT.it.md`](./ACCESSIBILITY-STATEMENT.it.md) |
 
 ---
 
@@ -56,13 +57,12 @@ The obligation to publish accessibility information for a service sits with the 
 
 | # | Limitation | Who can act | Plan |
 |---|---|---|---|
-| L1 | **Not yet tested end to end with assistive technology.** The results in this statement come from code review and automated unit tests. Tests with NVDA, VoiceOver, TalkBack, keyboard only, 400% zoom and a 320 px screen are still to be run. | Tiledesk | Live checks, then an independent audit (§ 7) |
+| L1 | **Not yet tested with screen readers.** The results in this statement come from code review, automated unit tests and automated checks of the running widget (axe-core, keyboard only, 200% and 400% zoom, 320 px screen, text spacing, reduced motion, the four languages). Tests with NVDA, VoiceOver and TalkBack are still to be run. | Tiledesk | Screen reader checks, then an independent audit (§ 7) |
 | L2 | **Custom colours can lower contrast.** If the brand colour is light, white text on it (header, launcher, buttons) can fall below 4.5:1. | Site owner | Choose a brand colour with at least 4.5:1 against white. Tiledesk plans a contrast warning in the dashboard. |
 | L3 | **Images, audio and video sent in a conversation.** The widget cannot describe an image: it names it by its file name. Audio messages have no transcript. | Site owner (chatbot and agent content) | Give images a meaningful file name or a caption. Provide a text version of audio and video content. Spoken chatbot replies are always shown as text too. |
 | L4 | **Emoji picker.** A third-party component that has not been evaluated. | Tiledesk | Evaluate it, or replace it with an accessible picker. Typing emoji with the system keyboard always works. |
 | L5 | **Voice mode.** While the chatbot speaks, words not yet spoken are shown in light grey (2.3:1) for a few seconds. Voice mode has not been evaluated against EN 301 549 chapter 6 (two-way voice communication). Text chat is always available as an alternative. | Tiledesk | Evaluate chapter 6. Review the colour of pending words. |
 | L6 | **Message language.** Messages written in a language other than the widget language are not marked with their own language, so a screen reader may read them with the wrong pronunciation. | Tiledesk | Under evaluation |
-| L7 | **Text spacing (WCAG 1.4.12).** Not yet verified. | Tiledesk | Part of the live checks |
 
 ---
 
@@ -101,10 +101,11 @@ If you are not satisfied with the response, you can contact the market surveilla
 | Review of the source code against WCAG 2.1 AA, with contrast ratios calculated on the colour tokens | Done, December 2026 |
 | Fixes of the issues found: 4 groups of changes on the accessibility branch | Done, December 2026 |
 | Automated unit tests for keyboard operation, names, announcements and form attributes | Done |
-| Live checks: axe-core, keyboard only, NVDA, VoiceOver, TalkBack, 200% and 400% zoom, 320 px width, reduced motion, the four languages | **To do** |
+| Automated checks of the running widget: axe-core, keyboard only, 200% and 400% zoom, 320 px width, text spacing, reduced motion, the four languages | Done, 19 December 2026; the issues found were fixed |
+| Screen reader checks: NVDA, VoiceOver, TalkBack | **To do** |
 | Independent audit by a certified accessibility professional (for example IAAP-certified) | **Planned** |
 | Automated accessibility checks (axe) in the release pipeline | **Planned** |
 
-This statement will be reviewed after the live checks, after the independent audit, and at least once a year.
+This statement will be reviewed after the screen reader checks, after the independent audit, and at least once a year.
 
 **Previous versions.** The statement dated 11–12 May 2026 described the widget as "substantially conformant" with WCAG 2.2 AA. That assessment was not accurate. A code review in December 2026 found two blocking keyboard issues (chatbot reply buttons and star rating) and several serious ones (focus visibility, contrast, announcements). Those issues have now been fixed, and this version replaces the earlier statement.

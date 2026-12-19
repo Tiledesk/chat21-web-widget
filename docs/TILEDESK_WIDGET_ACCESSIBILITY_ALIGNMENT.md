@@ -34,9 +34,9 @@ A code review in December 2026 showed that the widget did not meet WCAG 2.1 AA:
 
 The May 2026 statements did not reflect this, and they have been replaced.
 
-The issues found were fixed in four groups of changes, each with unit tests. The detailed list is in the conformance report, § 5. On the basis of code review, the widget now supports 36 of the 50 criteria, partially supports 5, and 8 do not apply. One criterion still needs a live test.
+The issues found were fixed in four groups of changes, each with unit tests. The detailed list is in the conformance report, § 5. On the basis of code review and automated live checks, the widget now supports 37 of the 50 criteria, partially supports 5, and 8 do not apply.
 
-**This is a self-assessment.** It becomes a reliable claim only after the live checks and an independent audit (§ 5).
+**This is a self-assessment.** It becomes a reliable claim only after the screen reader checks and an independent audit (§ 5).
 
 ## 4. How we keep it accessible
 
@@ -54,8 +54,9 @@ The issues found were fixed in four groups of changes, each with unit tests. The
 |---|---|---|
 | 1 | Code review and fixes: blocking, serious and minor issues | Done, December 2026 |
 | 2 | Rewritten statement and conformance report | Done, draft |
-| 3 | Live checks: axe-core, keyboard only, NVDA, VoiceOver, TalkBack, 200%/400% zoom, 320 px, text spacing, reduced motion, four languages | Next |
-| 4 | Fixes from the live checks; evaluation of the emoji picker and of voice mode (EN 301 549 chapter 6) | After step 3 |
+| 3 | Automated live checks: axe-core, keyboard only, 200%/400% zoom, 320 px, text spacing, reduced motion, four languages; fixes of what they found | Done, 19 December 2026 |
+| 3b | Screen reader checks: NVDA, VoiceOver, TalkBack | Next |
+| 4 | Fixes from the screen reader checks; evaluation of the emoji picker and of voice mode (EN 301 549 chapter 6) | After step 3b |
 | 5 | Dashboard warning when a brand colour gives less than 4.5:1 with white text | Planned |
 | 6 | Independent audit by a certified accessibility professional | Planned |
 | 7 | Automated axe checks in the release pipeline, and an accessibility check for every new screen | Planned |

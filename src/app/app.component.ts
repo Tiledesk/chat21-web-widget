@@ -376,6 +376,9 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
                     dayjs.locale(browserLang)
                     setDateAgoLanguage(browserLang) // "2 minuti fa" in the widget language (dayjs had no locale files)
                     this.translatorService.translate(this.g);
+                    // built again now that the labels are loaded: in ngAfterViewInit they are not yet,
+                    // and MAXIMIZE, MINIMIZE, CENTER fell back to English ("Expand window") (WCAG 3.1.2)
+                    this.translationMap = this.translateService.translateLanguage(['MAXIMIZE', 'MINIMIZE', 'CENTER', 'BUTTON_CLOSE_TO_ICON', 'LABEL_LOADING']);
                 }).then(() => {
                     /** INIT  */
                     that.initAll();
