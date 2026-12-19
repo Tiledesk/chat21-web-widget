@@ -54,50 +54,85 @@
                   }
                   <!-- message RECIPIENT:: -->
                   @if (messageType(MESSAGE_TYPE_OTHERS, message)) {
-                    <!-- one style for every received message, chatbot or operator (18/12/2026): plain text as the AI
-                         answers, in a bubble only when the received color is customized (--td-ai-message-*).
-                         It no longer depends on recognising the sender: on the server the chatbot sender is the bare
-                         bot id (no "bot_"), so only the Reply messages with flowAttributes.chatbot_id looked like AI. -->
-                    <div role="article" class="msg_container base_receive msg_ai_container">
-                      <!-- same layout in voice mode as in the archived conversation: avatar, grouping and margins do not change -->
-                      @if (!isSameSender($safeNavigationMigration(message?.sender), i)) {
-                        <!-- the avatar shows only in the wide modes (see .msg_ai_container in the scss) -->
-                        <chat-avatar-image
-                          class="ai-avatar"
-                          [ngClass]="{'slide-in-left': false}"
-                          [senderID]="$safeNavigationMigration(message?.sender)"
-                          [senderFullname]="$safeNavigationMigration(message?.sender_fullname)"
-                          [baseLocation]="baseLocation">
-                        </chat-avatar-image>
+                    @if (isHumanAgent(message)) {
+                      <!-- a person (agent), not the chatbot: bubble with the avatar on the left (mockup conversazione,
+                           19/12/2026); the name above the first message of a series, the avatar beside the last -->
+                      @if (!isSameSender($safeNavigationMigration(message?.sender), i) && senderName(message)) {
+                        <div class="td-agent-name">{{ senderName(message) }}</div>
                       }
-                      <!--backgroundColor non viene ancora usato -->
-                      <!-- [ngClass]="{'slide-in-left': !isFirstMessage(message?.sender, i)}"  -->
-                      <chat-bubble-message class="messages msg_receive"
-                        [ngClass]="{'slide-in-left': false}"
-                        [class.no-background]="(isImage(message) || isFrame(message) || isCarousel(message)) && ((message?.text && message?.text.trim() === '') || !message?.text)"
-                        [class.emoticon]="isEmojii($safeNavigationMigration(message?.text))"
-                        [class.msg_ai]="true"
-                        [class.same-sender]="isSameSender($safeNavigationMigration(message?.sender), i)"
-                        [style.width]="isFrame(message) ? '100%' : null"
-                        [isSameSender]="isSameSender($safeNavigationMigration(message?.sender), i)"
-                        [message]="message"
-                        [fontColor]="aiTextColor"
-                        [stylesMap]="stylesMap"
-                        [translationMap]="translationMap"
-                        [streamOnArrival]="canPlayIncomingStreamAnimation(message)"
-                        [isLastIncoming]="canPlayIncomingStreamAnimation(message)"
-                        (onBeforeMessageRender)="onBeforeMessageRenderFN($event)"
-                        (onAfterMessageRender)="onAfterMessageRenderFN($event)"
-                        (onElementRendered)="onElementRenderedFN($event)">
-                      </chat-bubble-message>
-                    </div>
+                      <div role="article" class="msg_container base_receive td-agent-container">
+                        <div class="td-agent-avatar">
+                          @if (isLastOfSenderGroup($safeNavigationMigration(message?.sender), i)) {
+                            <chat-avatar-image
+                              [senderID]="$safeNavigationMigration(message?.sender)"
+                              [senderFullname]="senderName(message)"
+                              [baseLocation]="baseLocation">
+                            </chat-avatar-image>
+                          }
+                        </div>
+                        <chat-bubble-message class="messages msg_receive td-agent-bubble"
+                          [class.no-background]="(isImage(message) || isFrame(message) || isCarousel(message)) && ((message?.text && message?.text.trim() === '') || !message?.text)"
+                          [class.emoticon]="isEmojii($safeNavigationMigration(message?.text))"
+                          [class.td-agent-bubble--last]="isLastOfSenderGroup($safeNavigationMigration(message?.sender), i)"
+                          [style.width]="isFrame(message) ? '100%' : null"
+                          [isSameSender]="true"
+                          [message]="message"
+                          [fontColor]="aiTextColor"
+                          [stylesMap]="stylesMap"
+                          [translationMap]="translationMap"
+                          [streamOnArrival]="canPlayIncomingStreamAnimation(message)"
+                          [isLastIncoming]="canPlayIncomingStreamAnimation(message)"
+                          (onBeforeMessageRender)="onBeforeMessageRenderFN($event)"
+                          (onAfterMessageRender)="onAfterMessageRenderFN($event)"
+                          (onElementRendered)="onElementRenderedFN($event)">
+                        </chat-bubble-message>
+                      </div>
+                    } @else {
+                      <!-- the chatbot: plain text as the AI answers, in a bubble only when the received color is
+                           customized (--td-ai-message-*). The chatbot is recognised also when its sender is the bare
+                           bot id without "bot_" (utils/human-agent-message). -->
+                      <div role="article" class="msg_container base_receive msg_ai_container">
+                        <!-- same layout in voice mode as in the archived conversation: avatar, grouping and margins do not change -->
+                        @if (!isSameSender($safeNavigationMigration(message?.sender), i)) {
+                          <!-- the avatar shows only in the wide modes (see .msg_ai_container in the scss) -->
+                          <chat-avatar-image
+                            class="ai-avatar"
+                            [ngClass]="{'slide-in-left': false}"
+                            [senderID]="$safeNavigationMigration(message?.sender)"
+                            [senderFullname]="$safeNavigationMigration(message?.sender_fullname)"
+                            [baseLocation]="baseLocation">
+                          </chat-avatar-image>
+                        }
+                        <!--backgroundColor non viene ancora usato -->
+                        <!-- [ngClass]="{'slide-in-left': !isFirstMessage(message?.sender, i)}"  -->
+                        <chat-bubble-message class="messages msg_receive"
+                          [ngClass]="{'slide-in-left': false}"
+                          [class.no-background]="(isImage(message) || isFrame(message) || isCarousel(message)) && ((message?.text && message?.text.trim() === '') || !message?.text)"
+                          [class.emoticon]="isEmojii($safeNavigationMigration(message?.text))"
+                          [class.msg_ai]="true"
+                          [class.same-sender]="isSameSender($safeNavigationMigration(message?.sender), i)"
+                          [style.width]="isFrame(message) ? '100%' : null"
+                          [isSameSender]="isSameSender($safeNavigationMigration(message?.sender), i)"
+                          [message]="message"
+                          [fontColor]="aiTextColor"
+                          [stylesMap]="stylesMap"
+                          [translationMap]="translationMap"
+                          [streamOnArrival]="canPlayIncomingStreamAnimation(message)"
+                          [isLastIncoming]="canPlayIncomingStreamAnimation(message)"
+                          (onBeforeMessageRender)="onBeforeMessageRenderFN($event)"
+                          (onAfterMessageRender)="onAfterMessageRenderFN($event)"
+                          (onElementRendered)="onElementRenderedFN($event)">
+                        </chat-bubble-message>
+                      </div>
+                    }
                   }
                   <!-- message INFO/SUPPORT-->
                   <!-- !hideBubbleInfoMessage && && message.text.indexOf('INFO_SUPPORT_USER_ADDED_VERB') === -1 -->
                   @if (messageType(MESSAGE_TYPE_INFO, message)) {
                     <div class="msg_info_container">
                       <chat-info-message class="messages"
-                        [message]="message">
+                        [message]="message"
+                        [baseLocation]="baseLocation">
                       </chat-info-message>
                     </div>
                   }
