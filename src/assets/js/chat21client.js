@@ -28,6 +28,9 @@ const CONNACK_REFUSAL_CODES = [4, 5];       // CONNACK return codes: bad usernam
 const CONNACK_REFUSAL_LIMIT = 3;            // CONNACK refusals with no successful connect between: 'refused'
 const CLOSE_TIMEOUT_MS = 2000;              // close(): longest wait for UNSUBSCRIBE / DISCONNECT before ending anyway
 const MAX_TIMER_DELAY_MS = 2147483647;      // setTimeout's largest delay (2^31 - 1 ms); larger ones fire at once
+const MIN_REFRESH_DELAY_MS = 5 * 1000;      // a planned refresh never runs sooner than this after a (re)connect
+const CLOCK_SKEW_SAMPLES = 4;               // the last new tokens whose age by the browser clock is kept
+const CLOCK_SKEW_TOLERANCE_MS = 60 * 1000;  // an estimated clock offset this small is token age, not a wrong clock
 const CLOSE_REASON_CLOSE = 'close';
 const CLOSE_REASON_REFUSED = 'refused';
 // The inbox subscription in provider mode: QoS 1 on the persistent session (clean:false). A message the broker hands to
@@ -111,6 +114,10 @@ class Chat21Client {
         this._connackRefusals = 0;     // CONNACK refusals (rc 4 / 5) since the last successful connect
         this._lastScopedOpAt = 0;
         this._refreshing = false;      // our own DISCONNECT before a planned refresh: its close is expected
+        this._refreshEndTimer = null;  // planned refresh: fallback when its DISCONNECT never completes
+        this._tokenReceivedAt = 0;     // browser time at which this.jwt was first received
+        this._receivedJwt = null;
+        this._clockSamples = [];       // browser time at receipt - iat, of the last new tokens (_clockOffsetMs)
         this._handledInbox = new Set(); // provider mode: topic + payload of the last inbox messages handled
     }
 
@@ -1204,6 +1211,9 @@ class Chat21Client {
     //   unacknowledged is redelivered on the next one; a redelivered copy of a message already handled is dropped;
     // - at the token's exp - 30 s, a planned refresh: new token, end(false) (DISCONNECT: the broker
     //   does not publish the will, no presence flicker), reconnect with the new token;
+    // - the planned refresh time does not trust the browser clock alone (minutes off would refresh in a loop,
+    //   or after the broker closed at exp): see refreshDelayMs(); never sooner than 5 s after a connect. A
+    //   DISCONNECT that does not complete within 2 s is ended by closing the socket, then the reconnect runs;
     // - 3 closes in a row within 2 s of a subscribe/publish are scope refusals: stop, and call the
     //   onDisconnect callback with 'refused'; so do 3 CONNACK refusals (rc 4 / 5) with no successful
     //   connect between (a network failure, with no CONNACK, keeps backing off). An unplanned drop
@@ -1227,6 +1237,8 @@ class Chat21Client {
         this._reconnectTimer = null;
         clearTimeout(this._refreshTimer);
         this._refreshTimer = null;
+        clearTimeout(this._refreshEndTimer);
+        this._refreshEndTimer = null;
         this._refreshing = false;
     }
 
@@ -1244,6 +1256,7 @@ class Chat21Client {
         this._providerUserId = user_id;
         this.user_id = user_id;
         this.jwt = jwt;
+        this._noteTokenReceived();
         this._connectCallback = callback;
         this._reconnectFailures = 0;
         this._scopeRefusals = 0;
@@ -1379,14 +1392,44 @@ class Chat21Client {
         }, delay);
     }
 
+    /** this.jwt was just received (connect or provider): remember when, and its age by the browser clock. */
+    _noteTokenReceived() {
+        if (this.jwt === this._receivedJwt) {
+            return; // the same token again: its first receipt counts
+        }
+        const now = Date.now();
+        this._receivedJwt = this.jwt;
+        this._tokenReceivedAt = now;
+        const claims = tokenClaims(this.jwt);
+        if (claims && typeof claims.iat === 'number') {
+            this._clockSamples.push(now - claims.iat * 1000);
+            if (this._clockSamples.length > CLOCK_SKEW_SAMPLES) {
+                this._clockSamples.shift();
+            }
+        }
+    }
+
+    /**
+     * Browser clock minus the token issuer's clock, estimated from the last new tokens: a token's age at receipt by
+     * the browser clock is its real age plus this offset, so the smallest one is the best estimate. One token cannot
+     * tell an offset from a token handed out late (cached, or renewed early), so: 0 with fewer than 2 tokens, and 0
+     * within CLOCK_SKEW_TOLERANCE_MS (on a correct clock the refresh stays at exp - 30 s by the browser clock).
+     */
+    _clockOffsetMs() {
+        if (this._clockSamples.length < 2) {
+            return 0;
+        }
+        const offset = Math.min.apply(null, this._clockSamples);
+        return Math.abs(offset) > CLOCK_SKEW_TOLERANCE_MS ? offset : 0;
+    }
+
     _scheduleTokenRefresh(epoch) {
         clearTimeout(this._refreshTimer);
         this._refreshTimer = null;
-        const exp = tokenExpiryMs(this.jwt);
-        if (!exp) {
+        const delay = refreshDelayMs(this.jwt, this._tokenReceivedAt, this._clockOffsetMs());
+        if (delay === null) {
             return;
         }
-        const delay = Math.min(MAX_TIMER_DELAY_MS, Math.max(0, exp - TOKEN_REFRESH_MARGIN_MS - Date.now()));
         this._refreshTimer = setTimeout(() => {
             this._refreshTimer = null;
             this._plannedRefresh(epoch);
@@ -1408,11 +1451,34 @@ class Chat21Client {
             client.options.password = token;
             // DISCONNECT (no will, so no presence flicker), then reconnect once the end is complete;
             // a close() / connect() meanwhile cancels the reconnect
-            client.end(false, () => {
+            let ended = false;
+            const reconnectOnce = () => {
+                if (ended) {
+                    return;
+                }
+                ended = true;
+                clearTimeout(this._refreshEndTimer);
+                this._refreshEndTimer = null;
                 if (this._isCurrent(client, epoch)) {
                     client.reconnect();
                 }
-            });
+            };
+            clearTimeout(this._refreshEndTimer);
+            this._refreshEndTimer = setTimeout(() => {
+                // the DISCONNECT did not complete (a half-dead socket): closing the socket completes the end, and mqtt.js
+                // runs the reconnect asked here once it is complete
+                this._refreshEndTimer = null;
+                if (ended || !this._isCurrent(client, epoch)) {
+                    return;
+                }
+                ended = true;
+                console.warn("Chat client: the planned refresh's DISCONNECT did not complete, closing the socket");
+                if (client.stream && typeof client.stream.destroy === 'function') {
+                    client.stream.destroy();
+                }
+                client.reconnect();
+            }, CLOSE_TIMEOUT_MS);
+            client.end(false, reconnectOnce);
         }, () => {
             // no token now: the close at exp reconnects with backoff
         });
@@ -1440,6 +1506,7 @@ class Chat21Client {
             }
             const previous = this.jwt;
             this.jwt = token;
+            this._noteTokenReceived();
             onToken(token, previous);
         }, (error) => {
             if (epoch !== this._providerEpoch) {
@@ -1508,8 +1575,8 @@ class Chat21Client {
     }
 }
 
-/** The token's exp claim in ms, read from its payload without verification; null when unreadable. */
-function tokenExpiryMs(jwt) {
+/** The token's payload claims, read without verification; null when unreadable. */
+function tokenClaims(jwt) {
     try {
         const part = String(jwt).split('.')[1];
         if (!part) {
@@ -1520,10 +1587,33 @@ function tokenExpiryMs(jwt) {
             b64 += '=';
         }
         const payload = JSON.parse(atob(b64));
-        return typeof payload.exp === 'number' ? payload.exp * 1000 : null;
+        return payload && typeof payload === 'object' ? payload : null;
     } catch (e) {
         return null;
     }
+}
+
+/**
+ * ms until the planned refresh of jwt (its exp - TOKEN_REFRESH_MARGIN_MS); null without an exp. Not the browser
+ * clock alone: one minutes fast would refresh again right after every refresh (a loop of token grants and
+ * reconnects), one minutes slow would refresh after the broker already closed the connection at exp.
+ * - time left = exp - (now - clockOffsetMs): exp is on the issuer's clock, now is corrected by the estimated
+ *   offset (0 unless measured, see _clockOffsetMs);
+ * - never more than the token's own lifetime (exp - iat) counted from when it was received (a slow clock);
+ * - never less than MIN_REFRESH_DELAY_MS, whatever the token (a tiny lifetime, an exp already past);
+ * - without iat: the browser clock, and the minimum.
+ */
+function refreshDelayMs(jwt, receivedAt, clockOffsetMs) {
+    const claims = tokenClaims(jwt);
+    if (!claims || typeof claims.exp !== 'number') {
+        return null;
+    }
+    const now = Date.now();
+    let left = claims.exp * 1000 - (now - clockOffsetMs);
+    if (typeof claims.iat === 'number' && claims.exp > claims.iat && receivedAt > 0) {
+        left = Math.min(left, (claims.exp - claims.iat) * 1000 - (now - receivedAt));
+    }
+    return Math.min(MAX_TIMER_DELAY_MS, Math.max(MIN_REFRESH_DELAY_MS, left - TOKEN_REFRESH_MARGIN_MS));
 }
 
 function isBrowser() {

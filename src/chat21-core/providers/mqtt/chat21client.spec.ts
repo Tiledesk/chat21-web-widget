@@ -6,6 +6,12 @@ function fakeJwt(name: string, expSeconds: number): string {
   return b64url({ alg: 'none' }) + '.' + b64url({ sub: name, exp: expSeconds }) + '.sig-' + name;
 }
 
+/** Fake values only: an unsigned JWT-shaped string with iat and exp claims (seconds). */
+function fakeJwtIat(name: string, iatSeconds: number, expSeconds: number): string {
+  const b64url = (o: any) => btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return b64url({ alg: 'none' }) + '.' + b64url({ sub: name, iat: iatSeconds, exp: expSeconds }) + '.sig-' + name;
+}
+
 /**
  * A fake mqtt.js client: records options and calls, emits the events the client listens to. end()
  * behaves like mqtt.js 4.2.6: its callback runs on the stream's close, so never when the stream is
@@ -412,6 +418,176 @@ describe('Chat21Client', () => {
       await flush();
       expect(provider).toHaveBeenCalledTimes(1);
       expect(mq.end).not.toHaveBeenCalled();
+    });
+
+    describe('planned refresh timing: the token\'s own lifetime, not the browser clock alone; at least 5 s', () => {
+      let issued = 0;
+      let calledAt: number[] = [];
+
+      /** A fresh token (or one `ageS` old) from an issuer whose clock is `browserAheadMs` behind the browser's. */
+      function issuerToken(browserAheadMs: number, lifetimeS = 300, ageS = 0): string {
+        const iat = Math.floor((Date.now() - browserAheadMs) / 1000) - ageS;
+        issued++;
+        return fakeJwtIat('k' + issued, iat, iat + lifetimeS);
+      }
+
+      /** the provider hands out such tokens, and records when it was asked */
+      function issuing(browserAheadMs: number, lifetimeS = 300, ageS = 0) {
+        calledAt = [];
+        provider.and.callFake(() => {
+          calledAt.push(Date.now());
+          return Promise.resolve(issuerToken(browserAheadMs, lifetimeS, ageS));
+        });
+      }
+
+      /** runs for `ms` in 1 s steps; the broker accepts every reconnect */
+      async function run(ms: number) {
+        for (let t = 0; t < ms; t += 1000) {
+          jasmine.clock().tick(1000);
+          await flush();
+          const mq = latest();
+          if (!mq.connected && !mq.disconnecting && mq.reconnect.calls.count() > 0) {
+            mq.connack();
+          }
+        }
+      }
+
+      [280, 600].forEach((aheadS) => {
+        it(`a browser clock ${aheadS} s fast: no refresh loop, one refresh per token lifetime`, async () => {
+          issuing(aheadS * 1000);
+          start(issuerToken(aheadS * 1000));
+          await run(20 * 60 * 1000);
+          // the first token alone cannot tell a fast clock from an old token: refreshed after 5 s (the minimum);
+          // from the next token on, every 270 s (300 s lifetime - 30 s)
+          expect(calledAt[0] - T0).toBe(5000);
+          expect(calledAt.length).toBe(5);
+          for (let i = 1; i < calledAt.length; i++) {
+            expect(calledAt[i] - calledAt[i - 1]).toBe(270000);
+          }
+          expect(states).toEqual([]);
+        });
+      });
+
+      it('a browser clock 10 min slow: the planned refresh still comes at exp - 30 s, before the broker closes at exp', async () => {
+        issuing(-600000);
+        start(issuerToken(-600000));
+        jasmine.clock().tick(270000 - 1);
+        await flush();
+        expect(provider).not.toHaveBeenCalled();
+        jasmine.clock().tick(1);
+        await flush();
+        expect(provider).toHaveBeenCalledTimes(1);
+        expect(latest().end.calls.mostRecent().args[0]).toBe(false);
+        expect(latest().reconnect).toHaveBeenCalledTimes(1);
+        latest().connack();
+        await run(600000);
+        expect(calledAt.map(t => t - T0)).toEqual([270000, 540000, 810000]);
+      });
+
+      it('a token with a tiny lifetime: the planned refresh waits at least 5 s, never a tight loop', async () => {
+        issuing(0, 10);
+        start(issuerToken(0, 10));
+        jasmine.clock().tick(4999);
+        await flush();
+        expect(provider).not.toHaveBeenCalled();
+        jasmine.clock().tick(1);
+        await flush();
+        expect(provider).toHaveBeenCalledTimes(1);
+        latest().connack();
+        jasmine.clock().tick(4999);
+        await flush();
+        expect(provider).toHaveBeenCalledTimes(1);
+        jasmine.clock().tick(1);
+        await flush();
+        expect(provider).toHaveBeenCalledTimes(2);
+      });
+
+      it('a correct clock and a token received already old: refresh at its exp - 30 s, as before', async () => {
+        start(issuerToken(0, 300, 200)); // 100 s left
+        issuing(0);
+        jasmine.clock().tick(70000 - 1);
+        await flush();
+        expect(provider).not.toHaveBeenCalled();
+        jasmine.clock().tick(1);
+        await flush();
+        expect(provider).toHaveBeenCalledTimes(1);
+      });
+
+      it('a correct clock and tokens handed out 30 s after issue (a session that renews early): every refresh at exp - 30 s', async () => {
+        issuing(0, 300, 30);
+        start(issuerToken(0, 300, 30));
+        await run(600000);
+        expect(calledAt.map(t => t - T0)).toEqual([240000, 480000]);
+      });
+    });
+
+    describe('planned refresh: a DISCONNECT that never completes', () => {
+      let mq: FakeMqtt;
+      let completeEnd: () => void;
+      let destroy: jasmine.Spy;
+
+      beforeEach(() => {
+        start(fakeJwt('t0', T0 / 1000 + 120));
+        mq = latest();
+        completeEnd = null;
+        mq.end.and.callFake((force?: any, cb?: any) => {
+          if (typeof force === 'function') { cb = force; }
+          if (mq.disconnecting) {
+            if (cb) { cb(); }
+            return;
+          }
+          mq.disconnecting = true;
+          // the DISCONNECT goes to a half-dead socket: no close and no callback until the stream is destroyed
+          completeEnd = () => { mq.connected = false; mq.streamClosed = true; mq.emit('close'); if (cb) { cb(); } };
+        });
+        destroy = jasmine.createSpy('destroy').and.callFake(() => completeEnd());
+        (mq as any).stream = { destroy };
+        tokens.push(fakeJwt('t1', T0 / 1000 + 420));
+      });
+
+      it('after 2 s the socket is closed and the client reconnects with the new token, once', async () => {
+        jasmine.clock().tick(90000);
+        await flush();
+        expect(mq.end).toHaveBeenCalledTimes(1);
+        jasmine.clock().tick(1999);
+        await flush();
+        expect(destroy).not.toHaveBeenCalled();
+        expect(mq.reconnect).not.toHaveBeenCalled();
+        jasmine.clock().tick(1);
+        await flush();
+        expect(destroy).toHaveBeenCalledTimes(1);
+        expect(mq.reconnect).toHaveBeenCalledTimes(1);
+        expect(mq.passwordAtReconnect).toEqual([fakeJwt('t1', T0 / 1000 + 420)]);
+        mq.connack();
+        jasmine.clock().tick(60000);
+        await flush();
+        expect(mq.reconnect).toHaveBeenCalledTimes(1);
+        expect(provider).toHaveBeenCalledTimes(1);
+        expect(states).toEqual([]); // the close of our own DISCONNECT is never reported
+      });
+
+      it('a DISCONNECT that completes in time: the fallback never fires', async () => {
+        jasmine.clock().tick(90000);
+        await flush();
+        jasmine.clock().tick(1000);
+        completeEnd();
+        await flush();
+        expect(mq.reconnect).toHaveBeenCalledTimes(1);
+        mq.connack();
+        jasmine.clock().tick(5000);
+        await flush();
+        expect(destroy).not.toHaveBeenCalled();
+        expect(mq.reconnect).toHaveBeenCalledTimes(1);
+      });
+
+      it('close() while the DISCONNECT hangs: the fallback never reconnects', async () => {
+        jasmine.clock().tick(90000);
+        await flush();
+        client.close();
+        jasmine.clock().tick(5000);
+        await flush();
+        expect(mq.reconnect).not.toHaveBeenCalled();
+      });
     });
 
     it('3 closes within 2 s of a subscribe/publish → stop, callback \'refused\'', async () => {
