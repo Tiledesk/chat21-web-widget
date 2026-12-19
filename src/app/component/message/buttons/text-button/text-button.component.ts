@@ -45,6 +45,8 @@ export class TextButtonComponent implements OnInit {
   }
 
   actionButtonText(){
+    // archived conversation: the button is disabled (aria-disabled), also from the keyboard
+    if (this.isConversationArchived) { return; }
     const event = { target: this, currentTarget: this}
     this.onButtonClicked.emit(event)
   }

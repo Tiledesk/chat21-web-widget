@@ -3,7 +3,9 @@
  * @param str
  */
 export function getColorBck(str: string): string {
-    const arrayBckColor = ['#E17076', '#7BC862', '#65aadd', '#a695e7', '#ee7aae', '#6ec9cb', '#faa774'];
+    // same hues, darker: the white initials are at least 4.6:1 (WCAG 1.4.3); were 1.9-3.1:1
+    // (was '#E17076', '#7BC862', '#65aadd', '#a695e7', '#ee7aae', '#6ec9cb', '#faa774')
+    const arrayBckColor = ['#D23F47', '#42822E', '#2A7AB4', '#7960DA', '#D0377C', '#2E7F81', '#B35E2A'];
     let num = 0;
     if (str) {
         const code = str.charCodeAt((str.length - 1));

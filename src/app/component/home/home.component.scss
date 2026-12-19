@@ -159,7 +159,8 @@
             margin: 0;
             font-size: var(--td-text-lg);
             line-height: 1.4;
-            color: color-mix(in srgb, var(--td-home-band-text) 85%, transparent);
+            // 92%: at least 4.7:1 also at the lighter bottom of the band (85% was 4.3:1, WCAG 1.4.3)
+            color: color-mix(in srgb, var(--td-home-band-text) 92%, transparent);
         }
     }
     .td-home-main {
@@ -262,7 +263,7 @@
                 text-decoration: none;
                 cursor: pointer;
                 display: inline-block;
-                color: color-mix(in srgb, var(--td-text-muted) 75%, var(--td-surface));   // lighter, as in the mockups
+                color: var(--td-text-muted);   // 5.7:1 (WCAG 1.4.3); the lighter mix of the mockups was 3.4:1
                 font-size: var(--td-text-xs);
                 font-weight: 400;
                 line-height: 22px;

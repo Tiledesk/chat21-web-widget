@@ -12,7 +12,7 @@
         [id]="fieldBaseId"
         [formControlName]="$safeNavigationMigration(element?.name)"
         [type]="inputType"
-        [tabIndex]="$safeNavigationMigration(element?.tabIndex)"
+        [attr.autocomplete]="autocompleteToken"
         class="form-control"
         [class.errors]="form?.controls[element?.name].errors && hasSubmitted"
         [attr.aria-required]="element?.mandatory ? 'true' : null"

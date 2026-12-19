@@ -72,7 +72,7 @@ textarea.form-control {
   line-height: 20px !important;      // the global textarea rule sets 20px with !important too
   resize: vertical;
   &::placeholder {
-    color: color-mix(in srgb, var(--td-text-muted) 75%, #fff);
+    color: var(--td-text-muted);   // 5.7:1 (WCAG 1.4.3); the lighter mix was 3.4:1
     opacity: 1;
   }
   &:focus,

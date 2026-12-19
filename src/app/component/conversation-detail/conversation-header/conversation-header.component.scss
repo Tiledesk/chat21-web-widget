@@ -90,6 +90,7 @@
     justify-content: center;
 
     .titleText {
+        margin: 0; // an h2 since the accessibility work: no browser margins
         font-family: var(--td-font-display);
         font-size: var(--td-text-md);
         font-weight: 600;

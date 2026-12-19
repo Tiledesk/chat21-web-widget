@@ -48,7 +48,7 @@
 
   <!-- SUBMIT: full width, accent (the customer's theme color through --td-accent) -->
   <div class="c21-new-conversation">
-    <button [tabindex]="lastTabIndex" type="button" class="c21-button-primary td-form-submit"
+    <button type="button" class="c21-button-primary td-form-submit"
       (click)="onSubmitPreChatForm()"
       (keydown.enter)="onEnterButtonPressed($event)">
       <span class="c21-label-button">{{label('PRECHAT_SUBMIT', translationMap?.get('LABEL_START_NW_CONV'))}}</span>

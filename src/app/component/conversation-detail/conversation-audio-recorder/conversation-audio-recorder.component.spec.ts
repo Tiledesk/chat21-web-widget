@@ -183,4 +183,37 @@ describe('ConversationAudioRecorderComponent', () => {
       expect(component.sendRecordingEvent.emit).not.toHaveBeenCalled();
     });
   });
+
+  describe('press to start, press again to stop (keyboard, screen readers: WCAG 2.1.1)', () => {
+    const keyboardClick = () => new MouseEvent('click', { detail: 0 });
+
+    it('a click without the mouse starts, the next one stops', fakeAsync(() => {
+      component.onToggleClick(keyboardClick());
+      tick();
+      expect(component.isRecording).toBe(true);
+      expect(component.startRecordingEvent.emit).toHaveBeenCalledWith('toggle');
+      component.startTime = Date.now() - 2000;
+      component.onToggleClick(keyboardClick());
+      tick(400);
+      expect(mediaRecorderInstance.stop).toHaveBeenCalled();
+    }));
+
+    it('the click after a mouse press-and-hold changes nothing', fakeAsync(() => {
+      component.onToggleClick(new MouseEvent('click', { detail: 1 }));
+      tick();
+      expect(navigator.mediaDevices.getUserMedia).not.toHaveBeenCalled();
+    }));
+
+    it('Space held down still records as hold, and its click does not restart', fakeAsync(() => {
+      component.onSpaceDown(new KeyboardEvent('keydown', { key: ' ' }));
+      tick();
+      expect(component.startRecordingEvent.emit).toHaveBeenCalledWith('hold');
+      component.startTime = Date.now() - 2000;
+      component.onSpaceUp(new KeyboardEvent('keyup', { key: ' ' }));
+      component.onToggleClick(keyboardClick());
+      tick(400);
+      expect(mediaRecorderInstance.stop).toHaveBeenCalled();
+      expect((navigator.mediaDevices.getUserMedia as jasmine.Spy).calls.count()).toBe(1);
+    }));
+  });
 });

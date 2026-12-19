@@ -26,13 +26,13 @@
     padding: 11px 10px 8px;
     border: 1px solid var(--td-border);
     border-radius: var(--td-radius-lg);
-    background: var(--td-surface);
+    background: var(--td-surface);   // white, as in the mockups (19/12/2026)
     transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
-    // while typing: a slightly darker grey border, no accent and no ring (as in ChatGPT, 18/12/2026);
-    // the caret already says where the focus is
+    // while typing: accent border and a soft accent ring, as in the mockups (restored 19/12/2026);
+    // the accent is 6.6:1 on white, so the focus stays visible (WCAG 2.4.7, 1.4.11)
     &:focus-within {
-        border-color: color-mix(in srgb, var(--td-text-muted) 45%, var(--td-border));
-        box-shadow: none;
+        border-color: var(--td-accent);
+        box-shadow: 0 0 0 3px var(--td-accent-soft);
     }
 
     // recording and voice: the state takes the place of the text, on one row, centred in the card
@@ -211,7 +211,8 @@ textarea:active{
 
     // placeholder: same weight as the text, a lighter tone of it (was 300 and #aaa from app.component.scss)
     &::placeholder {
-        color: color-mix(in srgb, var(--td-text-muted) 75%, #fff);
+        // --td-text-muted: 5.3:1 on the card fill (WCAG 1.4.3); the lighter mix was 3.4:1
+        color: var(--td-text-muted);
         font-weight: 400;
         opacity: 1;
     }
@@ -335,7 +336,8 @@ textarea:active{
     --icon-fill-color: var(--td-text-muted);
     text-align: center;
     &:not(.active):hover {
-        background: var(--td-divider);
+        // on the grey card fill (--td-composer-bg) the lighter --td-divider did not show
+        background: var(--td-border);
     }
     &.active{
         width: 100%;

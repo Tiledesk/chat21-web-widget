@@ -1,7 +1,7 @@
 <div class="c21-img-container">
   <button type="button"
     class="c21-image-trigger c21-button-clean"
-    [attr.aria-label]="metadata?.name ? ('Open image: ' + metadata.name) : 'Open image preview'"
+    [attr.aria-label]="openLabel"
     (click)="onClickImage()">
     <img
       class="message-contentX message-content-imageX"

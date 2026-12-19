@@ -1,60 +1,76 @@
-# Tiledesk Chat Widget — Accessibility Alignment Statement
+# Tiledesk Web Widget — Accessibility Approach and Roadmap
 
-> **Consolidated edition:** For the full statement including all inventory tables and checklists, see [`TILEDESK_WIDGET_ACCESSIBILITY_STATEMENT_COMPLETE.md`](./TILEDESK_WIDGET_ACCESSIBILITY_STATEMENT_COMPLETE.md).
+**Date:** 19 December 2026
+**Language:** English
 
-**Product:** Tiledesk web chat widget (Angular 18 application, iframe-hosted)  
-**Document type:** Alignment and engineering posture statement  
-**Language:** English  
-**Date:** 12 May 2026
+This document explains how Tiledesk works on the accessibility of the web chat widget, where it stands today, and what comes next. It is context for customers, integrators and accessibility specialists. It is not a conformance claim, a certificate or an audit report.
 
----
-
-## 1. Purpose and scope
-
-This statement describes how the Tiledesk chat widget product line positions its user interface engineering relative to internationally recognised accessibility norms. It applies to the Angular-based widget delivered through dynamic bootstrap and an embedded browsing context, as used on customer websites.
-
-The scope is the interactive widget experience (launcher, conversations, forms, media, and related overlays) as implemented in this codebase.
+| Document | What it is for |
+|---|---|
+| [`ACCESSIBILITY-STATEMENT.md`](./ACCESSIBILITY-STATEMENT.md) | Accessibility statement for site owners and users: status, known limitations, what site owners should do, feedback |
+| [`TILEDESK_WIDGET_ACCESSIBILITY_STATEMENT_COMPLETE.md`](./TILEDESK_WIDGET_ACCESSIBILITY_STATEMENT_COMPLETE.md) | Conformance report: every WCAG 2.1 A/AA criterion and the other EN 301 549 chapters, with remarks |
+| This document | Approach and roadmap |
 
 ---
 
-## 2. Reference frameworks (informative)
+## 1. Why it matters
 
-Accessibility work on this product is informed by the following technical and regulatory reference layers, which organisations commonly use when specifying digital accessibility for public-sector procurement and enterprise risk management:
+Since 28 June 2025 the European Accessibility Act (Directive (EU) 2019/882) applies to many services sold to consumers in the EU, customer service included. The technical reference is EN 301 549, which for web content requires WCAG 2.1 Level AA.
 
-| Reference | Role in product engineering |
-|-----------|----------------------------|
-| **W3C Web Content Accessibility Guidelines (WCAG) 2.2** (Level AA as design target) | Baseline for perceivable, operable, understandable, and robust UI behaviour. |
-| **W3C Accessible Rich Internet Applications (WAI-ARIA) 1.2** | Patterns for custom components, regions, dialogs, live regions, and relationships where native HTML alone is insufficient. |
-| **ETSI EN 301 549** (European accessibility standard for ICT products and services, including WCAG 2.x-aligned requirements) | Used as a procurement and conformity *reference* when customers require European accessibility clauses in contracts or technical specifications. |
+The widget is the customer-service channel embedded in our customers' websites. If the widget is not accessible, their service is not accessible, however good the rest of their site is. Micro-enterprises that provide services are exempt from the Act, but most of our customers are not.
 
-This document is an **alignment statement**. It describes the product’s accessibility engineering approach and current posture. It is **not** a legal certificate, VPAT, or third-party audit report. Formal conformity claims for a specific deployment remain the responsibility of the deploying organisation and are typically supported by independent evaluation against the applicable version of WCAG and any regional transposition of EN 301 549.
+## 2. Standards we work to
 
----
+- **Required:** EN 301 549 v3.2.1, chapter 9, which means WCAG 2.1 Level AA, the 50 success criteria at levels A and AA.
+- **Design target:** WCAG 2.2 Level AA, which adds requirements such as minimum target size and focus not obscured.
+- **Patterns:** WAI-ARIA 1.2 and the ARIA Authoring Practices, for dialogs, live regions, the carousel and grouped buttons.
 
-## 3. State of the art (engineering posture)
+## 3. Where we stand (December 2026)
 
-The widget is implemented as a focused single-page application within an iframe, with a parent-page bootstrap script responsible for embedding. Engineering attention is directed toward:
+A code review in December 2026 showed that the widget did not meet WCAG 2.1 AA:
+- the chatbot reply buttons and the star rating could not be used from the keyboard;
+- the 2026 visual redesign had made the focus ring and the composer border too faint and had hidden the sender's name;
+- several contrasts, announcements and names were missing.
 
-- **Semantic controls and naming:** Primary navigation and chrome actions are implemented with native `button` elements where the interaction model is activational; icon-only controls are paired with translatable `aria-label` (or equivalent) text drawn from the product’s translation maps.
-- **Structured regions and bypass:** Conversation views use landmark-style regions (for example `role="region"`) and documented skip affordances so keyboard users can move efficiently to the message composer.
-- **Modal and overlay semantics:** Key flows such as customer satisfaction rating, department selection, and pre-chat entry use dialog semantics (`role="dialog"`, `aria-modal`, labelling) consistent with WAI-ARIA dialog guidance.
-- **Forms and errors:** Dynamic form fields support programmatic association of labels, required state, invalid state, and error descriptions via ARIA relationships; error content uses assertive live semantics where appropriate for time-sensitive feedback.
-- **Rich content:** Components for audio playback, carousels, and image preview follow patterns that expose control state (for example pressed/playing) and decorative graphics are marked non-exposed to assistive technologies where suitable.
-- **Motion and perception:** Stylesheets include reduced-motion handling so that users who prefer less animation receive a calmer visual experience.
-- **Embedding context:** The host iframe is given a descriptive title in the bootstrap layer so that the embedded application is identifiable in browsing contexts that surface frame titles.
+The May 2026 statements did not reflect this, and they have been replaced.
 
-Testing and quality assurance combine unit-level template checks, end-to-end UI automation where configured, and manual verification scenarios with major assistive technology and keyboard-only usage, in line with common industry practice for complex widgets.
+The issues found were fixed in four groups of changes, each with unit tests. The detailed list is in the conformance report, § 5. On the basis of code review and automated live checks, the widget now supports 37 of the 50 criteria, partially supports 5, and 8 do not apply.
 
----
+**This is a self-assessment.** It becomes a reliable claim only after the screen reader checks and an independent audit (§ 5).
 
-## 4. Continuous alignment
+## 4. How we keep it accessible
 
-Tiledesk continues, day by day, to track evolving accessibility standards and platform behaviour across browsers and assistive technologies. The goal is to broaden coverage of WCAG-oriented success criteria, WAI-ARIA authoring practices, and EN 301 549–aligned expectations wherever they apply to this product category, and to reflect those expectations in design, implementation, and release testing. This is an ongoing process: standards and user-agent implementations change, and the product’s accessibility posture is maintained as part of normal engineering lifecycle rather than as a one-time checklist.
+- **Native first:** buttons are `<button>`, links are `<a>` and fields are native inputs. ARIA is used only where HTML has no equivalent: the message log, dialogs, the carousel and status messages.
+- **Names in every language:** each label that assistive technology reads comes from the translation files (it, en, es, fr), never from fixed text in the code.
+- **Tokens for colour and focus:**
+  - colours and the focus ring are design tokens (`--td-*`), so a contrast fix applies to every component;
+  - new tokens are checked for 4.5:1 for text and 3:1 for controls before they are used.
+- **Reduced motion:** CSS animations and JavaScript motion both follow the system setting.
+- **Tests:** keyboard operation, names, announcements and form attributes are covered by unit tests, so regressions fail the build.
 
----
+## 5. Roadmap
 
-## 5. Use of this document
+| Step | What | Status |
+|---|---|---|
+| 1 | Code review and fixes: blocking, serious and minor issues | Done, December 2026 |
+| 2 | Rewritten statement and conformance report | Done, draft |
+| 3 | Automated live checks: axe-core, keyboard only, 200%/400% zoom, 320 px, text spacing, reduced motion, four languages; fixes of what they found | Done, 19 December 2026 |
+| 3b | Screen reader checks: NVDA, VoiceOver, TalkBack | Next |
+| 4 | Fixes from the screen reader checks; evaluation of the emoji picker and of voice mode (EN 301 549 chapter 6) | After step 3b |
+| 5 | Dashboard warning when a brand colour gives less than 4.5:1 with white text | Planned |
+| 6 | Independent audit by a certified accessibility professional | Planned |
+| 7 | Automated axe checks in the release pipeline, and an accessibility check for every new screen | Planned |
+| 8 | Review of the statement at every major release, and at least once a year | Ongoing |
 
-This statement may be shared with customers, integrators, or accessibility specialists as **context** for how the widget is built and maintained. It does not replace project-specific accessibility assessments for a given website skin, content policy, or national transposition of accessibility law.
+## 6. Shared responsibility
 
-For questions about this statement or accessibility in a specific deployment, contact Tiledesk through your usual commercial or support channel.
+Tiledesk is responsible for the widget interface. Site owners are responsible for:
+- the colours, texts and custom CSS they configure;
+- the content their agents and chatbots send, including images, audio, video and button labels;
+- their own accessibility statement, which should cover the chat by referring to ours.
+
+The accessibility statement, § 5, lists what site owners should do.
+
+## 7. Contact
+
+For accessibility questions about the widget, or to report a problem, contact Tiledesk through *[accessibility contact — to be defined]*.

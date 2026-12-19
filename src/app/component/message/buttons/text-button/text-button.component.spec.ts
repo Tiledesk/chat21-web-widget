@@ -68,4 +68,24 @@ describe('TextButtonComponent', () => {
     expect(() => component.onMouseOver({} as any)).not.toThrow();
     expect(() => component.onMouseOut({} as any)).not.toThrow();
   });
+
+  it('is a real button, reachable and pressable from the keyboard', () => {
+    component.isConversationArchived = false;
+    fixture.detectChanges();
+    const el = fixture.nativeElement.querySelector('.text') as HTMLButtonElement;
+    expect(el.tagName).toBe('BUTTON');
+    expect(el.type).toBe('button');
+    expect(el.getAttribute('aria-disabled')).toBeNull();
+  });
+
+  it('archived conversation: aria-disabled and no event, also from the keyboard', () => {
+    component.button = { value: 'B', action: 'go' };
+    component.isConversationArchived = true;
+    fixture.detectChanges();
+    const el = fixture.nativeElement.querySelector('.text') as HTMLButtonElement;
+    expect(el.getAttribute('aria-disabled')).toBe('true');
+    spyOn(component.onButtonClicked, 'emit');
+    el.click();
+    expect(component.onButtonClicked.emit).not.toHaveBeenCalled();
+  });
 });

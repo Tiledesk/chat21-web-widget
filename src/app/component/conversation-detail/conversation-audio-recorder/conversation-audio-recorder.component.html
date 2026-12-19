@@ -20,14 +20,15 @@
     <button
       type="button"
       class="mic-button"
-      [attr.aria-label]="translationMap?.get('BUTTON_RECORD_AUDIO') || 'Hold to record an audio message'"
+      [attr.aria-label]="translationMap?.get('BUTTON_RECORD_AUDIO') || 'Record audio: hold, or press to start and press again to stop'"
       [attr.aria-pressed]="isRecording ? 'true' : 'false'"
       (mousedown)="startRecording($event)"
       (mouseup)="stopRecording($event)"
       (touchstart)="startRecording($event)"
       (touchend)="stopRecording($event)"
-      (keydown.space)="$event.preventDefault(); !isRecording && startRecording($event)"
-      (keyup.space)="$event.preventDefault(); isRecording && stopRecording($event)">
+      (keydown.space)="$event.preventDefault(); onSpaceDown($event)"
+      (keyup.space)="$event.preventDefault(); onSpaceUp($event)"
+      (click)="onToggleClick($event)">
       <chat-icon name="mic" class="icon-lg"></chat-icon>
     </button>
   }

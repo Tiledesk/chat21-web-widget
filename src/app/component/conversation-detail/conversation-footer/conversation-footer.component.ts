@@ -660,7 +660,11 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
 
 
 
-  onStartRecording() {
+  /** recording started with a press (keyboard, screen reader): the hint says "press again", not "release" */
+  recordingByToggle = false;
+
+  onStartRecording(mode?: 'hold' | 'toggle') {
+    this.recordingByToggle = mode === 'toggle';
     this.isStartRec = true;
     this.isStopRec = false;
     this.startRecordingTimer();
@@ -989,7 +993,7 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
    *
    * - Enter (no modifier)               -> send message
    * - Shift / Alt / Ctrl / Meta + Enter -> insert a newline (default browser behavior)
-   * - Tab                               -> prevented, to keep focus inside the chat
+   * - Tab                               -> default: moves the focus (it was prevented, a keyboard trap, WCAG 2.1.2)
    *
    * Modifier check is intentionally on `keydown` because `keypress` is deprecated
    * and does not consistently fire for modifier combos across browsers.
@@ -1021,10 +1025,6 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
         this.sendMessage(this.textInputTextArea, TYPE_MSG_TEXT);
       }
       return;
-    }
-
-    if (keyCode === 9) { // TAB
-      event.preventDefault();
     }
   }
   

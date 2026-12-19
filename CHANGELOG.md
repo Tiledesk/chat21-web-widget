@@ -25,6 +25,30 @@
 - **changed** (features-2612/generative-ui-v1): one style for every received message, chatbot or operator: plain text without bubble, name or avatar in the narrow panel (bubble only with a customized received color); before, only the chatbot messages recognised as AI had it, so most AI agent answers showed in a bubble
 - **changed** (features-2612/generative-ui-v1): the message box no longer turns blue while typing: a slightly darker grey border, no accent border and no ring (wide modes included)
 - **bug-fixed** (features-2612/generative-ui-v1): profile photos asked once: a shared memory (24 hours, also in localStorage) answers every avatar (messages, home agents, conversation rows), so a missing photo gives at most one 404 per browser per day instead of several at every opening; no more hidden probe images
+
+# master-pre 19/12/2026
+- **changed** (master-pre): while typing the text box has the accent border and the soft accent ring again, as in the mockups (also in the wide modes)
+- **changed** (master-pre): the text box is white again, as in the mockups
+
+# 5.5.0-rc8
+- **bug-fixed** (features-2612/accessibility): keyboard: chatbot reply buttons, star rating and audio recording (press to start, press to stop) work with Tab, Enter and Space; Tab no longer blocked in the text box (WCAG 2.1.1, 2.1.2)
+- **bug-fixed** (features-2612/accessibility): visible focus ring (6.6:1) on every control, the microphone included; focus into the panel on open and back to the launcher on close; Esc closes the widget and the windows inside it
+- **bug-fixed** (features-2612/accessibility): screen readers: sender of each message, "is writing", "thinking", upload, ticks and error alerts announced; names for rows, back buttons, links panel and message preview (WCAG 1.3.1, 4.1.2, 4.1.3)
+- **bug-fixed** (features-2612/accessibility): contrast: placeholders, "Powered by", avatars, home intro, info links and the text box at least 4.5:1 (WCAG 1.4.3, 1.4.11)
+- **bug-fixed** (features-2612/accessibility): fixed texts and the iframe title in the widget language; with project labels only in another language the local ones of the asked language are kept (WCAG 3.1.1, 3.1.2)
+- **bug-fixed** (features-2612/accessibility): zoom no longer blocked; on a 320px screen the open panel and the message preview fit the screen (WCAG 1.4.4, 1.4.10)
+- **bug-fixed** (features-2612/accessibility): start form without positive tabindex and with autocomplete; hoverable tooltips closed with Esc; reduced motion also in scrolling and voice bars (WCAG 2.4.3, 1.3.5, 1.4.13)
+- **added** (features-2612/accessibility): new translation keys for ratings, senders, message states, sources, images and frame title (it, en, es, fr)
+- **changed** (features-2612/accessibility): accessibility statement and EN 301 549 / WCAG 2.1 AA conformance report rewritten in docs/, after live checks on stage
+- **changed** (features-2612/generative-ui-v1): a person joining the conversation is shown with a card: avatar, name and "si è unito alla conversazione"
+
+# 5.5.0-rc7
+- **bug-fixed** (features-2612/widget-prechat-flash): the prechat form no longer flashes before a new conversation opens (Design Studio test, single conversation): a loading spinner shows instead
+
+# 5.5.0-rc6
+- **changed** (features-2612/generative-ui-v1): the message box no longer turns blue while typing, only a slightly darker grey border
+- **bug-fixed** (features-2612/generative-ui-v1): profile photos asked once and remembered for 24 hours: a missing photo gives at most one 404 per day
+
 # 5.5.0-rc5
 - **changed** (features-2612/generative-ui-v1): one style for every received message, chatbot or operator: plain text, no bubble or name (bubble only with a customized received color)
 

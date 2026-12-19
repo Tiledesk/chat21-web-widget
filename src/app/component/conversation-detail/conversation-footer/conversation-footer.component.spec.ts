@@ -351,10 +351,11 @@ describe('ConversationFooterComponent', () => {
       expect(component.sendMessage).toHaveBeenCalledWith('hello', TYPE_MSG_TEXT);
     });
 
-    it('onkeydown Tab should prevent default', () => {
+    // WCAG 2.1.2: Tab leaves the text box (it was prevented: a keyboard trap)
+    it('onkeydown Tab should not prevent default (no keyboard trap)', () => {
       const ev: any = { which: 9, keyCode: 9, preventDefault: jasmine.createSpy() };
       component.onkeydown(ev);
-      expect(ev.preventDefault).toHaveBeenCalled();
+      expect(ev.preventDefault).not.toHaveBeenCalled();
     });
 
     it('onkeydown modifier+Enter should not send (browser newline)', () => {

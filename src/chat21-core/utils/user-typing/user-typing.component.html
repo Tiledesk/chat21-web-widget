@@ -7,7 +7,9 @@
   </div>
 }
 @if (typingLocation === 'content') {
-  <div class="spinner">
+  <!-- the dots have no text: this is what screen readers hear; inside the message log (aria-live) it is read when it appears (WCAG 4.1.3) -->
+  <span class="visually-hidden">{{ statusText || ((nameUserTypingNow ? nameUserTypingNow + ' ' : '') + (translationMap?.get('LABEL_WRITING') || '')) }}</span>
+  <div class="spinner" aria-hidden="true">
     <div class="bounce1"></div>
     <div class="bounce2"></div>
     <div class="bounce3"></div>

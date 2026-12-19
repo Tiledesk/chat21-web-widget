@@ -288,6 +288,18 @@
                             ::ng-deep .message_sender_fullname {
                                 display: none;
                             }
+                            // a person (operator): its name above its first message, as in the mockup ("Giulia"),
+                            // so the hand-over from the chatbot is visible (WCAG 1.3.1); the chatbot keeps the clean AI look
+                            &.from-human ::ng-deep .message_sender_fullname {
+                                display: block;
+                                margin: 0 0 4px !important;
+                                padding: 0 var(--td-message-padding-x, 0px);
+                                font-family: var(--td-font-body);
+                                font-size: var(--td-text-sm);
+                                font-weight: 600;
+                                line-height: 1.4;
+                                color: var(--td-text-muted) !important;
+                            }
                         }
                         &.msg_ai.same-sender {
                             margin-left: 14px;

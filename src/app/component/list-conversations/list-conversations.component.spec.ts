@@ -57,4 +57,13 @@ describe('ListConversationsComponent', () => {
     expect(openBadge.classList).not.toContain('c21-divBudge--before-clock');
     expect(rows[1].querySelector('.c21-icon-archived-chat')).toBeNull();
   });
+
+  // WCAG 1.3.1 / 4.1.2: the name of a row says what the row shows
+  it('reads the unread count next to the badge, and leaves the row name to its visible text', () => {
+    component.translationMap = new Map([['UNREAD_MESSAGES', 'non letti']]);
+    const conv: any = { sender_fullname: 'Giulia', last_message_text: 'Ciao', is_new: true, badge: 3 };
+    expect(component.unreadLabel(conv)).toBe('3 non letti');
+    expect(component.unreadLabel({ ...conv, badge: 0 })).toBe('non letti');
+    expect(component.unreadLabel({ ...conv, is_new: false })).toBe('');
+  });
 });

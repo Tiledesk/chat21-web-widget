@@ -308,6 +308,11 @@ export class ConversationContentComponent implements OnInit, OnDestroy {
     return (message?.sender_fullname || '').toString().trim();
   }
 
+  /** a person (operator), not the chatbot, with a name: its name is shown above its first message (WCAG 1.3.1) */
+  isHumanSender(message: MessageModel): boolean {
+    return !!this.senderName(message) && this.isHumanAgent(message);
+  }
+
   isSameSender(senderId, index):boolean{
     return isSameSender(this.messages, senderId, index)
     // if(senderId && this.messages[index - 1] && (senderId === this.messages[index - 1].sender)){

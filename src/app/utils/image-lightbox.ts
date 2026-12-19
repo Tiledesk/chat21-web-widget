@@ -17,7 +17,7 @@ function escapeAttr(value: string): string {
  * Accessibilità (WCAG 2.1.1, 2.1.2, 2.4.3, 4.1.2):
  * - contenitore role="dialog" aria-modal="true" con aria-label;
  * - un vero <button> con aria-label chiude l'anteprima, e riceve il focus all'apertura;
- * - si chiude con Esc, con il pulsante o toccando lo sfondo;
+ * - si chiude con Esc, con il pulsante o toccando lo sfondo; Tab resta sul pulsante;
  * - alla chiusura il focus torna all'elemento che l'aveva aperta.
  */
 export function openImageLightbox(src: string, name?: string, closeLabel?: string): HTMLIFrameElement | undefined {
@@ -115,6 +115,11 @@ export function openImageLightbox(src: string, name?: string, closeLabel?: strin
       if (event.key === 'Escape' || event.keyCode === 27) {
         event.preventDefault();
         closeLightbox();
+      } else if (event.key === 'Tab' && closeBtn) {
+        // Tab stays on the close button, the only control of the dialog,
+        // so the focus does not go to the widget behind it (WCAG 2.4.3)
+        event.preventDefault();
+        closeBtn.focus();
       }
     });
   };

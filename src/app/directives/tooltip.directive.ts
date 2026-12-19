@@ -17,12 +17,36 @@ export class TooltipDirective {
 
   constructor(private el: ElementRef, private renderer: Renderer2) {}
 
+  private hideTimer: any;
+
   @HostListener('mouseenter') onMouseEnter() {
+    this.cancelHide();
     if (!this.tooltip && !this.isMobile) { this.show(); }
   }
 
+  /** WCAG 1.4.13: the pointer can move onto the tooltip without it disappearing */
   @HostListener('mouseleave') onMouseLeave() {
-    if (this.tooltip) { this.hide(); }
+    if (this.tooltip) { this.scheduleHide(); }
+  }
+
+  /** WCAG 1.4.13: Esc closes the tooltip without moving the pointer */
+  @HostListener('document:keydown.escape') onEscape() {
+    if (this.tooltip) { this.cancelHide(); this.hide(); }
+  }
+
+  ngOnDestroy() {
+    this.cancelHide();
+    if (this.tooltip && this.tooltip.parentNode) { this.tooltip.parentNode.removeChild(this.tooltip); }
+    this.tooltip = null;
+  }
+
+  private scheduleHide() {
+    this.cancelHide();
+    this.hideTimer = window.setTimeout(() => { if (this.tooltip) { this.hide(); } }, 150);
+  }
+
+  private cancelHide() {
+    if (this.hideTimer) { window.clearTimeout(this.hideTimer); this.hideTimer = null; }
   }
 
   show() {
@@ -32,11 +56,13 @@ export class TooltipDirective {
   }
 
   hide() {
-    this.renderer.removeClass(this.tooltip, 'ng-tooltip-show');
+    const tooltip = this.tooltip;
+    if (!tooltip) { return; }
+    this.tooltip = null;
+    this.renderer.removeClass(tooltip, 'ng-tooltip-show');
     window.setTimeout(() => {
-      this.renderer.removeChild(document.body, this.tooltip);
-      this.tooltip = null;
-    }, +this.delay);
+      this.renderer.removeChild(document.body, tooltip);
+    }, +this.delay || 0);
   }
 
   create() {
@@ -49,6 +75,9 @@ export class TooltipDirective {
 
     this.renderer.appendChild(document.body, this.tooltip);
     // this.renderer.appendChild(this.el.nativeElement, this.tooltip);
+    // the pointer on the tooltip keeps it open (WCAG 1.4.13 Hoverable)
+    this.renderer.listen(this.tooltip, 'mouseenter', () => this.cancelHide());
+    this.renderer.listen(this.tooltip, 'mouseleave', () => this.scheduleHide());
 
     this.renderer.addClass(this.tooltip, 'ng-tooltip');
     this.renderer.addClass(this.tooltip, `ng-tooltip-${this.placement}`);

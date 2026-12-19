@@ -1,4 +1,9 @@
-<div class="c21-iframe-container" animate.enter="td-enter-frame" animate.leave="td-leave-frame">
+<!-- a dialog over the conversation: focus kept inside and given back on close (cdkTrapFocus), Esc closes -->
+<div class="c21-iframe-container" animate.enter="td-enter-frame" animate.leave="td-leave-frame"
+  role="dialog" aria-modal="true"
+  [attr.aria-label]="button?.value || button?.link"
+  cdkTrapFocus [cdkTrapFocusAutoCapture]="true"
+  (keydown.escape)="$event.preventDefault(); $event.stopPropagation(); returnClose()">
   <div class="c21-iframe-header c21-header" [ngStyle]="{ 'background-image': $safeNavigationMigration(stylesMap?.get('colorGradient'))}">
 
     <!-- ICON BACK CHAT -->
@@ -14,7 +19,7 @@
       <button
         type="button"
         class="c21-header-button c21-right c21-button-clean"
-        aria-label="Open in a new window"
+        [attr.aria-label]="translationMap?.get('OPEN_IN_NEW_WINDOW') || 'Open in a new window'"
         (click)="returnOpenExternal()">
         <chat-icon name="external-link" class="icon-lg" [color]="$safeNavigationMigration(stylesMap?.get('foregroundColor'))"></chat-icon>
       </button>

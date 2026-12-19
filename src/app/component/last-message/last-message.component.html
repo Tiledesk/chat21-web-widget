@@ -10,7 +10,7 @@
               <span>View more</span>
             </div> -->
             <button type="button"
-              aria-label="Dismiss"
+              [attr.aria-label]="g.CLOSE || 'Close'"
               class="buttonClose c21-button-clean"
               (click)="closeMessagePreview()">
               <span>
@@ -23,7 +23,7 @@
       <div class="container">
         <button type="button"
           class="previewNewMessagge c21-button-clean"
-          [attr.aria-label]="g.START_A_CONVERSATION"
+          [attr.aria-label]="previewLabel(message)"
           (click)="openConversationByID(conversation)"
           [class.left-indicator]="isFirst && (!isImage(message) || isFrame(message))"
           [class.no-background]="(isImage(message) || isFrame(message)) && message?.text?.trim() === ''">

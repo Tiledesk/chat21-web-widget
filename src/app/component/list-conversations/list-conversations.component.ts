@@ -76,7 +76,18 @@ export class ListConversationsComponent implements OnInit {
   /**
    * Verifica se l'immagine esiste e si carica correttamente
    */
-  isImageLoaded(conversation: ConversationModel): boolean {
+  /**
+   * Unread count for screen readers, next to the badge that only shows the number (WCAG 1.3.1).
+   * The row has no aria-label: its name is the visible text, in the same order (WCAG 2.5.3).
+   * "3 non letti"
+   */
+  unreadLabel(conversation: ConversationModel): string {
+    if (!conversation?.is_new) { return ''; }
+    const unread = this.translationMap?.get('UNREAD_MESSAGES') || 'unread';
+    return conversation.badge ? conversation.badge + ' ' + unread : unread;
+  }
+
+    isImageLoaded(conversation: ConversationModel): boolean {
     if (!conversation?.image) {
       return false;
     }

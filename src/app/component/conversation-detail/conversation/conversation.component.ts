@@ -245,7 +245,8 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
       'CLOSE_CHAT',
       'RESTART',
       'LOGOUT',
-      'OPEN_DETAIL'
+      'OPEN_DETAIL',
+      'OPEN_IN_NEW_WINDOW'
     ];
 
     const keysFooter = [
@@ -272,6 +273,7 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
       'STREAM_AUDIO',
       'STREAM_AUDIO_SHORT',
       'AUDIO_RECORDING_RELEASE',
+      'AUDIO_RECORDING_PRESS_TO_STOP',
       'MAX_ATTACHMENT'
     ];
 
@@ -298,6 +300,12 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
       'CAROUSEL_NEXT',
       'CAROUSEL_LABEL',
       'CAROUSEL_SLIDE_LABEL',
+      'MESSAGE_SENDER_YOU',
+      'LABEL_WRITING',
+      'IMAGE_NOT_AVAILABLE',
+      'MESSAGE_STATUS_SENDING',
+      'MESSAGE_STATUS_SENT',
+      'MESSAGE_STATUS_DELIVERED',
       'ATTACHMENTS_LABEL',
       'CLOSE'
     ];

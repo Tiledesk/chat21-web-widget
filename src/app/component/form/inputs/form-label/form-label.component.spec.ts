@@ -49,9 +49,9 @@ describe('FormLabelComponent', () => {
     expect(host.innerHTML).toContain('<strong>Welcome</strong>');
   });
 
-  it('should assign tabindex from element', () => {
+  it('static text is not focusable (no tabindex, WCAG 2.4.3)', () => {
     const host = fixture.nativeElement.querySelector('.c21-header-label label') as HTMLElement;
-    expect(host.getAttribute('tabindex')).toBe('0');
+    expect(host.hasAttribute('tabindex')).toBe(false);
   });
 
   it('should wire FormGroup from parent via FormGroupDirective', () => {

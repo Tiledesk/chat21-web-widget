@@ -32,6 +32,10 @@
                   <!-- message SENDER:: -->
                   @if (messageType(MESSAGE_TYPE_MINE, message) && !message.isJustRecived) {
                     <div role="article" class="msg_container base_sent">
+                      <!-- who wrote it, for screen readers, when the sender changes (WCAG 1.3.1) -->
+                      @if (!isSameSender($safeNavigationMigration(message?.sender), i)) {
+                        <span class="visually-hidden">{{ translationMap?.get('MESSAGE_SENDER_YOU') || 'You' }}:</span>
+                      }
                       <!--backgroundColor non viene ancora usato -->
                       <!-- class="messages msg_sent slide-in-right" -->
                       <chat-bubble-message class="messages msg_sent"
@@ -48,7 +52,8 @@
                       </chat-bubble-message>
                       <!-- icon status message -->
                       <chat-return-receipt
-                        [status]="$safeNavigationMigration(message?.status)">
+                        [status]="$safeNavigationMigration(message?.status)"
+                        [translationMap]="translationMap">
                       </chat-return-receipt>
                     </div>
                   }
@@ -92,6 +97,11 @@
                            customized (--td-ai-message-*). The chatbot is recognised also when its sender is the bare
                            bot id without "bot_" (utils/human-agent-message). -->
                       <div role="article" class="msg_container base_receive msg_ai_container">
+                        <!-- who wrote it, for screen readers, when the sender changes (WCAG 1.3.1): the chatbot's name is
+                             only in the header; an operator's name is visible above its bubble (td-agent-name) -->
+                        @if (!isSameSender($safeNavigationMigration(message?.sender), i) && message?.sender_fullname) {
+                          <span class="visually-hidden">{{ message.sender_fullname }}:</span>
+                        }
                         <!-- same layout in voice mode as in the archived conversation: avatar, grouping and margins do not change -->
                         @if (!isSameSender($safeNavigationMigration(message?.sender), i)) {
                           <!-- the avatar shows only in the wide modes (see .msg_ai_container in the scss) -->
@@ -177,7 +187,8 @@
               <!--  -->
               @if (showUploadProgress && !showThinkingMessage) {
                 <div class="msg_container base_sent" >
-                  <div class="chat21-spinner active" id="chat21-spinner" style="margin: 0px 6px 0px;">
+                  <span class="visually-hidden">{{ translationMap?.get('LABEL_LOADING') }}</span>
+                  <div class="chat21-spinner active" id="chat21-spinner" style="margin: 0px 6px 0px;" aria-hidden="true">
                     <div class="chat21-bounce1"></div>
                     <div class="chat21-bounce2"></div>
                     <div class="chat21-bounce3"></div>
@@ -209,6 +220,7 @@
                 <div class="msg_container base_receive thinking_receive">
                   <user-typing class="loading thinking-dots"
                     [color]="'var(--td-text-muted)'"
+                    [statusText]="translationMap?.get('LABEL_THINKING')"
                     [translationMap]="translationMap"
                     [idUserTypingNow]="idUserTypingNow"
                     [nameUserTypingNow]="nameUserTypingNow">

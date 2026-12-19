@@ -149,6 +149,98 @@ describe('AppComponent', () => {
     });
   });
 
+  describe('keyboard: Esc closes the widget (WCAG 2.1.2)', () => {
+    const esc = (target: HTMLElement) => {
+      const event = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+      Object.defineProperty(event, 'target', { value: target });
+      return event;
+    };
+
+    it('closes the open widget', () => {
+      component.g.isOpen = true;
+      const spy = spyOn(component, 'onCloseWidget');
+      component.onPanelEscape(esc(document.createElement('textarea')));
+      expect(spy).toHaveBeenCalled();
+    });
+
+    it('leaves it to a window inside the widget (preview, emoji, rating)', () => {
+      component.g.isOpen = true;
+      const spy = spyOn(component, 'onCloseWidget');
+      const modal = document.createElement('div');
+      modal.setAttribute('aria-modal', 'true');
+      const inner = document.createElement('button');
+      modal.appendChild(inner);
+      component.onPanelEscape(esc(inner));
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('does nothing when another handler already used the key', () => {
+      component.g.isOpen = true;
+      const spy = spyOn(component, 'onCloseWidget');
+      const event = esc(document.createElement('div'));
+      event.preventDefault();
+      component.onPanelEscape(event);
+      expect(spy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('no prechat form flash while a single conversation starts', () => {
+    beforeEach(() => {
+      spyOn(component as any, 'triggerOnViewInit').and.stub();
+      spyOn(component.g, 'setParentBodyStyleMobile').and.stub();
+      spyOn(component.g, 'setElementStyle').and.stub();
+    });
+
+    it('the prechat form starts closed', () => {
+      const g = new Globals();
+      g.initDefafultParameters();
+      expect(g.isOpenPrechatForm).toBeFalse();
+    });
+
+    it('an authenticated user waiting for startUI() sees no prechat form', () => {
+      const g = new Globals();
+      g.initDefafultParameters();
+      component.g.isOpenPrechatForm = g.isOpenPrechatForm;
+      component.g.senderId = 'user-A';
+      component.g.isOpen = true;
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('chat-prechat-form')).toBeNull();
+    });
+
+    it('waiting for startUI() with the panel open shows the loading overlay, not the home', () => {
+      component.g.isOpen = true;
+      component.isOpenHome = true;
+      component.loading = false;
+      (component as any).holdViewUntilStartUI();
+      expect(component.isOpenHome).toBeFalse();
+      expect(component.g.isOpenPrechatForm).toBeFalse();
+      expect(component.loading).toBeTrue();
+    });
+
+    it('waiting for startUI() with the panel closed shows no overlay', () => {
+      component.g.isOpen = false;
+      component.loading = false;
+      (component as any).holdViewUntilStartUI();
+      expect(component.loading).toBeFalse();
+    });
+
+    it('startUI() hides the overlay and opens the new conversation', () => {
+      component.g.isOpen = true;
+      component.g.recipientId = null;
+      component.g.singleConversation = true;
+      component.g.restartConversation = true;
+      component.g.preChatForm = false;
+      component.g.departments = [];
+      spyOn(component as any, 'getStoredRecipientId').and.returnValue(null);
+      spyOn(component as any, 'startNewConversation').and.stub();
+      (component as any).holdViewUntilStartUI();
+      (component as any).startUI();
+      expect(component.loading).toBeFalse();
+      expect(component.g.isOpenPrechatForm).toBeFalse();
+      expect(component.isOpenConversation).toBeTrue();
+    });
+  });
+
   // it(`should have as title 'widget'`, () => {
   //   expect(component.title).toEqual('widget');
   // });

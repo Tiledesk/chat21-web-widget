@@ -11,7 +11,7 @@ import { getColorBck } from 'src/chat21-core/utils/utils-user';
 export class ActionButtonComponent implements OnInit {
 
   @Input() button: any;
-  @Input() isConversationArchived: boolean = true;
+  @Input() isConversationArchived: boolean = false;
   @Input() fontSize: string;
   @Input() backgroundColor: string;
   @Input() textColor: string;
@@ -46,6 +46,8 @@ export class ActionButtonComponent implements OnInit {
   }
 
   actionButtonAction(){
+    // archived conversation: the button is disabled (aria-disabled), also from the keyboard
+    if (this.isConversationArchived) { return; }
     if ( this.button && this.button.action && this.button.action !== '') {
       const spanCheck = this.elementRef.nativeElement.querySelector('.action');
       if (spanCheck) {
