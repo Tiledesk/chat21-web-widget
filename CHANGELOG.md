@@ -6,34 +6,17 @@
 ### **Copyrigth**: 
 *Tiledesk SRL*
 
-# features-2612/accessibility 18/12/2026
-- **bug-fixed** (features-2612/accessibility): the chatbot reply buttons (text, action, link) are real buttons, so they can be reached with Tab and pressed with Enter or Space; in archived conversations they are aria-disabled and do nothing also from the keyboard (WCAG 2.1.1)
-- **bug-fixed** (features-2612/accessibility): the star rating works from the keyboard: one button per star with a name in the widget language ("1 su 5, scarso", new keys STAR_RATING_1-5 in it/en/es/fr) instead of hidden radios that only reacted to the mouse
-- **bug-fixed** (features-2612/accessibility): visible keyboard focus: the focus ring is 2px of panel colour plus 2px of accent (6.6:1 on white, visible also on a header in the customer colour) instead of the accent at 35% (1.8:1); the text box border while typing is --td-text-muted (5.7:1) instead of a light grey (2.2:1)
-- **bug-fixed** (features-2612/accessibility): focus on open and close: opened from the launcher the focus goes into the panel (role dialog, named after the widget title), closed from inside it goes back to the launcher; never when open/close comes from the host page
-- **added** (features-2612/accessibility): Esc closes the widget, unless a window inside it (preview, emoji, rating, menus, forms) uses the key
-- **added** (features-2612/accessibility): global .visually-hidden class (text for screen readers only), used by the rating legend that was visible because the class was not defined
-- **changed** (features-2612/accessibility): the text box has a light grey fill (--td-composer-bg, the panel's second surface), so it is recognisable at rest; its border alone was 1.2:1 on white (WCAG 1.4.11)
-- **bug-fixed** (features-2612/accessibility): placeholders and the "Powered by" link use --td-text-muted (5.7:1) instead of lighter greys (3.4:1 and 2.3:1) (WCAG 1.4.3)
-- **bug-fixed** (features-2612/accessibility): zoom no longer blocked: maximum-scale and user-scalable removed from the viewport of index.html, launch.js and launch_template.js (WCAG 1.4.4)
-- **added** (features-2612/accessibility): audio recording also with a press to start and a press to stop (Enter, screen readers, switch devices); mouse, touch and Space keep press-and-hold; the hint says "Premi di nuovo per terminare" (new key AUDIO_RECORDING_PRESS_TO_STOP, BUTTON_RECORD_AUDIO explains both ways) (WCAG 2.1.1, 2.5.2)
-- **bug-fixed** (features-2612/accessibility): error alerts are announced by screen readers (role alert) and their text is 13px instead of 11px (WCAG 4.1.3)
-- **bug-fixed** (features-2612/accessibility): avatar colours: same hues, darker, so the white initials are at least 4.6:1 (were 1.5-3.1:1) (WCAG 1.4.3)
-- **added** (features-2612/accessibility): who wrote a message: an operator's name shows above its first message, as in the mockup; screen readers hear the name of the chatbot, of the operator and "Tu" when the sender changes (new key MESSAGE_SENDER_YOU) (WCAG 1.3.1)
-- **bug-fixed** (features-2612/accessibility): fixed texts follow the widget language (WCAG 3.1.2): sources ("sito/siti", "Mostra tutto/meno"), image button, "Image not available" of the carousel, "Open in a new window", "Dismiss" of the message preview, the widget iframe title (was "Tiledesk Widget"); new keys SOURCES_*, IMAGE_OPEN, IMAGE_NOT_AVAILABLE, OPEN_IN_NEW_WINDOW, WIDGET_FRAME_TITLE in it/en/es/fr
-- **bug-fixed** (features-2612/accessibility): screen readers hear "is writing" and "thinking" (the dots had no text), the upload in progress and the state of the ticks (sending, sent, delivered; new keys MESSAGE_STATUS_*) (WCAG 4.1.3, 1.1.1)
-- **bug-fixed** (features-2612/accessibility): names: back buttons say "Indietro" (were "Le tue conversazioni"), a conversation row is read as it shows, plus the unread count (new key UNREAD_MESSAGES), the message preview says who wrote and what (was "Start a conversation"); the conversation title is a heading
-- **bug-fixed** (features-2612/accessibility): start form: no positive tabindex and the static texts are no longer focusable; name, email, phone and company fields have autocomplete (WCAG 2.4.3, 1.3.5)
-- **bug-fixed** (features-2612/accessibility): the panel that opens links is a dialog (focus kept inside and given back, Esc closes); the image viewer keeps Tab on its close button; the settings button of the home shows its icon also on keyboard focus
-- **bug-fixed** (features-2612/accessibility): the time tooltips of the info messages stay open under the pointer and close with Esc (WCAG 1.4.13); smooth scrolling of the transcript and the voice bars follow reduced motion
-- **bug-fixed** (features-2612/accessibility): contrast and focus: intro text of the home 4.7:1 (was 4.3:1), links of the info messages 5.8:1 (were 3.2:1), visible focus on the caption box of the attachment preview and on the comment box of the rating; the new message preview fits a 320px screen
-- **changed** (features-2612/accessibility): accessibility documents rewritten (docs/): customer accessibility statement (partially conformant, known limitations, what site owners must do), EN 301 549 / WCAG 2.1 AA conformance report criterion by criterion, approach and roadmap; they replace the May 2026 statements, which overstated conformance; drafts until the live checks
-- **bug-fixed** (features-2612/accessibility): live checks on stage: Tab leaves the text box (it was a keyboard trap, WCAG 2.1.2); the attach button no longer contains the file input (nested controls); the microphone shows its focus ring; the home maximize/minimize/center buttons are in the widget language from the first opening
-- **bug-fixed** (features-2612/accessibility): when the project has labels only in its own language (e.g. EN asked, IT returned), the widget keeps its local labels of the asked language instead of Italian under lang="en" (WCAG 3.1.1, 3.1.2)
-- **bug-fixed** (features-2612/accessibility): on a 320px screen (desktop browser at 400%) the open panel fills the screen: the launcher margins pushed it out, header and send button cut (WCAG 1.4.10)
-
-# features-2612/generative-ui-v1 18/12/2026
-- **changed** (features-2612/generative-ui-v1): when a person joins the conversation the chat shows a centred card with avatar, name and "si è unito alla conversazione" (new keys MEMBER_JOINED_TEXT and MEMBER_JOINED_FALLBACK_NAME in it/en/es/fr), instead of the small gray pill with the garbled text "Giulia alla chat si è unito"; bots, system and the other info messages keep the pill
+# 5.5.0-rc8
+- **bug-fixed** (features-2612/accessibility): keyboard: chatbot reply buttons, star rating and audio recording (press to start, press to stop) work with Tab, Enter and Space; Tab no longer blocked in the text box (WCAG 2.1.1, 2.1.2)
+- **bug-fixed** (features-2612/accessibility): visible focus ring (6.6:1) on every control, the microphone included; focus into the panel on open and back to the launcher on close; Esc closes the widget and the windows inside it
+- **bug-fixed** (features-2612/accessibility): screen readers: sender of each message, "is writing", "thinking", upload, ticks and error alerts announced; names for rows, back buttons, links panel and message preview (WCAG 1.3.1, 4.1.2, 4.1.3)
+- **bug-fixed** (features-2612/accessibility): contrast: placeholders, "Powered by", avatars, home intro, info links and the text box at least 4.5:1 (WCAG 1.4.3, 1.4.11)
+- **bug-fixed** (features-2612/accessibility): fixed texts and the iframe title in the widget language; with project labels only in another language the local ones of the asked language are kept (WCAG 3.1.1, 3.1.2)
+- **bug-fixed** (features-2612/accessibility): zoom no longer blocked; on a 320px screen the open panel and the message preview fit the screen (WCAG 1.4.4, 1.4.10)
+- **bug-fixed** (features-2612/accessibility): start form without positive tabindex and with autocomplete; hoverable tooltips closed with Esc; reduced motion also in scrolling and voice bars (WCAG 2.4.3, 1.3.5, 1.4.13)
+- **added** (features-2612/accessibility): new translation keys for ratings, senders, message states, sources, images and frame title (it, en, es, fr)
+- **changed** (features-2612/accessibility): accessibility statement and EN 301 549 / WCAG 2.1 AA conformance report rewritten in docs/, after live checks on stage
+- **changed** (features-2612/generative-ui-v1): a person joining the conversation is shown with a card: avatar, name and "si è unito alla conversazione"
 
 # 5.5.0-rc7
 - **bug-fixed** (features-2612/widget-prechat-flash): the prechat form no longer flashes before a new conversation opens (Design Studio test, single conversation): a loading spinner shows instead
