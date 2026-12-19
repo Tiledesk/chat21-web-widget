@@ -423,8 +423,11 @@ export class Globals {
     this.messangerPageTitle = ''
     /**enable user to set a telegram number to chat with */
     this.telegramUsername = ''
+    /** files the visitor can attach when the project has no allowedUploadExtentions (Dashboard > Widget):
+     *  the same default as tiledesk-server (routes/filesp.js, CHAT_FILES_ALLOW_LIST), so the widget never
+     *  offers a file the server then refuses (was "image/*,.pdf,.txt,.mp3,.xls,.xlsx") */
+    this.fileUploadAccept = ".jpg,.jpeg,.png,.gif,.pdf,.txt"
     /**enable auto disconnect from messaging after a defined amount of time (s)*/
-    this.fileUploadAccept = "image/*,.pdf,.txt,.mp3,.xls,.xlsx"
     this.disconnetTime = 0
 
     this.showWaitTime = true;

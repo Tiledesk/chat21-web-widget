@@ -241,6 +241,25 @@ describe('ConversationContentComponent', () => {
       expect(component.isFirstMessage('alice', 0)).toBe(true);
     });
 
+    it('agent messages: a person, not the chatbot; avatar beside the last of a series; name trimmed', () => {
+      const bot: any = { uid: 'b1', sender: 'bot_B1', sender_fullname: 'Agente', text: 'Ciao' };
+      const botBare: any = { uid: 'b2', sender: 'B1', sender_fullname: 'Agente', text: 'Altro', attributes: {} };
+      const a1: any = { uid: 'a1', sender: 'A1', sender_fullname: 'Dariodepa75  ', text: 'ciao', attributes: { channel: 'chat21' } };
+      const a2: any = { uid: 'a2', sender: 'A1', sender_fullname: 'Dariodepa75  ', text: 'come posso aiutarti?' };
+      component.messages = [bot, a1, a2, botBare];
+      expect(component.isHumanAgent(bot)).toBeFalse();
+      expect(component.isHumanAgent(botBare)).toBeFalse();
+      expect(component.isHumanAgent(a1)).toBeTrue();
+      expect(component.isLastOfSenderGroup('A1', 1)).toBeFalse();
+      expect(component.isLastOfSenderGroup('A1', 2)).toBeTrue();
+      expect(component.senderName(a1)).toBe('Dariodepa75');
+      // a new chatbot message arriving later updates the known bot ids
+      const lateBot: any = { uid: 'b3', sender: 'bot_B2', sender_fullname: 'Altro bot', text: 'x' };
+      const lateBare: any = { uid: 'b4', sender: 'B2', sender_fullname: 'Altro bot', text: 'y', attributes: {} };
+      component.messages.push(lateBot, lateBare);
+      expect(component.isHumanAgent(lateBare)).toBeFalse();
+    });
+
     it('isLastIncomingMessage should ignore the last row if it is the user', () => {
       component.messages = [
         { uid: 'b1', isSender: false, sender: 'bot' },

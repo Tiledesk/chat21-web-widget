@@ -7,6 +7,7 @@ import { UploadService } from 'src/chat21-core/providers/abstract/upload.service
 import { LoggerInstance } from 'src/chat21-core/providers/logger/loggerInstance';
 import { MESSAGE_TYPE_INFO, MESSAGE_TYPE_MINE, MESSAGE_TYPE_OTHERS } from 'src/chat21-core/utils/constants';
 import { ThemeService } from 'src/app/providers/theme.service';
+import { chatbotIds, isHumanAgentMessage } from 'src/app/utils/human-agent-message';
 import { isCarousel, isEmojii, isFirstMessage, isFrame, isImage, isInfo, isLastMessage, isMine, isSameSender, messageType } from 'src/chat21-core/utils/utils-message';
 
 /** Same value as the --td-text default, used until the token can be read. */
@@ -279,6 +280,32 @@ export class ConversationContentComponent implements OnInit, OnDestroy {
           .filter((uid): uid is string => !!uid)
       );
     }
+  }
+
+  // ========== human agent messages: bubble, name above the first, avatar beside the last ========== //
+  private botIdsFor: MessageModel[] = null;
+  private botIdsLength = -1;
+  private botIds = new Set<string>();
+
+  /** A person (agent), not the chatbot: shown in a bubble with the avatar on the left (mockup conversazione). */
+  isHumanAgent(message: MessageModel): boolean {
+    if (this.botIdsFor !== this.messages || this.botIdsLength !== (this.messages?.length ?? 0)) {
+      this.botIds = chatbotIds(this.messages);
+      this.botIdsFor = this.messages;
+      this.botIdsLength = this.messages?.length ?? 0;
+    }
+    return isHumanAgentMessage(message, this.botIds);
+  }
+
+  /** The next message is not from the same sender: the agent's avatar goes beside this bubble. */
+  isLastOfSenderGroup(senderId: string, index: number): boolean {
+    const next = this.messages?.[index + 1];
+    return !(senderId && next && next.sender === senderId);
+  }
+
+  /** The agent's name without the spaces the server can leave ("Dariodepa75  "). */
+  senderName(message: MessageModel): string {
+    return (message?.sender_fullname || '').toString().trim();
   }
 
   isSameSender(senderId, index):boolean{

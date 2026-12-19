@@ -38,6 +38,9 @@
     --td-text-md: 14px;
     --td-text-lg: 15px;                 // home cards
     --td-text-message: 14px;            // message text, user and AI, and the prompt field (reference: langchain.com chat)
+    // reply buttons: 1px under the message text (13px, 15px on touch screens), also when the
+    // customer changes the message size; a customized buttonFontSize is written over it (ThemeService)
+    --td-button-font-size: calc(var(--td-ai-font-size, max(var(--td-text-message), var(--font-size-bubble-message, 14px))) - 1px);
     --td-line-height: 1.5;
     --td-line-height-message: 1.57;     // 22px lines at 14px (reference: langchain.com chat)
     // AI agent answer, text or voice (tts): light weight, 23px lines at 14px, words 6px apart,
@@ -160,14 +163,14 @@
     --col-msg-sent: #ffffff;
 
     --border-radius-bubble-message: 14px; // was 20px, = --td-bubble-radius
-    --button-in-msg-font-size: 13px;
+    --button-in-msg-font-size: var(--td-button-font-size); // was 13px
     --button-in-msg-font-family: var(--td-font-body);
     --button-in-msg-max-width: 280px;
     --button-in-msg-padding: 8px 16px;
     --button-color: #5c6c73;
     --button-background-color: #ffffff;//#f5f5f5; // #f9fcff;
     --button-border-color: #0000000f; //#e4ebf2; 
-    --button-font-size: 13px;
+    --button-font-size: var(--td-button-font-size); // was 13px
 
     --max-width-images: 230px; //change also MAX_WIDTH_IMAGES in constants.ts
 

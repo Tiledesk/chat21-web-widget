@@ -332,6 +332,49 @@
                         }
                     }
                     
+                    // a person (agent), not the chatbot (mockup conversazione, 19/12/2026): a bubble of the received
+                    // colour, the avatar on the left beside the last message of a series, the name above the first
+                    &.td-agent-container {
+                        align-items: flex-end;
+                        padding: 2px 0;
+                        .td-agent-avatar {
+                            flex: 0 0 28px;
+                            width: 28px;
+                            margin-left: 14px;
+                            chat-avatar-image {
+                                display: block;
+                                --avatar-width: 28px;
+                                --avatar-height: 28px;
+                            }
+                        }
+                        .msg_receive.td-agent-bubble {
+                            background: var(--td-bubble-received-bg);
+                            color: var(--td-bubble-received-text);
+                            border-radius: var(--td-bubble-radius);
+                            min-height: 0;
+                            max-width: calc(100% - 78px);
+                            margin: 0 14px 0 8px;
+                            --td-message-padding: 10px 14px;
+                            --td-message-line-height: 1.5;
+                            --td-message-font-size: max(var(--td-text-message), var(--font-size-bubble-message, 14px));
+                            // the name is above the bubble (td-agent-name), not inside it
+                            ::ng-deep .message_sender_fullname {
+                                display: none;
+                            }
+                            // the last of a series has the tail next to the avatar
+                            &.td-agent-bubble--last {
+                                border-bottom-left-radius: var(--td-bubble-radius-tail);
+                            }
+                        }
+                    }
+                }
+
+                // name of the agent above the first bubble of a series, aligned with the bubble
+                .td-agent-name {
+                    margin: 10px 14px 4px calc(14px + 28px + 8px + 2px);
+                    font-size: 12px;
+                    line-height: 16px;
+                    color: var(--td-text-muted);
                 }
     
                 .message_sender_fullname{

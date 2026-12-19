@@ -2420,7 +2420,13 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         this.styleMapConversation.set('bubbleReceivedTextColor', this.g.bubbleReceivedTextColor)
         this.styleMapConversation.set('fontSize', this.g.fontSize)
         this.styleMapConversation.set('fontFamily', this.g.fontFamily)
-        this.styleMapConversation.set('buttonFontSize', this.g.buttonFontSize)
+        // reply buttons: only a customized size goes inline; the default is 1px under the
+        // message text (--td-button-font-size, sass/_variables.scss)
+        if (this.themeService.customization(this.g).buttonFontSize) {
+            this.styleMapConversation.set('buttonFontSize', this.g.buttonFontSize)
+        } else {
+            this.styleMapConversation.delete('buttonFontSize')
+        }
         this.styleMapConversation.set('buttonBackgroundColor', this.g.buttonBackgroundColor)
         this.styleMapConversation.set('buttonTextColor', this.g.buttonTextColor)
         this.styleMapConversation.set('buttonHoverBackgroundColor',this.g.buttonHoverBackgroundColor)

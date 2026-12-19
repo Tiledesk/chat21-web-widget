@@ -65,14 +65,14 @@ describe('ThemeService', () => {
   describe('customer customization', () => {
 
     it('treats the defaults, new and old, as not customized: new look', () => {
-      expect(service.customization(settings())).toEqual({ theme: false, sentBubble: false, aiBubble: false, aiText: false, fontSize: false });
+      expect(service.customization(settings())).toEqual({ theme: false, sentBubble: false, aiBubble: false, aiText: false, fontSize: false, buttonFontSize: false });
       // the defaults before the redesign, as the dashboard and old pages still send them
       const old = settings({
         themeColor: '#2a6ac1', themeForegroundColor: '#FFFFFF', themeColorOpacity: 100,
         bubbleSentBackground: 'linear-gradient( 135grad, rgba(42,106,193,1), rgba(42,106,193,0.8))',
         bubbleReceivedBackground: 'rgb(245, 245, 245)', bubbleReceivedTextColor: '#06132b',
       } as Partial<Globals>);
-      expect(service.customization(old)).toEqual({ theme: false, sentBubble: false, aiBubble: false, aiText: false, fontSize: false });
+      expect(service.customization(old)).toEqual({ theme: false, sentBubble: false, aiBubble: false, aiText: false, fontSize: false, buttonFontSize: false });
 
       service.apply(settings(), host);
       expect(root.classList.contains('td-custom-theme')).toBeFalse();
@@ -131,6 +131,34 @@ describe('ThemeService', () => {
       expect(token('--td-ai-font-size')).toBe('12px');
       service.apply(settings(), host);
       expect(token('--td-ai-font-size')).toBe('');
+    });
+
+    it('reply buttons: 1px under the message text by default, the customer size only when customized', () => {
+      service.apply(settings(), host);
+      expect(service.customization(settings()).buttonFontSize).toBeFalse();
+      expect(host.style.getPropertyValue('--button-in-msg-font-size')).toBe('');
+      service.apply(settings({ buttonFontSize: '18px' }), host);
+      expect(service.customization(settings({ buttonFontSize: '18px' })).buttonFontSize).toBeTrue();
+      expect(host.style.getPropertyValue('--button-in-msg-font-size')).toBe('18px');
+    });
+
+    it('reply buttons: the default token is the message size minus 1px (13px at 14px, 15px at 16px, 15px at 16px customized)', () => {
+      const probe = document.createElement('div');
+      probe.style.setProperty('--td-text-message', '14px');
+      probe.style.setProperty('--font-size-bubble-message', '1.4em');
+      const button = document.createElement('div');
+      // the same declaration as sass/_variables.scss, inside a 10px context as in the widget
+      button.style.setProperty('font-size', 'calc(var(--td-ai-font-size, max(var(--td-text-message), var(--font-size-bubble-message, 14px))) - 1px)');
+      probe.style.fontSize = '10px';
+      probe.appendChild(button);
+      document.body.appendChild(probe);
+      expect(getComputedStyle(button).fontSize).toBe('13px');
+      probe.style.setProperty('--td-text-message', '16px');
+      expect(getComputedStyle(button).fontSize).toBe('15px');
+      probe.style.setProperty('--td-text-message', '14px');
+      probe.style.setProperty('--td-ai-font-size', '16px');
+      expect(getComputedStyle(button).fontSize).toBe('15px');
+      probe.remove();
     });
   });
 

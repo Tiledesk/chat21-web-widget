@@ -51,6 +51,8 @@ export function replaceLegacyDefaultColors(g: Globals): void {
 
 const DEFAULT_THEME_COLOR_OPACITY = 100;
 const DEFAULT_FONT_SIZE = '1.4em';
+/** g.buttonFontSize of utils/globals.ts: left as it is, the buttons follow the message size (--td-button-font-size) */
+const DEFAULT_BUTTON_FONT_SIZE = '15px';
 
 /** Which of the customer's settings differ from the defaults. */
 export interface ThemeCustomization {
@@ -64,6 +66,8 @@ export interface ThemeCustomization {
   aiText: boolean;
   /** fontSize: the AI answer uses it as it is, instead of the 14px of the design */
   fontSize: boolean;
+  /** buttonFontSize: the reply buttons use it as it is, instead of 1px under the message text */
+  buttonFontSize: boolean;
 }
 
 /** Root classes, one per customization (see sass/_variables.scss). */
@@ -126,6 +130,7 @@ export class ThemeService {
       aiBubble,
       aiText: aiBubble || this.isCustomColor('bubbleReceivedTextColor', g.bubbleReceivedTextColor),
       fontSize: !!g.fontSize && String(g.fontSize).trim() !== DEFAULT_FONT_SIZE,
+      buttonFontSize: !!g.buttonFontSize && String(g.buttonFontSize).trim() !== DEFAULT_BUTTON_FONT_SIZE,
     };
   }
 
@@ -214,7 +219,8 @@ export class ThemeService {
   resolveLegacy(g: Globals): Record<string, string | null> {
     return {
       '--button-in-msg-background-color': g.bubbleSentBackground,
-      '--button-in-msg-font-size': g.buttonFontSize,
+      // only the customer's size: the default follows the message text (sass/_variables.scss)
+      '--button-in-msg-font-size': this.customization(g).buttonFontSize ? g.buttonFontSize : null,
       '--button-in-msg-font-family': g.fontFamily,
       '--chat-header-height': g.hideHeaderConversation ? '0px' : null,
       '--font-size-bubble-message': g.fontSize,

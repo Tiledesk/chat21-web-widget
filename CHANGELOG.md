@@ -7,6 +7,9 @@
 *Tiledesk SRL*
 
 # features-2612/generative-ui-v1 18/12/2026
+- **changed** (features-2612/generative-ui-v1): the reply buttons (text, action, link, carousel, html) are 1px under the message text: 13px with 14px messages, 15px on touch screens, and they follow a customized message size; a customized buttonFontSize is still used as it is
+- **bug-fixed** (features-2612/generative-ui-v1): attachments allowed when the project has no extensions set in the Dashboard (Widget > allowedUploadExtentions): .jpg, .jpeg, .png, .gif, .pdf, .txt as in tiledesk-server; the widget offered also other images, .mp3, .xls and .xlsx that the server then refused
+- **changed** (features-2612/generative-ui-v1): the messages of a person (human agent) are in a grey bubble with the avatar on the left, beside the last message of a series, and the name above the first; the chatbot stays plain text. The chatbot is recognised also when its sender is the bare bot id without "bot_" (ids taken from the conversation)
 - **changed** (features-2612/generative-ui-v1): when a person joins the conversation the chat shows a centred card with avatar, name and "si è unito alla conversazione" (new keys MEMBER_JOINED_TEXT and MEMBER_JOINED_FALLBACK_NAME in it/en/es/fr), instead of the small gray pill with the garbled text "Giulia alla chat si è unito"; bots, system and the other info messages keep the pill
 - **bug-fixed** (features-2612/generative-ui-v1): avatar initials are at most 2 (first and last word, "DP" instead of "DVD"), so they stay inside the circle; smaller letters in the conversation rows (13px); one initial on the overlapping agent avatars of the home
 - **bug-fixed** (features-2612/generative-ui-v1): the conversation times ("2 minuti fa", "ieri") follow the widget language: they were always in English because no dayjs language file was loaded; now the browser formats them (Intl.RelativeTimeFormat), for every language and with no extra weight
