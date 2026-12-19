@@ -120,6 +120,7 @@ export class Globals {
   YOUR_RATING_HAS_BEEN_RECEIVED: string;
   CLOSE: string;
   PREV_CONVERSATIONS: string;
+  BACK: string;
   YOU: string;
   SHOW_ALL_CONV: string;
   START_A_CONVERSATION: string;

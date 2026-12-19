@@ -52,7 +52,8 @@
                       </chat-bubble-message>
                       <!-- icon status message -->
                       <chat-return-receipt
-                        [status]="$safeNavigationMigration(message?.status)">
+                        [status]="$safeNavigationMigration(message?.status)"
+                        [translationMap]="translationMap">
                       </chat-return-receipt>
                     </div>
                   }
@@ -153,7 +154,8 @@
               <!--  -->
               @if (showUploadProgress && !showThinkingMessage) {
                 <div class="msg_container base_sent" >
-                  <div class="chat21-spinner active" id="chat21-spinner" style="margin: 0px 6px 0px;">
+                  <span class="visually-hidden">{{ translationMap?.get('LABEL_LOADING') }}</span>
+                  <div class="chat21-spinner active" id="chat21-spinner" style="margin: 0px 6px 0px;" aria-hidden="true">
                     <div class="chat21-bounce1"></div>
                     <div class="chat21-bounce2"></div>
                     <div class="chat21-bounce3"></div>
@@ -185,6 +187,7 @@
                 <div class="msg_container base_receive thinking_receive">
                   <user-typing class="loading thinking-dots"
                     [color]="'var(--td-text-muted)'"
+                    [statusText]="translationMap?.get('LABEL_THINKING')"
                     [translationMap]="translationMap"
                     [idUserTypingNow]="idUserTypingNow"
                     [nameUserTypingNow]="nameUserTypingNow">

@@ -3,7 +3,7 @@
     <div role="listitem">
       <button type="button"
         class="c21-item-conversation"
-        [attr.aria-label]="conversation?.sender_fullname + ': ' + conversation.last_message_text"
+        [attr.aria-label]="rowLabel(conversation, $safeNavigationMigration(conversation?.timestamp) | dateAgo)"
         (click)="openConversationByID(conversation)">
         <div class="c21-body-conv">
           <div class="c21-left-conv">

@@ -123,7 +123,14 @@ describe('ImageComponent', () => {
     component.metadata = { ...metadata, name: undefined };
     fixture.detectChanges();
     const btn = (fixture.nativeElement as HTMLElement).querySelector('.c21-image-trigger');
-    expect(btn?.getAttribute('aria-label')).toBe('Open image preview');
+    expect(btn?.getAttribute('aria-label')).toBe('Open image');
+  });
+
+  it('trigger button name is in the widget language (IMAGE_OPEN)', () => {
+    component.labels = new Map([['IMAGE_OPEN', 'Apri immagine']]);
+    fixture.detectChanges();
+    const btn = (fixture.nativeElement as HTMLElement).querySelector('.c21-image-trigger');
+    expect(btn?.getAttribute('aria-label')).toBe('Apri immagine: logo_fb.png');
   });
 
   it('onClickImage srcdoc should use tooltipMessage as close label', () => {

@@ -146,5 +146,17 @@
   "SEARCH_CONVERSATIONS": "Buscar en las conversaciones",
   "CONVERSATIONS_OPEN": "Abiertas",
   "CONVERSATIONS_CLOSED": "Cerradas",
-  "NO_CONVERSATIONS_FOUND": "No se encontraron conversaciones"
+  "NO_CONVERSATIONS_FOUND": "No se encontraron conversaciones",
+  "SOURCES_SITE": "sitio",
+  "SOURCES_SITES": "sitios",
+  "SOURCES_SHOW_ALL": "Mostrar todo",
+  "SOURCES_SHOW_LESS": "Mostrar menos",
+  "IMAGE_OPEN": "Abrir imagen",
+  "IMAGE_NOT_AVAILABLE": "Imagen no disponible",
+  "OPEN_IN_NEW_WINDOW": "Abrir en una ventana nueva",
+  "MESSAGE_STATUS_SENDING": "Enviando",
+  "MESSAGE_STATUS_SENT": "Enviado",
+  "MESSAGE_STATUS_DELIVERED": "Entregado",
+  "UNREAD_MESSAGES": "sin leer",
+  "WIDGET_FRAME_TITLE": "Chat de asistencia"
 }

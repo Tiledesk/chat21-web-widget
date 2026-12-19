@@ -5,7 +5,6 @@
       [id]="fieldBaseId"
       [formControlName]="$safeNavigationMigration(element?.name)"
       [checked]="$safeNavigationMigration(element?.value)"
-      [tabIndex]="$safeNavigationMigration(element?.tabIndex)"
       [ngClass]="{'errors': hasSubmitted && form.controls[element?.name].errors}"
       [attr.aria-required]="element?.mandatory ? 'true' : null"
       [attr.aria-invalid]="ariaInvalid"

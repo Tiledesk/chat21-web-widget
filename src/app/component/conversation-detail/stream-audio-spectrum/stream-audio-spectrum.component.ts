@@ -1,6 +1,7 @@
 import { Component, Input, OnChanges, OnDestroy, OnInit, Optional, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { VoiceService } from 'src/app/providers/voice/voice.service';
+import { prefersReducedMotion } from 'src/app/utils/reduced-motion';
 
 export type StreamAudioSpectrumMode = 'alert' | 'button';
 
@@ -146,6 +147,7 @@ export class StreamAudioSpectrumComponent implements OnInit, OnChanges {
     if (this.rafId !== null) {
       return;
     }
+    const reduceMotion = prefersReducedMotion();
     const tick = () => {
       if (!this.active) {
         this.stopRaf();
@@ -162,13 +164,19 @@ export class StreamAudioSpectrumComponent implements OnInit, OnChanges {
       const t = performance.now() / 220;
       const targets: [number, number, number, number] = [0.35, 0.35, 0.35, 0.35];
 
-      for (let i = 0; i < 4; i++) {
-        const phase = i * 0.9;
-        const w1 = (Math.sin(t * 1.35 + phase) + 1) / 2;
-        const w2 = (Math.sin(t * 2.05 + phase * 1.7) + 1) / 2;
-        const mix = w1 * 0.62 + w2 * 0.38;
-        const s = 0.25 + intensity * (0.25 + 0.95 * mix);
-        targets[i as 0 | 1 | 2 | 3] = Math.max(0.35, Math.min(1.2, s));
+      // reduced motion: the bars still follow the voice level, all together, without the waves
+      if (reduceMotion) {
+        const flat = Math.max(0.35, Math.min(1.2, 0.35 + intensity * 0.6));
+        targets[0] = targets[1] = targets[2] = targets[3] = flat;
+      } else {
+        for (let i = 0; i < 4; i++) {
+          const phase = i * 0.9;
+          const w1 = (Math.sin(t * 1.35 + phase) + 1) / 2;
+          const w2 = (Math.sin(t * 2.05 + phase * 1.7) + 1) / 2;
+          const mix = w1 * 0.62 + w2 * 0.38;
+          const s = 0.25 + intensity * (0.25 + 0.95 * mix);
+          targets[i as 0 | 1 | 2 | 3] = Math.max(0.35, Math.min(1.2, s));
+        }
       }
 
       // Smooth toward targets to avoid jitter on rapid volume changes.

@@ -1,5 +1,6 @@
-import { Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy, Optional } from '@angular/core';
 import { saveAs } from 'file-saver';
+import { CustomTranslateService } from 'src/chat21-core/providers/custom-translate.service';
 
 @Component({
     selector: 'chat-image',
@@ -17,11 +18,19 @@ export class ImageComponent implements OnInit {
 
   loading: boolean = true
   tooltipMessage: string;
+  /** labels in the widget language (WCAG 3.1.2): IMAGE_OPEN, CLOSE */
+  labels: Map<string, string> = new Map();
 
-  
-  constructor() { }
+  constructor(@Optional() private customTranslateService: CustomTranslateService) { }
 
   ngOnInit() {
+    this.labels = this.customTranslateService?.translateLanguage(['IMAGE_OPEN', 'CLOSE']) || new Map();
+  }
+
+  /** name of the button around the image: "Apri immagine: foto.jpg" */
+  get openLabel(): string {
+    const open = this.labels.get('IMAGE_OPEN') || 'Open image';
+    return this.metadata?.name ? open + ': ' + this.metadata.name : open;
   }
 
   onLoaded(event){
@@ -56,8 +65,8 @@ export class ImageComponent implements OnInit {
    */
   onClickImage(){
     const previouslyFocused = document.activeElement as HTMLElement | null;
-    const altText = this.metadata?.name || 'Image preview';
-    const closeLabel = this.tooltipMessage || 'Close';
+    const altText = this.metadata?.name || this.labels.get('IMAGE_OPEN') || 'Image';
+    const closeLabel = this.tooltipMessage || this.labels.get('CLOSE') || 'Close';
 
     const ifrm = document.createElement('iframe');
     ifrm.setAttribute('frameborder', '0');
@@ -129,11 +138,15 @@ export class ImageComponent implements OnInit {
         image.addEventListener('click', (e) => e.stopPropagation());
       }
 
-      // Escape key handler from inside the lightbox iframe
+      // Escape closes; Tab stays on the close button, the only control of the dialog,
+      // so the focus does not go to the widget behind it (WCAG 2.4.3)
       doc.addEventListener('keydown', (event: KeyboardEvent) => {
         if (event.key === 'Escape' || event.keyCode === 27) {
           event.preventDefault();
           closeLightbox();
+        } else if (event.key === 'Tab' && closeBtn) {
+          event.preventDefault();
+          closeBtn.focus();
         }
       });
     };

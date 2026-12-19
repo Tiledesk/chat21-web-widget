@@ -249,6 +249,12 @@
             min-width: auto;
             max-width: 100%;
         }
+        /* the new message preview fits a 320px screen too (WCAG 1.4.10 Reflow) */
+        #tiledesk-container.closed #tiledeskdiv.messagePreview {
+            min-width: auto;
+            width: 100%;
+            max-width: 340px;
+        }
 
     }
 

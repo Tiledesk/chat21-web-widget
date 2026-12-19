@@ -257,6 +257,23 @@ export class TranslatorService {
     }
   }
 
+  /**
+   * Name of the widget iframe in the language of the widget (WCAG 4.1.2, 3.1.2): launch.js
+   * creates it with the fixed English "Tiledesk Widget". Only our own iframe (tiledesk_context="parent").
+   */
+  private syncFrameTitle(title: string) {
+    if (!title || title === 'WIDGET_FRAME_TITLE') { return; }
+    try {
+      const frame = window.frameElement;
+      if (frame && frame.getAttribute('tiledesk_context') === 'parent') {
+        frame.setAttribute('title', title);
+        document.title = title; // the iframe document was "Tilechat Widget"
+      }
+    } catch (e) {
+      this.logger.warn('[TRANSLATOR-SERV] syncFrameTitle error', e);
+    }
+  }
+
   /** */
   public translate(globals) {
     // set language
@@ -307,6 +324,7 @@ export class TranslatorService {
       'YOUR_RATING_HAS_BEEN_RECEIVED',
       'CLOSE',
       'PREV_CONVERSATIONS',
+      'BACK',
       'YOU',
       'SHOW_ALL_CONV',
       'START_A_CONVERSATION',
@@ -319,7 +337,8 @@ export class TranslatorService {
       'MAX_ATTACHMENT',
       'MAX_ATTACHMENT_ERROR',
       'EMOJI',
-      'BUTTON_OPEN_CHAT'
+      'BUTTON_OPEN_CHAT',
+      'WIDGET_FRAME_TITLE'
     ];
 
 
@@ -364,6 +383,7 @@ export class TranslatorService {
       globals.YOUR_RATING_HAS_BEEN_RECEIVED = res['YOUR_RATING_HAS_BEEN_RECEIVED'];
       globals.CLOSE = res['CLOSE']; // se nn si carica la traduzione nn viene visualizzato il testo e si riname bloccati
       globals.PREV_CONVERSATIONS = res['PREV_CONVERSATIONS'];
+      globals.BACK = res['BACK'];
       globals.YOU = res['YOU'];
       globals.SHOW_ALL_CONV = res['SHOW_ALL_CONV'];
       globals.START_A_CONVERSATION = res['START_A_CONVERSATION']; // is used ??
@@ -378,6 +398,7 @@ export class TranslatorService {
       globals.MAX_ATTACHMENT_ERROR = res['MAX_ATTACHMENT_ERROR']
       globals.EMOJI = res['EMOJI']
       globals.BUTTON_OPEN_CHAT = res['BUTTON_OPEN_CHAT']
+      this.syncFrameTitle(res['WIDGET_FRAME_TITLE'])
       
       
       if(globals.WELCOME_TITLE === 'WELLCOME_TITLE') globals.WELCOME_TITLE = res['WELCOME_TITLE']

@@ -1,5 +1,6 @@
-import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
+import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy, Optional } from '@angular/core';
 import { getTopLevelDomainFromUrl } from 'src/app/utils/url-utils';
+import { CustomTranslateService } from 'src/chat21-core/providers/custom-translate.service';
 
 export type JsonSourceItem = {
   title?: string;
@@ -37,6 +38,17 @@ export class JsonSourcesComponent {
   @Output() onElementRendered = new EventEmitter<{ element: string; status: boolean }>();
 
   showAll = false;
+
+  /** labels in the widget language (WCAG 3.1.2), with the old Italian texts as fallback */
+  private labels: Map<string, string>;
+
+  constructor(@Optional() private customTranslateService: CustomTranslateService) {
+    this.labels = this.customTranslateService?.translateLanguage(['SOURCES_SITE', 'SOURCES_SITES', 'SOURCES_SHOW_ALL', 'SOURCES_SHOW_LESS']) || new Map();
+  }
+
+  label(key: string, fallback: string): string {
+    return this.labels?.get(key) || fallback;
+  }
 
   isFieldVisible(field: keyof JsonSourcesDisplayFields): boolean {
     return this.displayFields?.[field] !== false;

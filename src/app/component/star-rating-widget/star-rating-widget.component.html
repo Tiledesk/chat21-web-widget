@@ -8,7 +8,7 @@
         @if ((step > 0 && step != 2)) {
           <button
             type="button"
-            [attr.aria-label]="g['BACK']"
+            [attr.aria-label]="g.BACK || 'Back'"
             class="c21-header-button c21-left c21-button-clean"
             (click)="prevStep()">
             <chat-icon name="chevron-left" class="icon-lg" [color]="$safeNavigationMigration(stylesMap?.get('foregroundColor'))"></chat-icon>

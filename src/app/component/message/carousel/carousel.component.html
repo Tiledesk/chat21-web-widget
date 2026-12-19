@@ -20,13 +20,13 @@
         <div>
           @if (card?.preview?.src !== '') {
             <div class="card-image">
-              <img [src]="$safeNavigationMigration(card?.preview?.src)" [attr.alt]="card?.title || 'Carousel image'" draggable="false">
+              <img [src]="$safeNavigationMigration(card?.preview?.src)" [attr.alt]="card?.title || ''" draggable="false">
             </div>
           }
           @if (card?.preview?.src == '') {
             <div class="card-image card-image-placeholder">
               <img src="assets/images/icons/no-image.svg" alt="" draggable="false">
-              <span>Image not available</span>
+              <span>{{ translationMap?.get('IMAGE_NOT_AVAILABLE') || 'Image not available' }}</span>
             </div>
           }
           <div class="card-content">

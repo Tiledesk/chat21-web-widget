@@ -76,6 +76,26 @@ export class ListConversationsComponent implements OnInit {
   /**
    * Verifica se l'immagine esiste e si carica correttamente
    */
+  /**
+   * Name of a row for screen readers (WCAG 1.3.1, 4.1.2): what the row shows, in one sentence.
+   * "Giulia, 2 minuti fa: Ciao, come posso aiutarti?, 3 non letti, Chiusa"
+   */
+  rowLabel(conversation: ConversationModel, timeAgo: string): string {
+    if (!conversation) { return ''; }
+    const parts: string[] = [];
+    const head = [conversation.sender_fullname, timeAgo].filter(p => !!p && String(p).trim()).join(', ');
+    parts.push(conversation.last_message_text ? (head ? head + ': ' : '') + conversation.last_message_text : head);
+    if (conversation.is_new) {
+      const unread = this.translationMap?.get('UNREAD_MESSAGES') || 'unread';
+      parts.push(conversation.badge ? conversation.badge + ' ' + unread : unread);
+    }
+    if (conversation.archived && this.showClosedIcon) {
+      const closed = this.translationMap?.get('CLOSED');
+      if (closed) { parts.push(closed); }
+    }
+    return parts.filter(p => !!p).join(', ');
+  }
+
   isImageLoaded(conversation: ConversationModel): boolean {
     if (!conversation?.image) {
       return false;

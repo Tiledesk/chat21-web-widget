@@ -101,7 +101,7 @@ export class HomeConversationsComponent implements OnInit, OnDestroy {
   }
 
   private initTranslations() {
-    const keysConversation = ['CLOSED'];
+    const keysConversation = ['CLOSED', 'UNREAD_MESSAGES'];
     this.translationMapConversation = this.customTranslateService.translateLanguage(keysConversation);
   }
 

@@ -227,6 +227,11 @@
 
       }
     }
+    // visible focus while writing the comment (WCAG 2.4.7): the grey of the composer border, 5.7:1
+    textarea.textarea-rate:focus-visible {
+      outline: 2px solid var(--td-text-muted, #5A677D) !important;
+      outline-offset: 2px;
+    }
     // textarea.textarea-rate:hover,
     // textarea.textarea-rate:focus,
     // textarea.textarea-rate:active {
