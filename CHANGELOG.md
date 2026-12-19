@@ -6,6 +6,10 @@
 ### **Copyrigth**: 
 *Tiledesk SRL*
 
+# master-pre 19/12/2026
+- **changed** (master-pre): while typing the text box has the accent border and the soft accent ring again, as in the mockups (also in the wide modes)
+- **changed** (master-pre): the text box is white again, as in the mockups
+
 # 5.5.0-rc8
 - **bug-fixed** (features-2612/accessibility): keyboard: chatbot reply buttons, star rating and audio recording (press to start, press to stop) work with Tab, Enter and Space; Tab no longer blocked in the text box (WCAG 2.1.1, 2.1.2)
 - **bug-fixed** (features-2612/accessibility): visible focus ring (6.6:1) on every control, the microphone included; focus into the panel on open and back to the launcher on close; Esc closes the widget and the windows inside it
