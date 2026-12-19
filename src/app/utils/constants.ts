@@ -40,6 +40,8 @@ export const MIN_WIDTH_IMAGES = 130;
 
 // FILE SIZE LIMIT
 export const FILE_SIZE_LIMIT = 10;
+/** Numero massimo di allegati in un solo messaggio (stesso standard dell'email: attributes.attachments). */
+export const MAX_ATTACHMENTS = 10;
 
 
 // pagine

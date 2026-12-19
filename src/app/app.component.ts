@@ -509,7 +509,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
                 this.uploadService.initialize(this.g.projectid)
                 
                 /* If singleConversation mode is active wait to startUI: do it later in initConversationsHandler */
-                that.g.singleConversation? null: that.startUI();
+                that.g.singleConversation? that.holdViewUntilStartUI(): that.startUI();
                 that.triggerOnAuthStateChanged(that.stateLoggedUser);
                 that.logger.debug('[APP-COMP]  1 - IMPOSTO STATO CONNESSO UTENTE ', autoStart);
                 
@@ -526,7 +526,11 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
                 // this.initConversationsHandler(this.g.tenant, that.g.senderId);
                 /* If singleConversation mode is active wait to showWidget: do it later in initConversationsHandler */
                 const hasBotsRules = Array.isArray(this.g.botsRules) && this.g.botsRules.length > 0;
-                if ((autoStart || hasBotsRules) && !that.g.singleConversation) { 
+                const botRulesEnabled = this.g.project.profile?.customization?.rules;
+                this.logger.log('botRulesEnabled ----------------->', botRulesEnabled);
+                this.logger.log('hasBotsRules ----------------->', hasBotsRules);
+                this.logger.log('autoStart ----------------->', autoStart);
+                if ((autoStart || (hasBotsRules && botRulesEnabled)) && !that.g.singleConversation) { 
                     that.showWidget();
                 }
 
@@ -554,10 +558,17 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
                 // that.hideWidget();
                 // that.g.setParameter('isShown', false, true);
                 that.triggerOnAuthStateChanged(that.stateLoggedUser);
+                /**
+                 * Auto-authenticate if:
+                 * - autoStart is true
+                 * - onPageChangeVisibilityDesktop is open
+                 * - onPageChangeVisibilityMobile is open
+                 * - botsRules is enabled and not empty
+                 */
                 const shouldAutoAuthenticate = autoStart ||
                     this.g.onPageChangeVisibilityDesktop === 'open' ||
                     this.g.onPageChangeVisibilityMobile === 'open' ||
-                    (Array.isArray(this.g.botsRules) && this.g.botsRules.length > 0)
+                    (Array.isArray(this.g.botsRules) && this.g.botsRules.length > 0 && this.g.project.profile?.customization?.rules)
                     // || this.g.hasCalloutInWidgetConfig;
                 if (shouldAutoAuthenticate) {
                     that.authenticate();
@@ -739,6 +750,19 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         this.g.setParameter('recipientId', this.hostRecipientId, false);
     }
     // ========= end:: AUTHENTICATION ============//
+
+    /**
+     * singleConversation: startUI() comes only after initConversationsHandler() and the call for the
+     * last conversation. Until then the open panel shows the loading overlay, not the home nor any
+     * other page; startUI() decides the view and hides the overlay.
+     */
+    private holdViewUntilStartUI() {
+        this.isOpenHome = false;
+        this.g.setParameter('isOpenPrechatForm', false);
+        if (this.g.isOpen) {
+            this.loading = true;
+        }
+    }
 
     // ========= begin:: START UI ============//
     private startUI() {
@@ -1878,6 +1902,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
                 if(this.g.singleConversation){
                     this.isOpenHome = false;
                     this.g.setParameter('isOpenPrechatForm', false)
+                    this.loading = true; // until startUI(), at the end of initConversationsHandler()
                     this.initConversationsHandler(this.g.tenant, this.g.senderId)
                     // this.manageWidgetSingleConversation()
                 } else if (this.g.startFromHome) {

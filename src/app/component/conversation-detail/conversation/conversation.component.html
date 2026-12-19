@@ -111,7 +111,10 @@
     [baseLocation]="$safeNavigationMigration(g?.baseLocation)"
     [translationMap]="translationMapPreview"
     [stylesMap]="stylesMap"
+    [fileUploadAccept]="$safeNavigationMigration(g?.fileUploadAccept)"
     (onSendAttachment)="onSendAttachment($event)"
+    (onAddAttachments)="onAddAttachments($event)"
+    (onRemoveAttachment)="onRemoveAttachment($event)"
     (onCloseModalPreview)="onCloseModalPreview()">
   </chat-conversation-attachment-preview>
 }

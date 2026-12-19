@@ -349,10 +349,10 @@ export class TranslatorService {
       'CLOSED',
       'LABEL_PREVIEW',
       'MAX_ATTACHMENT',
-      'MAX_ATTACHMENT_ERROR',
       'EMOJI',
       'BUTTON_OPEN_CHAT',
-      'WIDGET_FRAME_TITLE'
+      'WIDGET_FRAME_TITLE',
+      'MAX_ATTACHMENT_ERROR'
     ];
 
 

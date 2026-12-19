@@ -1,4 +1,5 @@
 import { SimpleChange } from '@angular/core';
+import { MAX_ATTACHMENTS } from 'src/app/utils/constants';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
@@ -609,13 +610,46 @@ describe('ConversationComponent', () => {
       expect(component.buttonClicked).toBeNull();
     });
 
-    it('onSendAttachment should close preview and call uploadSingle', () => {
+    it('onSendAttachment should close preview and upload ALL attachments', () => {
       component.isOpenAttachmentPreview = true;
-      component.attachments = [{ metadata: { uid: '1' }, file: new File([], 'a.png') }] as any;
-      component.conversationFooter.uploadSingle = jasmine.createSpy('uploadSingle');
+      const list = [
+        { metadata: { uid: '1' }, file: new File([], 'a.png') },
+        { metadata: { uid: '2' }, file: new File([], 'b.pdf') },
+      ] as any;
+      component.attachments = list;
+      component.conversationFooter.uploadAttachments = jasmine.createSpy('uploadAttachments');
       component.onSendAttachment('cap');
       expect(component.isOpenAttachmentPreview).toBe(false);
-      expect(component.conversationFooter.uploadSingle).toHaveBeenCalled();
+      expect(component.conversationFooter.uploadAttachments).toHaveBeenCalledWith(list, 'cap');
+    });
+
+    it('onAttachmentFileButtonClicked appends to an open preview up to MAX_ATTACHMENTS', () => {
+      const att = (i: number) => ({ metadata: { uid: String(i) }, file: new File([], i + '.txt') }) as any;
+      component.isOpenAttachmentPreview = false;
+      component.onAttachmentFileButtonClicked({ attachments: [att(1)], message: 'hi' });
+      expect(component.attachments.length).toBe(1);
+      expect(component.textInputTextArea).toBe('hi');
+      component.onAttachmentFileButtonClicked({ attachments: Array.from({ length: 12 }, (_, i) => att(i + 2)), message: '' });
+      expect(component.attachments.length).toBe(MAX_ATTACHMENTS);
+      expect(component.attachments[0].metadata.uid).toBe('1');
+      expect(component.textInputTextArea).toBe('hi');
+    });
+
+    it('onRemoveAttachment removes one and closes the preview when none is left', () => {
+      component.isOpenAttachmentPreview = true;
+      component.attachments = [{ metadata: { uid: '1' } }, { metadata: { uid: '2' } }] as any;
+      component.onRemoveAttachment(0);
+      expect(component.attachments.map(a => a.metadata.uid)).toEqual(['2']);
+      expect(component.isOpenAttachmentPreview).toBe(true);
+      component.onRemoveAttachment(0);
+      expect(component.isOpenAttachmentPreview).toBe(false);
+    });
+
+    it('onAddAttachments forwards the files to the footer', () => {
+      component.conversationFooter.detectFiles = jasmine.createSpy('detectFiles') as any;
+      const files = [new File([], 'x.txt')];
+      component.onAddAttachments(files);
+      expect(component.conversationFooter.detectFiles).toHaveBeenCalledWith({ target: { files } });
     });
 
     it('onCloseModalPreview should reset footer upload flag', () => {
