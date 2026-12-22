@@ -33,6 +33,11 @@
 # master-pre 19/12/2026
 - **changed** (master-pre): while typing the text box has the accent border and the soft accent ring again, as in the mockups (also in the wide modes)
 - **changed** (master-pre): the text box is white again, as in the mockups
+# 5.5.0-rc9
+- **changed** (features-2612/generative-ui-v1): operator messages in a grey bubble with the avatar on the left and the name above; the chatbot stays plain text
+- **changed** (features-2612/generative-ui-v1): reply buttons 1px under the message text (13px, 15px on touch screens); a customized buttonFontSize is kept
+- **bug-fixed** (features-2612/generative-ui-v1): default allowed attachments aligned with tiledesk-server: .jpg, .jpeg, .png, .gif, .pdf, .txt
+- **changed** (master-pre): the text box is white again, with the accent border and soft ring while typing
 
 # 5.5.0-rc8
 - **bug-fixed** (features-2612/accessibility): keyboard: chatbot reply buttons, star rating and audio recording (press to start, press to stop) work with Tab, Enter and Space; Tab no longer blocked in the text box (WCAG 2.1.1, 2.1.2)
