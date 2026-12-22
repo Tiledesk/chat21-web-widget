@@ -1,6 +1,7 @@
 // Shared look of the pages of the panel (department choice, pre-chat form, all conversations),
-// from the mockups of 18/12/2026: one bar (back on the left, title, close the panel on the right),
-// Inter everywhere, page title 20px, subtitle 13px, "Powered by" at the bottom of the page.
+// the pages "of passage" of the v2 specs: one 56px bar in the customer color (back on the left, title
+// in Space Grotesk 16, close the panel on the right, round buttons), page title in Space Grotesk 20,
+// subtitle 15px in grey, "Powered by" at the bottom of the page.
 // Values from the --td-* tokens (src/app/sass/_variables.scss).
 // Use: @use 'src/app/sass/page' as page;  and  @include page.header; inside the page root.
 //
@@ -40,6 +41,7 @@
     background-origin: border-box;
     border-bottom: 1px solid var(--td-header-border);
     color: var(--td-header-text);
+    @include passage-header;
 
     .c21-title {
         flex: 1 1 auto;
@@ -49,10 +51,10 @@
     }
     .titleText {
         margin: 0;
-        font-family: var(--td-font-body);
-        font-size: var(--td-text-lg);
+        font-family: var(--td-font-display);
+        font-size: var(--td-text-title);
         font-weight: 600;
-        line-height: 1.3;
+        line-height: 22px;
         color: var(--td-header-text);
         white-space: nowrap;
         overflow: hidden;
@@ -62,7 +64,7 @@
 
 // v2 (specs, "l'header è colorato solo sulle schermate di passaggio"): the bar of a page of passage in
 // the customer color (a customized theme keeps its gradient), text and icons readable on it.
-// Include it after the header mixin, on the same element: it only sets the --td-header-* tokens
+// Included by the header mixin: it only sets the --td-header-* tokens
 @mixin passage-header {
     --td-header-bg: var(--td-passage-bg);
     --td-header-text: var(--td-passage-text);
@@ -82,7 +84,7 @@
     margin: 0;
     padding: 0;
     border: none;
-    border-radius: var(--td-radius-sm);
+    border-radius: var(--td-radius-pill);   // v2: round, as in the home
     background: transparent;
     color: var(--td-header-text-muted);
     cursor: pointer;
@@ -148,24 +150,23 @@
 @mixin title {
     margin: 0;
     padding: 0;
-    font-family: var(--td-font-body);
+    font-family: var(--td-font-display);
     font-size: 20px;
     font-weight: 600;
     line-height: 26px;
     letter-spacing: -0.01em;
-    color: var(--td-text);
+    color: var(--td-ink);
     text-align: left;
     overflow-wrap: anywhere;
 }
 
 @mixin subtitle {
-    margin: 3px 0 0;
+    margin: 6px 0 0;
     padding: 0;
     font-family: var(--td-font-body);
-    font-size: 13px;
+    font-size: var(--td-text-lg, 15px);
     font-weight: 400;
-    line-height: 19px;
-    letter-spacing: -0.01em;
+    line-height: 21px;
     color: var(--td-text-muted);
     text-align: left;
     overflow-wrap: anywhere;

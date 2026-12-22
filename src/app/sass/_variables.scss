@@ -279,7 +279,9 @@
     // footer with the text input hidden by the bot (only powered by): the old height
     --chat-footer-reply-hidden-height: 64px;
     --chat-footer-border-radius: 16px;
-    --chat-footer-stream-button-height: 72px;
+    // v2 compact voice mode: the composer grows by this much to hold the transcript (was 72px: the panel
+    // over the composer, gone with v2)
+    --chat-footer-stream-button-height: 24px;
     --chat-footer-stream-button-padding: 10px 0;
     --chat-footer-background-color: #f6f7fb;
     --chat-footer-color: #1a1a1a;

@@ -1,5 +1,5 @@
 // Pre-chat form: the fields one under the other and the submit button at full width
-// (mockup 18/12/2026: 48px, 14px corners, 14px text).
+// (v2, specs 3.7: 44px, 12px corners, 16px label with an arrow).
 // Values from the design tokens only (src/app/sass/_variables.scss); spacing in multiples of 4.
 // The fields are styled by their own components (src/app/component/form/inputs).
 
@@ -25,7 +25,7 @@
     button.c21-button-primary.td-form-submit {
         box-sizing: border-box;
         width: 100%;
-        height: 48px;
+        height: var(--td-control-height, 44px);
         margin: 0;
         padding: 0 20px;
         display: flex;
@@ -34,7 +34,7 @@
         gap: 8px;
         line-height: 1;
         border: 0;
-        border-radius: 14px;
+        border-radius: var(--td-radius-md, 12px);
         background-color: var(--td-accent);
         color: var(--td-on-accent);
         font-family: var(--td-font-body);
@@ -53,7 +53,7 @@
         }
         .c21-label-button {
             margin: 0;
-            font-size: inherit;
+            font-size: var(--td-text-title, 16px);
             font-weight: inherit;
         }
     }

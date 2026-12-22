@@ -71,6 +71,8 @@ You can customize the widget passing these parameters to  window.tiledeskSetting
 
 * **showSuggestedQuestions**: shows suggested questions in the home, under "New conversation" (URL parameter `tiledesk_showSuggestedQuestions=true`, also from the widget configuration of the project). Two questions when the home shows conversations, three when it does not; "More questions" brings the next ones. A question picked starts a new conversation and is sent as the user's first message. Shown only when there are questions. Permitted values: true, false. Default value : false
 
+* **voiceLayout**: how the voice mode looks (the voice button needs `showAudioStreamFooterButton`). `compact`: the state, the wave of the microphone, mute and "End" stay in the message box, with the transcript under them on two lines. `immersive`: the conversation gives way to a cloud of dots that listens, thinks and speaks, with only the last line under it, "Or write a message", mute and "End"; the history comes back in the chat at the end. URL parameter `tiledesk_voiceLayout=immersive`, also from the widget configuration of the project. Permitted values: compact, immersive (any other value is compact). Default value : compact
+
 * **suggestedQuestions**: the questions for `showSuggestedQuestions`, as an array of strings (tiledeskSettings only, at most 12; empty or repeated texts are left out). Provisional: where the questions come from is still to be decided. Value type : array of strings. Default value : []
 
 * **themeColor**: allows you to change the main widget's color (color of the header, color of the launcher button, other minor elements). Permitted values: Hex color codes, e.g. #87BC65 and RGB color codes, e.g. rgb(135,188,101)

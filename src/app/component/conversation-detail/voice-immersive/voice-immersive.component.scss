@@ -1,0 +1,212 @@
+// v2 immersive voice mode (specs 3.6, mockup 04b-vocale-sfera): one white screen under the header.
+// The host is placed by the conversation (under the header, over the messages and the composer).
+:host {
+    display: block;
+}
+
+.td-voice-immersive {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    height: 100%;
+    padding: 0 var(--td-gutter, 16px) 12px;
+    overflow-y: auto;
+    background: var(--td-surface, #fff);
+    font-family: var(--td-font-body);
+    -webkit-font-smoothing: antialiased;
+    animation: td-voice-immersive-in var(--td-duration-base, 220ms) var(--td-ease-out, ease-out);
+}
+
+// the sphere: 60px from the header and 60px from the state line (the canvas has 20px of air around the
+// cloud at rest, so 40px of margin each side)
+.td-voice-immersive__orb {
+    flex: 0 0 auto;
+    margin-top: 40px;
+}
+
+.td-voice-immersive__text {
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: 340px;
+    margin-top: 40px;
+    text-align: center;
+}
+
+.td-voice-immersive__status {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 0;
+    color: var(--td-accent-ink, var(--td-accent, #0056BA));
+    font-size: var(--td-text-row, 13px);
+    font-weight: 600;
+    line-height: 18px;
+}
+
+.td-voice-immersive__dot {
+    flex: 0 0 auto;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    &--connecting,
+    &--muted {
+        background: var(--td-text-muted, #5B6475);
+    }
+}
+
+// only the last line, with room for five lines (15/22): the sphere never moves while it grows
+.td-voice-immersive__line {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 5;
+    overflow: hidden;
+    min-height: calc(22px * 5);
+    margin: 8px 0 0;
+    color: var(--td-ink, #0E1525);
+    font-size: var(--td-text-message, 15px);
+    line-height: 22px;
+}
+
+.td-voice-immersive__bottom {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    margin-top: auto;
+    padding-top: 16px;
+}
+
+.td-voice-immersive__write {
+    padding: 4px 8px;
+    border: none;
+    border-radius: var(--td-radius-sm, 8px);
+    background: transparent;
+    color: var(--td-text-muted, #5B6475);
+    font-family: inherit;
+    font-size: var(--td-text-row, 13px);
+    line-height: 18px;
+    cursor: pointer;
+    transition: color var(--td-duration-fast, 120ms) var(--td-ease-out, ease-out);
+    &:hover {
+        color: var(--td-ink, #0E1525);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+    }
+    &:focus-visible {
+        outline: none;
+        box-shadow: var(--td-focus-ring);
+    }
+}
+
+.td-voice-immersive__controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+}
+
+.td-voice-immersive__mute {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: var(--td-control-height, 44px);
+    height: var(--td-control-height, 44px);
+    padding: 0;
+    border: 1px solid var(--td-field, #D6DBE4);
+    border-radius: 50%;
+    background: var(--td-surface, #fff);
+    color: var(--td-ink, #0E1525);
+    cursor: pointer;
+    --chat-icon-size: 18px;
+    transition: background-color var(--td-duration-fast, 120ms) var(--td-ease-out, ease-out);
+    &:hover {
+        background: var(--td-surface-2, #F4F6FA);
+    }
+    &--on {
+        background: var(--td-surface-2, #F4F6FA);
+        border-color: var(--td-field-active, #4F5868);
+    }
+    &:disabled {
+        opacity: 0.45;
+        cursor: default;
+    }
+    &:focus-visible {
+        outline: none;
+        box-shadow: var(--td-focus-ring);
+    }
+}
+
+.td-voice-immersive__end {
+    height: var(--td-control-height, 44px);
+    min-width: 120px;
+    padding: 0 28px;
+    border: none;
+    border-radius: var(--td-radius-pill, 999px);
+    background: var(--td-ink, #0E1525);
+    color: #fff;
+    font-family: inherit;
+    font-size: var(--td-text-message, 15px);
+    font-weight: 600;
+    line-height: 20px;
+    cursor: pointer;
+    transition: opacity var(--td-duration-fast, 120ms) var(--td-ease-out, ease-out);
+    &:hover {
+        opacity: 0.9;
+    }
+    &:focus-visible {
+        outline: none;
+        box-shadow: var(--td-focus-ring);
+    }
+}
+
+.td-voice-immersive__powered {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--td-text-muted, #5B6475);
+    ::ng-deep a {
+        display: inline-block;
+        padding: 0 4px;
+        color: var(--td-text-muted, #5B6475);
+        font-size: var(--td-text-xs, 11px);
+        line-height: 16px;
+        text-decoration: none;
+        cursor: pointer;
+        img {
+            width: 14px;
+            height: auto;
+            padding-right: 5px;
+            vertical-align: middle;
+            opacity: 0.75;
+        }
+    }
+}
+
+// short panels: a smaller sphere, the same order
+@media (max-height: 600px) {
+    .td-voice-immersive__orb {
+        width: 160px;
+        height: 160px;
+        margin-top: 20px;
+    }
+    .td-voice-immersive__text {
+        margin-top: 24px;
+    }
+}
+
+@keyframes td-voice-immersive-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .td-voice-immersive {
+        animation: none;
+    }
+}

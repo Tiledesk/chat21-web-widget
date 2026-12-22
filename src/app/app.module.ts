@@ -19,6 +19,9 @@ import { ConversationInternalFrameComponent } from './component/conversation-det
 import { ConversationPreviewComponent } from './component/conversation-detail/conversation-preview/conversation-preview.component';
 import { ConversationAudioRecorderComponent } from './component/conversation-detail/conversation-audio-recorder/conversation-audio-recorder.component';
 import { StreamAudioSpectrumComponent } from './component/conversation-detail/stream-audio-spectrum/stream-audio-spectrum.component';
+import { VoiceWaveComponent } from './component/conversation-detail/voice-wave/voice-wave.component';
+import { VoiceOrbComponent } from './component/conversation-detail/voice-orb/voice-orb.component';
+import { VoiceImmersiveComponent } from './component/conversation-detail/voice-immersive/voice-immersive.component';
 /** CONVERSATION-DETAIL COMPONENTS */
 import { BubbleMessageComponent } from './component/message/bubble-message/bubble-message.component';
 import { AvatarComponent } from './component/message/avatar/avatar.component';
@@ -303,6 +306,9 @@ export function uploadFactory(http: HttpClient, appConfig: AppConfigService, app
     ConversationInternalFrameComponent,
     ConversationAudioRecorderComponent,
     StreamAudioSpectrumComponent,
+    VoiceWaveComponent,
+    VoiceOrbComponent,
+    VoiceImmersiveComponent,
     BubbleMessageComponent,
     AvatarComponent,
     FrameComponent,

@@ -5,7 +5,7 @@ import { AppStorageService } from '../../chat21-core/providers/abstract/app-stor
 import { LoggerInstance } from '../../chat21-core/providers/logger/loggerInstance';
 import { LoggerService } from '../../chat21-core/providers/abstract/logger.service';
 import { convertColorToRGBA } from '../utils/utils';
-import { Globals } from '../utils/globals';
+import { Globals, toVoiceLayout } from '../utils/globals';
 import { AppConfigService } from './app-config.service';
 import { GlobalSettingsService, cleanSuggestedQuestions } from './global-settings.service';
 
@@ -1095,6 +1095,68 @@ describe('GlobalSettingsService', () => {
       const many = Array.from({ length: 20 }, (_, i) => 'Domanda ' + i);
       expect(cleanSuggestedQuestions(many).length).toBe(12);
       expect(cleanSuggestedQuestions(null)).toEqual([]);
+    });
+  });
+
+  describe('voiceLayout (v2 voice mode)', () => {
+    const service = () => TestBed.inject(GlobalSettingsService);
+    const fakeEl = (attrs: Record<string, string>) => ({ nativeElement: { getAttribute: (n: string) => (n in attrs ? attrs[n] : null) } }) as any;
+
+    it('default compact, in default_settings', () => {
+      const g = newGlobalsWithContext(fakeWindowUrlOnly('https://host.example/page'));
+      expect(g.voiceLayout).toBe('compact');
+      g.createDefaultSettingsObject();
+      expect(g.default_settings['voiceLayout']).toBe('compact');
+    });
+
+    it('toVoiceLayout: only "immersive" (case and spaces ignored) is immersive', () => {
+      expect(toVoiceLayout('immersive')).toBe('immersive');
+      expect(toVoiceLayout(' Immersive ')).toBe('immersive');
+      for (const value of ['compact', 'sphere', '', null, undefined, true, 1]) {
+        expect(toVoiceLayout(value)).withContext(String(value)).toBe('compact');
+      }
+    });
+
+    it('from tiledeskSettings', () => {
+      const g = newGlobalsWithContext(fakeWindowWithSettings({ voiceLayout: 'immersive' }));
+      service().setVariablesFromSettings(g);
+      expect(g.voiceLayout).toBe('immersive');
+      const g2 = newGlobalsWithContext(fakeWindowWithSettings({ voiceLayout: 'other' }));
+      service().setVariablesFromSettings(g2);
+      expect(g2.voiceLayout).toBe('compact');
+    });
+
+    it('from URL tiledesk_voiceLayout', () => {
+      const cases: Array<[string, string]> = [
+        ['https://host.example/p?tiledesk_voiceLayout=immersive', 'immersive'],
+        ['https://host.example/p?tiledesk_voiceLayout=compact', 'compact'],
+        ['https://host.example/p?tiledesk_voiceLayout=abc', 'compact'],
+      ];
+      for (const [href, expected] of cases) {
+        const g = newGlobalsWithContext(fakeWindowUrlOnly(href));
+        service().setVariablesFromUrlParameters(g);
+        expect(g.voiceLayout).withContext(href).toBe(expected as any);
+      }
+    });
+
+    it('from the voiceLayout attribute of the element', () => {
+      const svc = service();
+      const g = newGlobalsWithContext(fakeWindowUrlOnly('https://host.example/page'));
+      (svc as any).globals = g;
+      svc.setVariablesFromAttributeHtml(g, fakeEl({ voiceLayout: 'immersive' }));
+      expect(g.voiceLayout).toBe('immersive');
+      svc.setVariablesFromAttributeHtml(g, fakeEl({ voiceLayout: 'compact' }));
+      expect(g.voiceLayout).toBe('compact');
+    });
+
+    it('from the widget configuration of the project', () => {
+      const svc = service();
+      for (const [value, expected] of [['immersive', 'immersive'], ['compact', 'compact'], [true, 'compact']] as Array<[any, string]>) {
+        const g = newGlobalsWithContext(fakeWindowUrlOnly('https://host.example/page'));
+        (svc as any).globals = g;
+        svc.setVariablesFromService(g, { project: { widget: { voiceLayout: value } } });
+        expect(g.voiceLayout).withContext(String(value)).toBe(expected as any);
+      }
     });
   });
 

@@ -573,4 +573,100 @@ describe('VoiceService', () => {
       expect(mockVad.destroy).toHaveBeenCalled();
     });
   });
+
+  // ── v2 layouts: phase, mute, levels ──────────────────────────────────────
+
+  describe('voice phase, mute and levels (v2 layouts)', () => {
+    const phases = () => {
+      const seen: string[] = [];
+      service.voicePhase$.subscribe((p) => seen.push(p));
+      return seen;
+    };
+
+    /** Plays one decoded chunk through the real scheduler, as when the first TTS audio arrives. */
+    function firstAudioPlays(): void {
+      const ctx = new AudioContext();
+      (service as any).ttsPlayContext = ctx;
+      (service as any)._ttsGain = ctx.createGain();
+      (service as any)._ttsDecodedPending.set((service as any)._ttsScheduledSeq, ctx.createBuffer(1, 4800, 48000));
+      (service as any)._drainTtsDecodedBuffers();
+    }
+
+    it('is off without a session', () => {
+      expect(service.voicePhase).toBe('off');
+    });
+
+    it('listening, thinking, speaking, listening again, off at the end', async () => {
+      const seen = phases();
+      await startWssSession();
+      expect(service.voicePhase).toBe('listening');
+
+      wsControl$.next({ event: 'thinking' } as VoiceWsControlMessage);
+      expect(service.voicePhase).toBe('thinking');
+
+      wsControl$.next({ event: 'speaking', text: 'ciao' } as VoiceWsControlMessage);
+      expect(service.voicePhase).withContext('still thinking until the audio plays').toBe('thinking');
+      firstAudioPlays();
+      expect(service.voicePhase).toBe('speaking');
+
+      wsControl$.next({ event: 'listening' } as VoiceWsControlMessage);
+      expect(service.voicePhase).toBe('listening');
+
+      await service.stopSession();
+      expect(service.voicePhase).toBe('off');
+      expect(seen).toEqual(['off', 'listening', 'thinking', 'speaking', 'listening', 'off']);
+    });
+
+    it('a new "thinking" after the answer goes back to thinking (a new turn)', async () => {
+      await startWssSession();
+      wsControl$.next({ event: 'thinking' } as VoiceWsControlMessage);
+      firstAudioPlays();
+      expect(service.voicePhase).toBe('speaking');
+      wsControl$.next({ event: 'thinking' } as VoiceWsControlMessage);
+      expect(service.voicePhase).toBe('thinking');
+    });
+
+    it('setMicMuted turns the tracks off and on, the session stays on; stopSession unmutes', async () => {
+      await startWssSession();
+      const track = (service as any).stream.getAudioTracks()[0] as MediaStreamTrack;
+      const muted: boolean[] = [];
+      service.micMuted$.subscribe((m) => muted.push(m));
+
+      service.setMicMuted(true);
+      expect(track.enabled).toBe(false);
+      expect(service.isMicMuted).toBe(true);
+      expect(service.voicePhase).toBe('listening');
+
+      service.setMicMuted(false);
+      expect(track.enabled).toBe(true);
+
+      service.setMicMuted(true);
+      await service.stopSession();
+      expect(service.isMicMuted).toBe(false);
+      expect(muted).toEqual([false, true, false, true, false]);
+    });
+
+    it('getInputLevel is the volume on a 0-1 scale', () => {
+      (service as any).volumeSubject.next(40);
+      expect(service.getInputLevel()).toBeCloseTo(0.5, 5);
+      (service as any).volumeSubject.next(400);
+      expect(service.getInputLevel()).toBe(1);
+    });
+
+    it('getOutputLevel: null without the TTS audio, 0 to 1 with it', () => {
+      expect(service.getOutputLevel()).toBeNull();
+      const ctx = new AudioContext();
+      (service as any)._tapTtsLevel(ctx, ctx.createGain());
+      const level = service.getOutputLevel();
+      expect(level).not.toBeNull();
+      expect(level).toBeGreaterThanOrEqual(0);
+      expect(level).toBeLessThanOrEqual(1);
+    });
+
+    it('a context without analysers never breaks the TTS playback', () => {
+      const ctx = { createGain: () => ({ connect: () => undefined }) } as any;
+      expect(() => (service as any)._tapTtsLevel(ctx, ctx.createGain())).not.toThrow();
+      expect(service.getOutputLevel()).toBeNull();
+    });
+  });
 });

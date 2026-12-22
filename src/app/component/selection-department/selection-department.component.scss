@@ -1,5 +1,6 @@
-// Department choice (mockup 18/12/2026): the page bar, "Di cosa hai bisogno?" with a line of help,
-// then one 56px row per department: a tinted tile with the message icon, the name, a chevron.
+// Department choice (v2, specs 3.8 and mockup 06-scelta-argomento): the page bar in the customer color,
+// "Di cosa hai bisogno?" with a line of help, then flat 56px rows as the conversations: a small icon in a
+// circle of the soft color, the name at 15px, a light chevron. No bordered cards, no numbers.
 // Shared page look in src/app/sass/_page.scss; values from the design tokens only.
 @use 'src/app/sass/page' as page;
 
@@ -86,19 +87,19 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        border-radius: 10px;
+        border-radius: 50%;             // v2: a circle (was a 10px tile)
         background-color: var(--td-accent-soft);
-        color: var(--td-accent);
+        color: var(--td-accent-ink, var(--td-accent));
         --chat-icon-size: 16px;
     }
 
     .chat21-name-list {
         flex: 1 1 auto;
         min-width: 0;
-        font-size: 13px;
-        font-weight: 600;
-        line-height: 18px;
-        color: var(--td-text);
+        font-size: var(--td-text-lg, 15px);   // v2: 15px, regular (was 13px semibold)
+        font-weight: 400;
+        line-height: 20px;
+        color: var(--td-ink);
         overflow-wrap: anywhere;
     }
 

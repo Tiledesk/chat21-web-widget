@@ -3,7 +3,7 @@ import { ElementRef, Injectable } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
 
 // services
-import { Globals } from '../utils/globals';
+import { Globals, toVoiceLayout } from '../utils/globals';
 import { convertColorToRGBA, detectIfIsMobile, getImageUrlThumb, getParameterByName, stringToBoolean, stringToNumber } from '../utils/utils';
 
 import { AppStorageService } from '../../chat21-core/providers/abstract/app-storage.service';
@@ -638,6 +638,10 @@ export class GlobalSettingsService {
                     if (variables.hasOwnProperty('showSuggestedQuestions')) {
                         globals['showSuggestedQuestions'] = variables['showSuggestedQuestions'] === true || stringToBoolean(variables['showSuggestedQuestions']) === true;
                     }
+                    // v2 voice mode layout: 'immersive' or the compact default
+                    if (variables.hasOwnProperty('voiceLayout')) {
+                        globals['voiceLayout'] = toVoiceLayout(variables['voiceLayout']);
+                    }
                     
                 }
             }
@@ -981,6 +985,10 @@ export class GlobalSettingsService {
         TEMP = tiledeskSettings['showSuggestedQuestions'];
         if (TEMP !== undefined) {
             globals.showSuggestedQuestions = (TEMP === true) ? true : false;
+        }
+        TEMP = tiledeskSettings['voiceLayout'];
+        if (TEMP !== undefined) {
+            globals.voiceLayout = toVoiceLayout(TEMP);
         }
         TEMP = tiledeskSettings['suggestedQuestions'];
         if (TEMP !== undefined) {
@@ -1389,6 +1397,10 @@ export class GlobalSettingsService {
         TEMP = el.nativeElement.getAttribute('showSuggestedQuestions');
         if (TEMP !== null) {
             this.globals.showSuggestedQuestions = (stringToBoolean(TEMP) === true) ? true : false;
+        }
+        TEMP = el.nativeElement.getAttribute('voiceLayout');
+        if (TEMP !== null) {
+            this.globals.voiceLayout = toVoiceLayout(TEMP);
         }
         // TEMP = el.nativeElement.getAttribute('privacyField');
         // if (TEMP !== null) {
@@ -1801,6 +1813,11 @@ export class GlobalSettingsService {
         TEMP = getParameterByName(windowContext, 'tiledesk_showSuggestedQuestions');
         if (TEMP) {
             globals.showSuggestedQuestions = (stringToBoolean(TEMP) === true) ? true : false;
+        }
+
+        TEMP = getParameterByName(windowContext, 'tiledesk_voiceLayout');
+        if (TEMP) {
+            globals.voiceLayout = toVoiceLayout(TEMP);
         }
 
         // TEMP = getParameterByName(windowContext, 'tiledesk_privacyField');

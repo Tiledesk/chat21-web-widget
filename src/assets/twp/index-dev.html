@@ -1158,6 +1158,15 @@
             window.Tiledesk('restart')
         }
 
+        // v2 voice mode: compact (in the composer) or immersive (the sphere); the voice button must be on
+        // (project configuration, or ?tiledesk_showAudioStreamFooterButton=true)
+        function onClickVoiceLayout(){
+            let value = document.querySelector('input[name="voiceLayout"]:checked').value
+            window.tiledeskSettings['voiceLayout'] = value
+            console.log('onClickVoiceLayout:', window.tiledeskSettings)
+            window.Tiledesk('restart')
+        }
+
         function onClickLauncherWidth(){
             let text = document.getElementById('launcherWidth').value
             text === ""? text= 60 : text //set default value if user not write a value
@@ -2187,6 +2196,17 @@
                             </div>
                             <div class="col-md-2">
                                 <button class="btn btn-light" onclick="onClickShowSuggestedQuestions()">Test this setting <i class="fa fa-magic" aria-hidden="true"></i></button>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-5 formElement"><span><em><strong>voiceLayout</strong></em></span></div>
+                            <div class="col-md-5">
+                                <input class="form-check-input" type="radio" name="voiceLayout" value="compact" checked><label>compact</label>
+                                <input class="form-check-input" type="radio" name="voiceLayout" value="immersive" id="voiceLayoutImmersive"><label>immersive</label>
+                                <script>if (window.tiledeskSettings.voiceLayout === 'immersive') { document.getElementById('voiceLayoutImmersive').checked = true; }</script>
+                            </div>
+                            <div class="col-md-2">
+                                <button class="btn btn-light" onclick="onClickVoiceLayout()">Test this setting <i class="fa fa-magic" aria-hidden="true"></i></button>
                             </div>
                         </div>
                         <div class="row">
