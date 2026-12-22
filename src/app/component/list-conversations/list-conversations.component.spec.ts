@@ -57,4 +57,18 @@ describe('ListConversationsComponent', () => {
     expect(openBadge.classList).not.toContain('c21-divBudge--before-clock');
     expect(rows[1].querySelector('.c21-icon-archived-chat')).toBeNull();
   });
+
+  // v2, all conversations: closed rows greyed with a check; off by default (home and other lists as before)
+  it('greys the closed rows only with closedStyle', () => {
+    const root = () => fixture.nativeElement.querySelector('#c21-app-list-conversations') as HTMLElement;
+    component.translationMap = new Map([['CLOSED', 'Chiusa']]);
+    component.listConversations = [{ uid: 'c', sender_fullname: 'A', last_message_text: 'x', timestamp: Date.now(), type: 'text', archived: true, avatar: 'A' }] as any;
+    fixture.detectChanges();
+    expect(component.closedStyle).toBeFalse();
+    expect(root().classList).not.toContain('td-conv-list--closed');
+    component.closedStyle = true;
+    fixture.detectChanges();
+    expect(root().classList).toContain('td-conv-list--closed');
+    expect(fixture.nativeElement.querySelector('.c21-icon-archived-chat')).toBeTruthy();
+  });
 });

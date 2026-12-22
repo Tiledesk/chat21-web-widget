@@ -1,5 +1,6 @@
-// "Le tue conversazioni" (mockup 18/12/2026): the page bar, a search field, the open conversations
-// and then the closed ones in rows as the home, "Nuova conversazione" and "Powered by" at the bottom.
+// "Le tue conversazioni" (v2, specs 3.2 and mockup 02-conversazioni): a 56px bar in the customer
+// color, a grey search field, the open conversations, the "Conversazioni chiuse" row stuck at the bottom
+// while they scroll, the closed ones, then "Nuova conversazione" (44px) and "Powered by".
 // Shared page look in src/app/sass/_page.scss; values from the design tokens only.
 @use 'src/app/sass/page' as page;
 
@@ -9,9 +10,18 @@
     /*********  header **********/
     .c21-header.td-allconv-header {
         @include page.header;
+        @include page.passage-header;
+
+        // title in Space Grotesk 16, as the name of the widget in the home
+        .titleText {
+            font-family: var(--td-font-display);
+            font-size: var(--td-text-title);
+            line-height: 22px;
+        }
     }
     .td-allconv-btn {
         @include page.header-btn;
+        border-radius: var(--td-radius-pill);   // v2: round buttons, as in the home
     }
 
     /*********  search **********/
@@ -20,7 +30,7 @@
         flex-shrink: 0;
         box-sizing: border-box;
         height: 40px;
-        margin: 16px 12px 12px;         // the 12px of before above "Aperte" (see .td-allconv-section)
+        margin: 16px var(--td-gutter, 16px) 8px;  // the rows below line up with its edges
         padding: 0 12px 0 14px;
         display: flex;
         align-items: center;
@@ -79,12 +89,12 @@
         width: 100%;
         max-width: 560px;           // wide panel (max, top, fullscreen): the column stays readable
         margin: 0 auto;
-        padding: 0 12px 12px;
+        padding: 0 8px 12px;
 
-        // rows of chat-list-conversations as in the home: rounded, without dividers
-        // (custom properties read by list-conversations.component.scss); the hover background
-        // goes from 12px to 12px, the content stays at 20px, in line with the section titles
-        --td-conv-row-height: 56px;
+        // rows of chat-list-conversations: 56px, rounded, without dividers (custom properties read by
+        // list-conversations.component.scss); the hover background goes from 8px to 8px, the content
+        // stays at 16px, in line with the search field
+        --td-conv-row-height: var(--td-row-height, 56px);
         --td-conv-row-pad-x: 8px;
         --td-conv-row-radius: var(--td-radius-md);
         --td-conv-row-divider: none;
@@ -101,6 +111,110 @@
     }
     .td-allconv-section ~ .td-allconv-section {
         margin-top: 16px;
+    }
+    // v2: "Aperte" for screen readers only (the container replaces the label)
+    .td-allconv-section.td-allconv-section--sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+        border: 0;
+    }
+
+    /*********  "Conversazioni chiuse" row (v2, specs 3.2) **********/
+    // a normal row of the list, stuck at the bottom of the scrolling list while the open ones scroll
+    // (no animation); 14px above it, 8px under it, a rule on its top edge (16px from the panel sides)
+    .td-allconv-closed {
+        position: sticky;
+        bottom: 0;
+        z-index: 1;
+        margin: 14px 0 8px;
+        padding: 1px 0 0;
+        background-color: var(--td-surface);
+        font: inherit;
+
+        &::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 8px;
+            right: 8px;
+            border-top: 1px solid var(--td-divider);
+        }
+    }
+    // no open conversation above it: no rule, no space
+    .td-allconv-list > .td-allconv-closed:first-child {
+        margin-top: 0;
+        &::before {
+            content: none;
+        }
+    }
+    .td-allconv-closed__row {
+        box-sizing: border-box;
+        width: 100%;
+        height: var(--td-row-height, 56px);
+        margin: 0;
+        padding: 0 8px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        border: none;
+        border-radius: var(--td-radius-md);
+        background: transparent;
+        color: var(--td-ink);
+        font-family: var(--td-font-body);
+        text-align: left;
+        cursor: pointer;
+        transition: background-color var(--td-duration-fast, 120ms) var(--td-ease-out, ease-out);
+
+        &:hover {
+            background-color: var(--td-surface-2);
+        }
+        &:focus-visible {
+            outline: 2px solid var(--td-accent-ink);
+            outline-offset: -2px;
+        }
+    }
+    // the sizes on the spans: the global "#tiledesk-container button { font-size: 100% }" beats the
+    // class rules of a button
+    .td-allconv-closed__icon {
+        flex-shrink: 0;
+        width: 32px;
+        height: 32px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background-color: var(--td-surface-2);
+        color: var(--td-text-muted);
+        --chat-icon-size: 16px;
+    }
+    .td-allconv-closed__title {
+        flex: 1 1 auto;
+        min-width: 0;
+        font-size: var(--td-text-row, 13px);
+        font-weight: 600;
+        line-height: 18px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .td-allconv-closed__count {
+        flex-shrink: 0;
+        font-size: var(--td-text-row, 13px);
+        font-variant-numeric: tabular-nums;
+        line-height: 18px;
+        color: var(--td-text-muted);
+    }
+    .td-allconv-closed__arrow {
+        flex-shrink: 0;
+        display: flex;
+        color: var(--td-text-muted);
+        --chat-icon-size: 16px;
     }
     // the first title: its 12px are now under the search, outside the scrolling list
     .td-allconv-list > .td-allconv-section:first-child {
@@ -121,20 +235,22 @@
         width: 100%;
         max-width: 560px;
         margin: 0 auto;
-        padding: 12px 20px 0;
+        padding: 12px var(--td-gutter, 16px) 0;
+        border-top: 1px solid var(--td-divider);
     }
     // the id beats the global "#tiledesk-container button.c21-button-primary" (40px, margin 25px)
     button.c21-button-primary.td-allconv-new {
         box-sizing: border-box;
         width: 100%;
-        height: 48px;
+        height: var(--td-control-height, 44px);     // v2: 44px, radius 12, a plus before the label
         margin: 0 0 8px;
         padding: 0 20px;
         display: flex;
         align-items: center;
         justify-content: center;
+        gap: 8px;
         border: none;
-        border-radius: 14px;
+        border-radius: var(--td-radius-md);
         background-color: var(--td-accent);
         color: var(--td-on-accent);
         font-family: var(--td-font-body);
@@ -151,9 +267,10 @@
             outline: none;
             box-shadow: 0 0 0 2px var(--td-surface), 0 0 0 4px var(--td-accent);
         }
+        --chat-icon-size: 18px;
         .c21-label-button {
             margin: 0;
-            font-size: inherit;
+            font-size: var(--td-text-message, 15px);
             font-weight: inherit;
         }
     }

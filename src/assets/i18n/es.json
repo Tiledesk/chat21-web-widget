@@ -139,6 +139,7 @@
   "SEARCH_CONVERSATIONS": "Buscar en las conversaciones",
   "CONVERSATIONS_OPEN": "Abiertas",
   "CONVERSATIONS_CLOSED": "Cerradas",
+  "CLOSED_CONVERSATIONS": "Conversaciones cerradas",
   "NO_CONVERSATIONS_FOUND": "No se encontraron conversaciones",
   "SUGGESTED_QUESTIONS": "Preguntas sugeridas",
   "SUGGESTED_QUESTIONS_MORE": "Más preguntas"

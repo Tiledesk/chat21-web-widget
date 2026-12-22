@@ -20,6 +20,8 @@ export class ListConversationsComponent implements OnInit {
   @Input() stylesMap: Map<string, string>;
   @Input() translationMap: Map< string, string>;
   @Input() showClosedIcon = true;   // all conversations: the "Chiuse" section already says it
+  /** v2, all conversations: closed rows with a grey avatar, lighter text and a check instead of the clock */
+  @Input() closedStyle = false;
   @Output() onConversationSelected = new EventEmitter<ConversationModel>();
   @Output() onImageLoaded = new EventEmitter<ConversationModel>();
   @Output() onConversationLoaded = new EventEmitter<ConversationModel>();

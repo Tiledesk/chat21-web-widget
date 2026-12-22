@@ -26,6 +26,10 @@
 - **bug-fixed** (features-2612/generative-ui-v2): home conversations card: the rows fit the card again (time and unread count were cut on the right with long names or messages)
 - **bug-fixed** (features-2612/generative-ui-v2): suggested questions of the home at the size of the mockups (questions 15px, «Altre domande» 13px): the global button reset of the widget made them smaller
 - **changed** (features-2612/generative-ui-v2): all conversations: a thin rule under the search while the list is scrolled, so the rows go under a visible edge instead of looking cut
+- **changed** (features-2612/generative-ui-v2): all conversations (3.2 of the v2 specs): 56px bar in the customer color (a customized theme keeps its gradient), title in Space Grotesk 16, round buttons, close as an X (was a chevron-down), same action; search field and rows 16px from the panel; no "Aperte" title (kept for screen readers)
+- **added** (features-2612/generative-ui-v2): all conversations: "Conversazioni chiuse" row (archive icon in a grey circle, count, arrow) stuck at the bottom of the list while the open ones scroll; a click scrolls the list to the closed ones (no animation with reduced motion); closed rows with a grey avatar, regular name and a check instead of the clock (new input closedStyle of chat-list-conversations, off by default)
+- **changed** (features-2612/generative-ui-v2): all conversations: "Nuova conversazione" 44px with a plus, radius 12, under a rule
+- **added** (features-2612/generative-ui-v2): translation key CLOSED_CONVERSATIONS (it, en, es, fr); without it the row shows CONVERSATIONS_CLOSED as before
 
 # features-2612/generative-ui-v1 22/12/2026
 - **changed** (features-2612/generative-ui-v1): the open panel on desktop is as tall as the browser window (30px from the top, marginY from the bottom), no more 704px / 786px limit
