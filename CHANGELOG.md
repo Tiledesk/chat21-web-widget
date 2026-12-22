@@ -6,15 +6,12 @@
 ### **Copyrigth**: 
 *Tiledesk SRL*
 
-# features-2612/generative-ui-v2 22/12/2026
-- **changed** (features-2612/generative-ui-v2): v2 design tokens (docs/widget-tiledesk-restyling): default accent #0056BA, message text #292929 at 15/22 regular, muted #5B6475, new tokens for placeholder, field border, active field, online dot, passage headers, sizes, spacing and motion; radii 16 with a 6px tail for bubbles; no card shadows; antialiased text
-- **changed** (features-2612/generative-ui-v2): the AI agent and the voice use the brand color instead of the purple #7B5BF0; the user bubble is the brand color at 14% with dark text
-- **changed** (features-2612/generative-ui-v2): on a light customer color (luminance over 0.4, alpha composited on white) text and icons on the color turn almost black and the buttons on it dark with white text; links on white use the color darkened by 50% when light. A customized themeForegroundColor is kept as it is
-- **changed** (features-2612/generative-ui-v2): the v1 default colors (#1359BD accent, #1A2234 text) still sent by projects become the v2 ones, as the older defaults already did
+# 5.5.0-rc11
+- **changed** (features-2612/generative-ui-v2): v2 design tokens: default accent #0056BA, message text #292929 at 15/22 regular, new grey, border and field tokens, radii 16 with a 6px tail for bubbles, no card shadows, antialiased text
+- **changed** (features-2612/generative-ui-v2): AI agent and voice in the brand color instead of purple; user bubble in the brand color at 14% with dark text
+- **changed** (features-2612/generative-ui-v2): on a light customer color, dark text and icons on it and dark buttons with white text; a customized themeForegroundColor is kept
+- **changed** (features-2612/generative-ui-v2): the v1 default colors still sent by projects become the v2 ones
 
-# features-2612/generative-ui-v1 22/12/2026
-- **changed** (features-2612/generative-ui-v1): the open panel on desktop is as tall as the browser window (30px from the top, marginY from the bottom), no more 704px / 786px limit
-- **added** (features-2612/generative-ui-v1): new embed setting (tiledesk_embed / tiledeskSettings.embed) for a widget inside a page area or an iframe: opens straight into a conversation, without header and without "Powered by" (also no empty "Powered by" row in the pre-chat form, department choice and all conversations), full size, always open
 # 5.5.0-rc10
 - **changed** (features-2612/generative-ui-v1): open panel on desktop as tall as the browser window (30px from the top, marginY from the bottom), no more 704px / 786px limit
 - **added** (features-2612/generative-ui-v1): new embed setting (tiledesk_embed / tiledeskSettings.embed) for a widget inside a page area or an iframe: opens straight into a conversation, no header and no "Powered by", full size, always open
