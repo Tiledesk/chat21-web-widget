@@ -232,9 +232,13 @@
         height: auto;
         overflow: visible;
     }
-    // the rule under the last row goes under the card border (overflow hidden): no double line
+    // the full width of the card: the global "chat-root .c21-body { margin: 0 auto }" would make it as
+    // wide as its longest line (names and messages do not wrap) and center it, cut on both sides.
+    // The rule under the last row goes under the card border (overflow hidden): no double line
     .td-home-recent > .c21-body {
-        margin-bottom: -1px;
+        align-self: stretch;
+        min-width: 0;
+        margin: 0 0 -1px;
     }
 
     // "Vedi tutte le conversazioni": the last row of the card, centered, in the readable color

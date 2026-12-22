@@ -49,6 +49,8 @@ export class ListAllConversationsComponent implements OnInit, OnDestroy, AfterVi
   openConversations: Array<ConversationModel> = [];
   closedConversations: Array<ConversationModel> = [];
   searchText = '';
+  /** the list is scrolled: a rule shows under the search (the edge the rows go under) */
+  isListScrolled = false;
   translationMap: Map<string, string>;
 
   LABEL_START_NW_CONV: string;
@@ -157,6 +159,13 @@ export class ListAllConversationsComponent implements OnInit, OnDestroy, AfterVi
   }
 
   // ========= begin:: ACTIONS ============//
+  onListScroll(el: HTMLElement) {
+    const scrolled = !!el && el.scrollTop > 0;
+    if (scrolled !== this.isListScrolled) {
+      this.isListScrolled = scrolled;
+    }
+  }
+
   onSearch(text: string) {
     this.searchText = text || '';
     this.applyFilter();

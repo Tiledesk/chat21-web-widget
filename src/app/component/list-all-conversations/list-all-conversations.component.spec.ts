@@ -44,4 +44,15 @@ describe('ListAllConversationsComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('shows the rule under the search only while the list is scrolled', () => {
+    const body = fixture.nativeElement.querySelector('.c21-body') as HTMLElement;
+    expect(body.classList.contains('td-allconv-body--scrolled')).toBeFalse();
+    component.onListScroll({ scrollTop: 40 } as HTMLElement);
+    fixture.detectChanges();
+    expect(body.classList.contains('td-allconv-body--scrolled')).toBeTrue();
+    component.onListScroll({ scrollTop: 0 } as HTMLElement);
+    fixture.detectChanges();
+    expect(body.classList.contains('td-allconv-body--scrolled')).toBeFalse();
+  });
 });

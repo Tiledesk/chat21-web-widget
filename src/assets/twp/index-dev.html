@@ -484,6 +484,20 @@
             // calloutTimer: 1,
         };
 
+        // v2 home: sample suggested questions (where the real ones come from is still to decide).
+        // With ?tiledesk_showSuggestedQuestions=true they are on from the first load
+        var TWP_SAMPLE_QUESTIONS = [
+            'Quanto costa il piano Growth?',
+            'Come collego WhatsApp?',
+            'Avete una prova gratuita?',
+            'Posso parlare con una persona?',
+            'Dove trovo le fatture?'
+        ];
+        if (new URLSearchParams(window.location.search).get('tiledesk_showSuggestedQuestions') === 'true') {
+            window.tiledeskSettings.showSuggestedQuestions = true;
+            window.tiledeskSettings.suggestedQuestions = TWP_SAMPLE_QUESTIONS;
+        }
+
         (function(d, s, id) {
             var w=window; var d=document;
             var i=function() {                 //crea una function
@@ -1139,13 +1153,7 @@
         function onClickShowSuggestedQuestions(){
             let status = document.querySelector('input[name="showSuggestedQuestions"]:checked').value
             window.tiledeskSettings['showSuggestedQuestions'] = stringToBoolean(status)
-            window.tiledeskSettings['suggestedQuestions'] = stringToBoolean(status) ? [
-                'Quanto costa il piano Growth?',
-                'Come collego WhatsApp?',
-                'Avete una prova gratuita?',
-                'Posso parlare con una persona?',
-                'Dove trovo le fatture?'
-            ] : []
+            window.tiledeskSettings['suggestedQuestions'] = stringToBoolean(status) ? TWP_SAMPLE_QUESTIONS : []
             console.log('onClickShowSuggestedQuestions:', window.tiledeskSettings)
             window.Tiledesk('restart')
         }
@@ -2173,8 +2181,9 @@
                         <div class="row">
                             <div class="col-md-5 formElement"><span><em><strong>showSuggestedQuestions</strong></em></span></div>
                             <div class="col-md-5">
-                                <input class="form-check-input" type="radio" name="showSuggestedQuestions" value="true"><label>True</label>
+                                <input class="form-check-input" type="radio" name="showSuggestedQuestions" value="true" id="showSuggestedQuestionsTrue"><label>True</label>
                                 <input class="form-check-input" type="radio" name="showSuggestedQuestions" value="false" checked><label>False</label>
+                                <script>if (window.tiledeskSettings.showSuggestedQuestions === true) { document.getElementById('showSuggestedQuestionsTrue').checked = true; }</script>
                             </div>
                             <div class="col-md-2">
                                 <button class="btn btn-light" onclick="onClickShowSuggestedQuestions()">Test this setting <i class="fa fa-magic" aria-hidden="true"></i></button>

@@ -20,7 +20,7 @@
         flex-shrink: 0;
         box-sizing: border-box;
         height: 40px;
-        margin: 16px 12px 0;
+        margin: 16px 12px 12px;         // the 12px of before above "Aperte" (see .td-allconv-section)
         padding: 0 12px 0 14px;
         display: flex;
         align-items: center;
@@ -67,6 +67,12 @@
     /*********  body **********/
     .c21-body {
         @include page.body;
+        // the edge the rows go under while scrolling: a rule, only when the list is scrolled
+        border-top: 1px solid transparent;
+        transition: border-color var(--td-duration-fast, 120ms) var(--td-ease-out, ease-out);
+        &.td-allconv-body--scrolled {
+            border-top-color: var(--td-divider);
+        }
     }
     .td-allconv-list {
         box-sizing: border-box;
@@ -95,6 +101,10 @@
     }
     .td-allconv-section ~ .td-allconv-section {
         margin-top: 16px;
+    }
+    // the first title: its 12px are now under the search, outside the scrolling list
+    .td-allconv-list > .td-allconv-section:first-child {
+        margin-top: 0;
     }
     .td-allconv-empty {
         margin: 24px 8px;

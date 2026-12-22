@@ -138,11 +138,13 @@
             border-radius: 0 0 var(--td-home-block-radius) var(--td-home-block-radius);
         }
     }
+    // only the root of chat-home-conversations: chat-list-conversations inside it has the same id
+    // (#c21-app-list-conversations, role="list") and must keep its box
     .td-home-band,
     .td-home-main,
     .td-home-card,
     chat-home-conversations,
-    #c21-app-list-conversations {
+    chat-home-conversations > #c21-app-list-conversations {
         display: contents;
     }
     // the welcome: 13px greeting, then the title in Space Grotesk 32/38
