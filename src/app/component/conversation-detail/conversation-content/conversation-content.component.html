@@ -198,7 +198,8 @@
 
 
               @if (isTypings && !showThinkingMessage && typingLocation==='content') {
-                <div class="msg_container base_receive">
+                <!-- v2 (3.4): the three dots in a grey bubble with the avatar beside it -->
+                <div class="msg_container base_receive td-typing-row">
                   @if (idUserTypingNow ) {
                     <chat-avatar-image class="slide-in-left"
                       [senderID]="idUserTypingNow"
@@ -206,13 +207,15 @@
                       [baseLocation]="baseLocation">
                     </chat-avatar-image>
                   }
-                  <user-typing
-                    [color]="'var(--td-text-muted)'"
-                    [ngClass]="{'userTypingNowExist': !idUserTypingNow}"
-                    [translationMap]="translationMap"
-                    [idUserTypingNow]="idUserTypingNow"
-                    [nameUserTypingNow]="nameUserTypingNow">
-                  </user-typing>
+                  <div class="td-typing-bubble">
+                    <user-typing
+                      [color]="'var(--td-text-muted)'"
+                      [ngClass]="{'userTypingNowExist': !idUserTypingNow}"
+                      [translationMap]="translationMap"
+                      [idUserTypingNow]="idUserTypingNow"
+                      [nameUserTypingNow]="nameUserTypingNow">
+                    </user-typing>
+                  </div>
                 </div>
               }
 

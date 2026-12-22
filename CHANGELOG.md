@@ -6,6 +6,16 @@
 ### **Copyrigth**: 
 *Tiledesk SRL*
 
+# 5.5.0-rc12
+- **changed** (features-2612/generative-ui-v2): composer with 20px corners, 1px grey border and no shadow; text 15/22; round hover on attach, emoji and mic; the voice / send button stays the only colored element
+- **changed** (features-2612/generative-ui-v2): composer active state, also from the keyboard: dark grey border (#4F5868, 7:1) and a soft 4px halo, never the customer's color; placeholder still --td-text-muted (5.3:1, WCAG 1.4.3)
+- **changed** (features-2612/generative-ui-v2): conversation header 64px, white with a rule under it, agent name in Space Grotesk 16, round buttons, close as an X; customer colors kept when customized; no space taken with hideHeaderConversation / embed
+- **changed** (features-2612/generative-ui-v2): messages 8px apart from the same sender, 20px when the sender changes; received messages rise in, the read tick fades in (fade only with reduced motion)
+- **changed** (features-2612/generative-ui-v2): "is typing" as three dots in a grey bubble beside the avatar
+- **changed** (features-2612/generative-ui-v2): quick replies as grey filled pills with dark text; customized theme, sent bubble or button colors keep the buttons as they were (new root class td-custom-buttons)
+- **changed** (features-2612/generative-ui-v2): carousel cards with a thin border, 16px corners and no shadow
+- **added** (features-2612/generative-ui-v2): blinking caret at the end of an answer while it streams (steady with reduced motion)
+
 # 5.5.0-rc11
 - **changed** (features-2612/generative-ui-v2): v2 design tokens: default accent #0056BA, message text #292929 at 15/22 regular, new grey, border and field tokens, radii 16 with a 6px tail for bubbles, no card shadows, antialiased text
 - **changed** (features-2612/generative-ui-v2): AI agent and voice in the brand color instead of purple; user bubble in the brand color at 14% with dark text

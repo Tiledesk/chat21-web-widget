@@ -77,7 +77,7 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
   isFileSelected: Boolean = false;
   /** allegati letti da detectFiles, in attesa di aprire l'anteprima */
   pendingAttachments: PendingAttachment[] = [];
-  HEIGHT_DEFAULT = '20px';
+  HEIGHT_DEFAULT = '22px'; // one text line, v2 15/22 (was 20px): keep in step with the line-height in the scss
   // ========= end:: send image ========= //
 
   // isNewConversation = true;

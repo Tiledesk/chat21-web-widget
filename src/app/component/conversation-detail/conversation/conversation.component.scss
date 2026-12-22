@@ -144,7 +144,7 @@
 
 #dropZone_container{
     position: absolute;
-    top: var(--chat-header-height); // was 52px
+    top: var(--chat-conversation-header-height, var(--chat-header-height)); // under the conversation header (v2 64px)
     bottom: calc(var(--chat-footer-logo-height) + var(--chat-footer-height));
     left: 0;
     right: 0;

@@ -14,6 +14,8 @@ const NOT_CUSTOMIZED_COLORS: Record<string, string[]> = {
   bubbleSentBackground: ['#0056ba', '#1359bd', '#2b50e8', '#2a6ac1'],
   bubbleReceivedBackground: ['#f4f6fa', '#f5f5f5'],
   bubbleReceivedTextColor: ['#292929', '#1a2234', '#06132b'],
+  buttonBackgroundColor: ['#ffffff'],
+  buttonHoverBackgroundColor: ['#0056ba', '#1359bd', '#2b50e8', '#2a6ac1'],
 };
 /**
  * The defaults the widget had before the redesign (up to 5.4) and the new ones that
@@ -134,14 +136,17 @@ export interface ThemeCustomization {
   fontSize: boolean;
   /** buttonFontSize: the reply buttons use it as it is, instead of 1px under the message text */
   buttonFontSize: boolean;
+  /** button colors, or the theme / sent color that sets them: the quick replies keep those colors (v2) */
+  buttons: boolean;
 }
 
 /** Root classes, one per customization (see sass/_variables.scss). */
-const CUSTOMIZATION_CLASSES: Record<'theme' | 'sentBubble' | 'aiBubble' | 'aiText', string> = {
+const CUSTOMIZATION_CLASSES: Record<'theme' | 'sentBubble' | 'aiBubble' | 'aiText' | 'buttons', string> = {
   theme: 'td-custom-theme',
   sentBubble: 'td-custom-sent-bubble',
   aiBubble: 'td-custom-ai-bubble',
   aiText: 'td-custom-ai-text',
+  buttons: 'td-custom-buttons',
 };
 
 /**
@@ -188,15 +193,22 @@ export class ThemeService {
   /** Which settings the customer changed, from any source (dashboard, tiledeskSettings, attributes, URL). */
   customization(g: Globals): ThemeCustomization {
     const aiBubble = this.isCustomColor('bubbleReceivedBackground', g.bubbleReceivedBackground);
+    const theme = this.isCustomColor('themeColor', g.themeColor)
+      || this.isCustomColor('themeForegroundColor', g.themeForegroundColor)
+      || this.isCustomOpacity(g.themeColorOpacity);
+    const sentBubble = this.isCustomColor('bubbleSentBackground', g.bubbleSentBackground);
     return {
-      theme: this.isCustomColor('themeColor', g.themeColor)
-        || this.isCustomColor('themeForegroundColor', g.themeForegroundColor)
-        || this.isCustomOpacity(g.themeColorOpacity),
-      sentBubble: this.isCustomColor('bubbleSentBackground', g.bubbleSentBackground),
+      theme,
+      sentBubble,
       aiBubble,
       aiText: aiBubble || this.isCustomColor('bubbleReceivedTextColor', g.bubbleReceivedTextColor),
       fontSize: !!g.fontSize && String(g.fontSize).trim() !== DEFAULT_FONT_SIZE,
       buttonFontSize: !!g.buttonFontSize && String(g.buttonFontSize).trim() !== DEFAULT_BUTTON_FONT_SIZE,
+      // themeColor sets the button text and hover colors, bubbleSentBackground the derived ones
+      // (GlobalSettingsService.setButtonColors): a customized one keeps the buttons as they were
+      buttons: theme || sentBubble
+        || this.isCustomColor('buttonBackgroundColor', g.buttonBackgroundColor)
+        || this.isCustomColor('buttonHoverBackgroundColor', g.buttonHoverBackgroundColor),
     };
   }
 
@@ -299,6 +311,7 @@ export class ThemeService {
       '--button-in-msg-font-size': this.customization(g).buttonFontSize ? g.buttonFontSize : null,
       '--button-in-msg-font-family': g.fontFamily,
       '--chat-header-height': g.hideHeaderConversation ? '0px' : null,
+      '--chat-conversation-header-height': g.hideHeaderConversation ? '0px' : null,
       '--font-size-bubble-message': g.fontSize,
       '--font-family-bubble-message': g.fontFamily,
     };

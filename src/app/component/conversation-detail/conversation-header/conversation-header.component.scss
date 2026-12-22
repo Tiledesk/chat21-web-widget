@@ -10,12 +10,13 @@
     right: 0;
     z-index: 10;
     box-sizing: border-box;
-    height: var(--chat-header-height);
+    // v2 (3.3): 64px, white, a rule under it; in the theme colors when customized (tokens)
+    height: var(--chat-conversation-header-height, var(--chat-header-height));
     overflow: hidden;
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 0 10px 0 12px;
+    padding: 0 12px 0 8px;
     background: var(--td-header-bg);
     // the background starts under the border: with the theme gradient the border is transparent and
     // must show the end of the gradient, not the start of the repeated image (a dark 1px line)
@@ -33,11 +34,11 @@
     align-items: center;
     justify-content: center;
     padding: 0;
-    border-radius: var(--td-radius-sm);
+    border-radius: var(--td-radius-pill);   // v2: round buttons (was 8px)
     color: var(--td-header-text-muted);
     cursor: pointer;
     position: relative;
-    transition: background-color 150ms ease-out, color 150ms ease-out;
+    transition: background-color var(--td-duration-fast) var(--td-ease-out), color var(--td-duration-fast) var(--td-ease-out);
 
     // 44px touch target around the 32px button
     &::after {
@@ -89,19 +90,20 @@
     flex-direction: column;
     justify-content: center;
 
+    // v2: name of the agent in Space Grotesk 16/22
     .titleText {
         margin: 0; // an h2 since the accessibility work: no browser margins
         font-family: var(--td-font-display);
-        font-size: var(--td-text-md);
+        font-size: var(--td-text-title);
         font-weight: 600;
-        line-height: 1.3;
+        line-height: 22px;
         color: var(--td-header-text);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
     }
     user-typing {
-        font-size: var(--td-text-xs);
+        font-size: var(--td-text-sm);
         color: var(--td-header-text-muted);
     }
 }
@@ -125,7 +127,7 @@
     min-width: 100px;
     position: absolute;
     z-index: 10;
-    top: 40px;
+    top: calc(var(--chat-conversation-header-height, 48px) - 8px);   // under the header (was 40px with 52px)
     right: 15px;
     border-radius: 6px;
     font-size: 1.2em;

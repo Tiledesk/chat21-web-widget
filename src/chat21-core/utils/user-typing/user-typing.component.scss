@@ -129,3 +129,33 @@
     }
 }
 /* ******BOUNCE SPINNER END****** */
+
+// v2 (3.4, 4.3): inside the grey typing bubble of the conversation (.td-typing-bubble in
+// conversation-content) the dots are 6px, muted, and rise in turn: 1.2s cycle, 160ms apart.
+// Elsewhere the bounce spinner above stays as it was
+:host-context(.td-typing-bubble) {
+    .spinner {
+        margin: 0;
+        width: auto;
+        min-height: 0;
+        display: flex;
+        gap: 4px;
+    }
+    .spinner > div {
+        width: 6px;
+        height: 6px;
+        opacity: 1;
+        background-color: var(--td-text-muted);
+        animation: td-typing-dot 1.2s var(--td-ease-in-out) infinite both;
+    }
+    .spinner .bounce1 { animation-delay: 0ms; }
+    .spinner .bounce2 { animation-delay: 160ms; }
+    .spinner .bounce3 { animation-delay: 320ms; }
+}
+@keyframes td-typing-dot {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }
+    30%           { transform: translateY(-3px); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+    :host-context(.td-typing-bubble) .spinner > div { animation: none; opacity: 0.7; }
+}
