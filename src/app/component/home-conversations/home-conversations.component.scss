@@ -1,26 +1,28 @@
-// Home: start block (agents, "Nuova conversazione", reply time) and recent conversations.
-// Values from the design tokens only (src/app/sass/_variables.scss); spacing in multiples of 4.
+// Home: start block (agents, reply time, "Nuova conversazione") on the colored block, then the
+// suggested questions (projected) and the recent conversations in a white card (v2, specs 3.1).
+// The layout (the colored block behind the hero and the start block, the column) is the home's:
+// home.component.scss. Values from the design tokens only (src/app/sass/_variables.scss).
 #c21-app-list-conversations{
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 22px;                      // start block -> recent conversations (mockup 18/12/2026)
+    gap: 16px;
     width: 100%;
     height: auto;
     font-family: var(--td-font-body);
     color: var(--td-text);
 
-    /********* START BLOCK *********/
+    /********* START BLOCK (on the colored block) *********/
     .td-home-start {
         display: flex;
         flex-direction: column;
-        gap: 10px;
+        gap: 20px;                      // reply time -> button (mockup 01-home)
     }
 
-    // available agents: overlapping avatars with a white ring, centered above the card (on the band)
+    // available agents: overlapping avatars, ringed in the block color
     .td-home-agents {
         display: flex;
-        justify-content: center;
+        justify-content: flex-start;
         padding-left: 12px;         // the first avatar does not overlap anything
     }
     .c21-pallozzo {
@@ -33,7 +35,7 @@
         height: 40px;
         margin-left: -12px;
         border-radius: var(--td-radius-pill);
-        border: 2px solid var(--td-surface);
+        border: 2px solid var(--td-accent);
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -61,8 +63,9 @@
         }
     }
 
-    // "Nuova conversazione": the shape of the message box of the conversation, so it is clear it
-    // leads to writing (white, thin border, 16px corners, send arrow in the accent circle)
+    // "Nuova conversazione" (v2): full white on the color, label in the color, arrow to the right in a
+    // circle of the color, radius 12, no border and no shadow. On a light customer color the button turns
+    // dark with white text (--td-on-accent-button-*, ThemeService)
     .c21-new-conversation {
         display: flex;
         width: 100%;
@@ -79,34 +82,34 @@
             align-items: center;
             justify-content: space-between;
             gap: 12px;
-            padding: 0 12px 0 18px;
-            border: 1px solid var(--td-border);
-            border-radius: var(--td-radius-lg);
-            background: var(--td-surface);
-            color: var(--td-text);
+            padding: 0 12px 0 20px;
+            border: none;
+            border-radius: var(--td-radius-md);
+            background: var(--td-on-accent-button-bg);
+            color: var(--td-on-accent-button-text);
             font-family: var(--td-font-body);
-            font-size: var(--td-text-md);
+            font-size: var(--td-text-title);
             font-weight: 600;
             line-height: normal;
             text-align: left;
-            box-shadow: 0 6px 16px rgba(14, 21, 37, 0.06);   // it sits on the band: a soft lift
+            box-shadow: none;
             cursor: pointer;
 
-            // mockup 18/12/2026: the card never changes its border (pressed, hovered or focused);
-            // the hover darkens the send circle, the keyboard focus rings it (the focus stays visible)
             &:hover,
             &:active,
-            &:focus,
-            &:focus-visible {
+            &:focus {
                 outline: none;
-                border-color: var(--td-border);
-                box-shadow: 0 6px 16px rgba(14, 21, 37, 0.06);
+                border: none;
+                box-shadow: none;
             }
             &:hover .td-home-new__send {
-                background: var(--td-accent-hover);
+                transform: translateX(2px);
             }
-            &:focus-visible .td-home-new__send {
-                box-shadow: 0 0 0 2px var(--td-surface), 0 0 0 4px var(--td-accent);
+            // on the colored block: a ring in the text color of the block (the accent ring would vanish)
+            &:focus-visible {
+                outline: 2px solid var(--td-passage-text);
+                outline-offset: 2px;
+                box-shadow: none;
             }
         }
         // the global .c21-button-primary label rule (app.component.scss) adds a margin and 0.9em
@@ -124,33 +127,33 @@
             width: 32px;
             height: 32px;
             border-radius: var(--td-radius-pill);
-            background: var(--td-accent);
-            color: var(--td-on-accent);
+            background: var(--td-on-accent-button-text);
+            color: var(--td-on-accent-button-bg);
             display: flex;
             align-items: center;
             justify-content: center;
             --chat-icon-size: 16px;
-            transition: background-color 150ms ease-out;
+            transition: transform var(--td-duration-fast) var(--td-ease-out);
         }
     }
 
-    // reply time: one centered line with the green dot
+    // reply time: green dot + 12px text, on the block color, left aligned
     .c21-footer {
         display: flex;
-        justify-content: center;
-        margin-top: 4px;                // + the 10px gap of the start block: 14px under the card
+        justify-content: flex-start;
+        margin: 0;
 
         .c21-waiting-time {
             display: flex;
             align-items: center;
-            gap: 6px;
+            gap: 8px;
             height: auto;               // the global rule gives it 36px
             padding: 0;
             font-size: var(--td-text-sm);
             line-height: 16px;
             font-weight: 400;
-            color: var(--td-text-muted);
-            text-align: center;
+            color: color-mix(in srgb, var(--td-passage-text) 85%, transparent);
+            text-align: left;
 
             &::before {
                 content: '';
@@ -158,90 +161,70 @@
                 width: 6px;
                 height: 6px;
                 border-radius: var(--td-radius-pill);
-                background: #22A06B;    // the only value outside the tokens: "online" green
+                background: var(--td-success-on-dark);
             }
         }
     }
 
-    /********* RECENT CONVERSATIONS *********/
+    /********* RECENT CONVERSATIONS: white card with a border *********/
     .td-home-recent {
         display: flex;
         flex-direction: column;
-        gap: 6px;
+        overflow: hidden;
+        border: 1px solid var(--td-border);
+        border-radius: var(--td-radius-lg);
+        background: var(--td-surface);
 
-        // rows of chat-list-conversations without card or dividers, rounded hover
+        // rows of chat-list-conversations: 56px, separated by rules
         // (custom properties read by list-conversations.component.scss)
-        --td-conv-row-height: 56px;
-        --td-conv-row-pad-x: 16px;      // content at 28px from the panel, hover background at 12px
-        --td-conv-row-radius: var(--td-radius-md);
-        --td-conv-row-divider: none;
+        --td-conv-row-height: var(--td-row-height);
+        --td-conv-row-pad-x: var(--td-gutter);
+        --td-conv-row-radius: 0;
+        --td-conv-row-divider: 1px solid var(--td-divider);
+    }
+    // no conversations at all: no card, only "Nessuna conversazione attiva", centered and light
+    .td-home-recent--empty {
+        border: none;
+        background: transparent;
     }
 
     .c21-header {
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        min-height: 28px;
+        justify-content: center;
+        min-height: 0;
         height: auto;
-        padding: 0 8px;                 // title and "vedi tutte" in line with the rows (28px)
+        padding: 0;
         border: none;
         border-radius: 0;
         color: var(--td-text-muted);
 
         .c21-title {
             min-width: 0;
-            font-size: var(--td-text-sm);
-            font-weight: 600;
-            letter-spacing: 0.01em;
-            line-height: normal;
+            font-size: var(--td-text-row);
+            font-weight: 400;
+            line-height: 20px;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
         }
-        .td-home-see-all {
-            flex-shrink: 0;
-            display: flex;
-            align-items: center;
-            gap: 1px;
-            margin: 0;
-            padding: 4px 0 4px 4px;
-            border: none;
-            border-radius: var(--td-radius-sm);
-            background: transparent;
-            color: var(--td-accent);
-            font-size: var(--td-text-sm);
-            font-weight: 600;
-            line-height: normal;
-            cursor: pointer;
-            --chat-icon-size: 12px;
-            chat-icon {
-                color: inherit;         // mockup 18/12/2026: "vedi tutte ›" all in the accent
-            }
-
-            &:hover {
-                text-decoration: underline;
-            }
-            &:focus-visible {
-                outline: none;
-                box-shadow: var(--td-focus-ring);
-            }
-        }
     }
-
-    // no conversations: only "Nessuna conversazione attiva", centered and light
-    .td-home-recent--empty .c21-header {
-        justify-content: center;
-        .c21-title {
-            font-size: 13px;
-            font-weight: 400;
-            letter-spacing: 0;
-        }
+    // with conversations the card is the label: the title stays for screen readers only
+    .td-home-recent:not(.td-home-recent--empty) .c21-title {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+        border: 0;
     }
 
     // the global "chat-root .c21-body" (app.component.scss) is the page body: absolute under the
     // header, from top 56px to the bottom. Here it is only the box of the rows, in the flow: without
-    // this reset it covers the "Vedi tutte" button above it and takes its clicks
+    // this reset it covers the "Vedi tutte" row under it and takes its clicks
     .c21-body {
         position: relative;
         inset: auto;
@@ -249,9 +232,51 @@
         height: auto;
         overflow: visible;
     }
-    // the rows widen 8px on each side (home padding 20px): the hover background stays 12px from
-    // the panel edges, with 16px inside, and the content lines up with the title above (28px)
+    // the full width of the card: the global "chat-root .c21-body { margin: 0 auto }" would make it as
+    // wide as its longest line (names and messages do not wrap) and center it, cut on both sides.
+    // The rule under the last row goes under the card border (overflow hidden): no double line
     .td-home-recent > .c21-body {
-        margin: 0 -8px;
+        align-self: stretch;
+        min-width: 0;
+        margin: 0 0 -1px;
+    }
+
+    // "Vedi tutte le conversazioni": the last row of the card, centered, in the readable color
+    .td-home-see-all {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        min-height: 48px;
+        margin: 0;
+        padding: 0 var(--td-gutter);
+        border: none;
+        border-top: 1px solid var(--td-divider);
+        border-radius: 0;
+        background: transparent;
+        color: var(--td-accent-ink);
+        font-family: var(--td-font-body);
+        font-size: var(--td-text-row);
+        font-weight: 600;
+        line-height: normal;
+        cursor: pointer;
+        transition: background-color var(--td-duration-fast) var(--td-ease-out);
+
+        span {
+            display: inline-block;
+            &::first-letter {
+                text-transform: uppercase;
+            }
+        }
+        &:hover {
+            background: var(--td-surface-2);
+        }
+        &:focus-visible {
+            outline-offset: -2px;
+        }
+    }
+    // only closed conversations: the row is alone in the card, no rule above it
+    .td-home-recent > .c21-header + .td-home-see-all {
+        border-top: none;
     }
 }

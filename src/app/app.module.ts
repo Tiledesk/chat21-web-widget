@@ -6,6 +6,7 @@ import { AppComponent } from './app.component';
 /** HOME COMPONENTS */
 import { HomeComponent } from './component/home/home.component';
 import { HomeConversationsComponent } from './component/home-conversations/home-conversations.component';
+import { HomeSuggestedQuestionsComponent } from './component/home-suggested-questions/home-suggested-questions.component';
 import { ListConversationsComponent } from './component/list-conversations/list-conversations.component';
 import { ListAllConversationsComponent } from './component/list-all-conversations/list-all-conversations.component';
 /** CONVERSATION COMPONENTS */
@@ -274,6 +275,7 @@ export function uploadFactory(http: HttpClient, appConfig: AppConfigService, app
     LauncherButtonComponent,
     EyeeyeCatcherCardComponent,
     HomeConversationsComponent,
+    HomeSuggestedQuestionsComponent,
     HomeComponent,
     ListConversationsComponent,
     ListAllConversationsComponent,

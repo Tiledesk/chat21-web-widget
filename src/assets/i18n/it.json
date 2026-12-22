@@ -163,5 +163,7 @@
   "MESSAGE_STATUS_SENT": "Inviato",
   "MESSAGE_STATUS_DELIVERED": "Consegnato",
   "UNREAD_MESSAGES": "non letti",
-  "WIDGET_FRAME_TITLE": "Chat di assistenza"
+  "WIDGET_FRAME_TITLE": "Chat di assistenza",
+  "SUGGESTED_QUESTIONS": "Domande suggerite",
+  "SUGGESTED_QUESTIONS_MORE": "Altre domande"
 }

@@ -900,6 +900,10 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         if(this.g.hiddenMessage){
             this.onNewConversationWithMessage(newConvId, this.g.hiddenMessage)
         }
+        /** v2: a picked suggested question belongs to this new conversation only */
+        if (this.g.pendingFirstMessage) {
+            this.g.pendingFirstMessageRecipient = newConvId;
+        }
 
         this.triggerNewConversationEvent(newConvId);
     }
@@ -2072,8 +2076,12 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
      * carico conversazione - stack 1
      * home - stack 0
      */
-    onNewConversation(text?: string) {
+    onNewConversation(text?: string, firstMessage?: string) {
         this.logger.debug('[APP-COMP] returnNewConversation in APP COMPONENT');
+        // v2 suggested questions: every new conversation starts without a pending question, except the one
+        // started by picking a question (a question left behind, e.g. pre-chat form abandoned, is dropped)
+        this.g.pendingFirstMessage = firstMessage || null;
+        this.g.pendingFirstMessageRecipient = null;
         if(text) this.g.setParameter('hiddenMessage', text);
         this.g.newConversationStart = true;
         // controllo i dipartimenti se sono 1 o 2 seleziono dipartimento e nascondo modale dipartimento
@@ -2111,6 +2119,16 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         }
     }
 
+
+    /**
+     * v2 home: a suggested question picked. A new conversation starts as with "Nuova conversazione"
+     * (pre-chat form and department choice included) and the conversation sends the question as the
+     * user's first message (ConversationComponent.sendFirstMessagePreChatForm), as if typed.
+     */
+    onSuggestedQuestion(text: string) {
+        if (!text) return;
+        this.onNewConversation(undefined, text);
+    }
 
     onNewConversationWithMessage(recipientId: string, text: string, subType: string = 'info'){
         this.logger.log('[APP-COMP] onNewConversationWithMessage in APP COMPONENT', text);

@@ -22,19 +22,16 @@
     // }
 
 
-    /*********  band **********/
-    // the colored band of the home: the theme color (--td-accent) under the header and the welcome,
-    // a little lighter at the bottom, then a 90px fade to white behind the start card.
-    // The header paints the first 56px of it, the body the rest (it scrolls with the content)
-    --td-home-band-top: color-mix(in srgb, var(--td-accent) 97%, #fff);
-    --td-home-band-mid: color-mix(in srgb, var(--td-accent) 94%, #fff);     // the color at 56px
-    --td-home-band-end: color-mix(in srgb, var(--td-accent) 90%, #fff);
-    --td-home-band-text: var(--td-on-accent);
-    --td-home-band-fade: 90px;
-    --td-home-card-overlap: 56px;           // how far the start card sits on the band (all of it, mockup 18/12)
+    /*********  colored block (v2, specs 3.1) **********/
+    // the customer color, flat (a customized theme keeps its gradient: --td-passage-bg), behind the
+    // header, the welcome and the start block, with rounded bottom corners. Text and icons on it:
+    // --td-passage-text (white, almost black on a light color)
+    --td-home-band-text: var(--td-passage-text);
+    --td-home-block-radius: var(--td-radius-panel);
 
     /*********  header **********/
-    // on the band: no background of its own, no line under it, white title and buttons
+    // the first color of the block: the gradient of a customized theme starts with it, so the header
+    // and the block below meet without a seam
     .td-home-header {
         flex-shrink: 0;
         box-sizing: border-box;
@@ -42,8 +39,8 @@
         display: flex;
         align-items: center;
         gap: 10px;
-        padding: 0 10px 0 16px;
-        background: linear-gradient(180deg, var(--td-home-band-top), var(--td-home-band-mid));
+        padding: 0 12px 0 20px;
+        background: var(--td-accent);
         border-bottom: none;
         color: var(--td-home-band-text);
     }
@@ -61,11 +58,12 @@
         border-radius: var(--td-radius-sm);
         object-fit: contain;
     }
+    // name of the widget: Space Grotesk 16
     .td-home-header__title {
-        font-family: var(--td-font-body);
-        font-size: var(--td-text-lg);
+        font-family: var(--td-font-display);
+        font-size: var(--td-text-title);
         font-weight: 600;
-        line-height: 1.3;
+        line-height: 22px;
         color: var(--td-home-band-text);
         white-space: nowrap;
         overflow: hidden;
@@ -86,13 +84,13 @@
         justify-content: center;
         padding: 0;
         border: none;
-        border-radius: var(--td-radius-sm);
+        border-radius: var(--td-radius-pill);   // v2: round buttons (was 8px)
         background: transparent;
         color: var(--td-home-band-text);
         cursor: pointer;
         position: relative;
         --chat-icon-size: 22px;
-        transition: background-color 150ms ease-out;
+        transition: background-color var(--td-duration-fast) var(--td-ease-out);
         // 44px touch target
         &::after {
             content: '';
@@ -113,71 +111,86 @@
     }
 
     /*********  body **********/
-    // the band with the welcome on the full width, then one column at most 560px wide (wide panel)
+    // one grid: the block (::before) behind rows 1-2 on the full width; the welcome (row 1), the start
+    // block (row 2), the suggested questions and the conversations in a column at most 528px wide
+    // (wide panel), 16px from the panel sides. The wrappers of before stay in the page (classes for
+    // the customers' stylesheets) but give no box of their own (display: contents)
     .td-home-body {
         flex: 1 1 auto;
         min-height: 0;
         overflow-y: auto;
         box-sizing: border-box;
-        display: flex;
-        flex-direction: column;
+        display: grid;
+        grid-template-columns:
+            [full-start] minmax(var(--td-gutter), 1fr)
+            [content-start] minmax(0, 528px)
+            [content-end] minmax(var(--td-gutter), 1fr)
+            [full-end];
+        align-content: start;
         padding: 0 0 24px;
         background: var(--td-surface);
+
+        &::before {
+            content: '';
+            grid-column: full-start / full-end;
+            grid-row: 1 / 3;
+            background: var(--td-passage-bg);
+            border-radius: 0 0 var(--td-home-block-radius) var(--td-home-block-radius);
+        }
     }
-    .td-home-band {
-        flex-shrink: 0;
-        box-sizing: border-box;
-        width: 100%;
-        // under the welcome: the space the start card sits on, plus the end of the fade under it
-        // mockup 18/12/2026: the welcome 20px under the bar, the card 68px under the welcome
-        padding: 24px 20px calc(var(--td-home-card-overlap) + 64px);
-        background: linear-gradient(180deg,
-            var(--td-home-band-mid) 0,
-            var(--td-home-band-end) calc(100% - var(--td-home-band-fade)),
-            var(--td-surface) 100%);
+    // only the root of chat-home-conversations: chat-list-conversations inside it has the same id
+    // (#c21-app-list-conversations, role="list") and must keep its box
+    .td-home-band,
+    .td-home-main,
+    .td-home-card,
+    chat-home-conversations,
+    chat-home-conversations > #c21-app-list-conversations {
+        display: contents;
     }
+    // the welcome: 13px greeting, then the title in Space Grotesk 32/38
     .td-home-hero {
+        grid-column: content-start / content-end;
+        grid-row: 1;
+        min-width: 0;
         box-sizing: border-box;
-        width: 100%;
-        max-width: 520px;           // the 560px column without its 20px sides
-        margin: 0 auto;
         display: flex;
         flex-direction: column;
         gap: 6px;
+        padding: 24px 4px 0;            // mockup 01-home: 24px under the bar
         text-align: left;
 
         .c21-text-welcome {
             margin: 0;
             font-family: var(--td-font-body);
-            font-size: 28px;
-            font-weight: 600;
-            letter-spacing: -0.005em;
-            line-height: 35px;
-            color: var(--td-home-band-text);
+            font-size: var(--td-text-row);
+            font-weight: 400;
+            line-height: 18px;
+            color: color-mix(in srgb, var(--td-home-band-text) 85%, transparent);
         }
         .c21-text-intro {
             margin: 0;
-            font-size: var(--td-text-lg);
-            line-height: 1.4;
-            // 92%: at least 4.7:1 also at the lighter bottom of the band (85% was 4.3:1, WCAG 1.4.3)
-            color: color-mix(in srgb, var(--td-home-band-text) 92%, transparent);
+            font-family: var(--td-font-display);
+            font-size: var(--td-text-display);
+            font-weight: 600;
+            line-height: var(--td-text-display-line);
+            letter-spacing: -0.01em;
+            color: var(--td-home-band-text);
+            overflow-wrap: anywhere;
         }
     }
-    .td-home-main {
-        position: relative;         // above the band it overlaps
-        box-sizing: border-box;
-        width: 100%;
-        max-width: 560px;
-        margin: calc(-1 * var(--td-home-card-overlap)) auto 0;
-        padding: 0 20px;
+    // reply time and "Nuova conversazione" on the block, 20px from its bottom
+    .td-home-start {
+        grid-column: content-start / content-end;
+        grid-row: 2;
+        min-width: 0;
+        padding: 20px 4px 24px;         // 20px under the title, 24px to the bottom of the block
     }
-    // the card of before: now just the place of the start block and the recent conversations
-    .td-home-card {
-        position: relative;
-        flex-shrink: 0;
-        background: transparent;
-        color: var(--td-text);
-        text-align: left;
+    // then on white: suggested questions and conversations, 16px apart
+    chat-home-suggested-questions,
+    .td-home-recent {
+        grid-column: content-start / content-end;
+        min-width: 0;
+        margin-top: 16px;
     }
 
     // social channels: one row, no border

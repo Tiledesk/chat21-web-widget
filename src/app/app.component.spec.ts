@@ -92,6 +92,49 @@ describe('AppComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  describe('suggested question picked in the home (v2)', () => {
+    beforeEach(() => {
+      spyOn(component as any, 'setStoredRecipientId').and.stub();
+      spyOn(component as any, 'triggerNewConversationEvent').and.stub();
+      component.g.departments = [];
+      component.g.attributes = {};
+      component.g.preChatForm = false;
+      component.g.hiddenMessage = null;
+    });
+
+    it('without pre-chat form: starts a new conversation and binds the question to it', () => {
+      component.onSuggestedQuestion('Quanto costa?');
+      expect(component.g.pendingFirstMessage).toBe('Quanto costa?');
+      expect(component.g.recipientId).toBeTruthy();
+      expect(component.g.pendingFirstMessageRecipient).toBe(component.g.recipientId);
+    });
+
+    it('with pre-chat form: the question waits, and is bound when the form is completed', () => {
+      component.g.preChatForm = true;
+      component.onSuggestedQuestion('Quanto costa?');
+      expect(component.g.pendingFirstMessage).toBe('Quanto costa?');
+      expect(component.g.pendingFirstMessageRecipient).toBeNull();
+
+      component.onPrechatFormComplete();
+      expect(component.g.pendingFirstMessageRecipient).toBe(component.g.recipientId);
+    });
+
+    it('a question left behind (form abandoned) is dropped by the next new conversation', () => {
+      component.g.preChatForm = true;
+      component.onSuggestedQuestion('Quanto costa?');
+      component.g.preChatForm = false;
+      component.onNewConversation();
+      expect(component.g.pendingFirstMessage).toBeNull();
+      expect(component.g.pendingFirstMessageRecipient).toBeNull();
+    });
+
+    it('"Nuova conversazione" and the other paths: no question', () => {
+      component.onNewConversation();
+      expect(component.g.pendingFirstMessage).toBeNull();
+      expect(component.g.pendingFirstMessageRecipient).toBeNull();
+    });
+  });
+
   describe('recipientId ownership', () => {
     let storage: LocalSessionStorage;
     let tiledeskAuthService: TiledeskAuthService;

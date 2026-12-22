@@ -634,6 +634,10 @@ export class GlobalSettingsService {
                     if(variables.hasOwnProperty('showAudioStreamFooterButton')) {
                         globals['showAudioStreamFooterButton'] = variables['showAudioStreamFooterButton'];
                     }
+                    // v2 home: the switch of the widget configuration (Dashboard); off unless exactly true
+                    if (variables.hasOwnProperty('showSuggestedQuestions')) {
+                        globals['showSuggestedQuestions'] = variables['showSuggestedQuestions'] === true || stringToBoolean(variables['showSuggestedQuestions']) === true;
+                    }
                     
                 }
             }
@@ -973,6 +977,14 @@ export class GlobalSettingsService {
         // this.logger.debug('[GLOBAL-SET] setVariablesFromSettings > showAllConversations:: ', TEMP]);
         if (TEMP !== undefined) {
             globals.showAllConversations = (TEMP === true) ? true : false;
+        }
+        TEMP = tiledeskSettings['showSuggestedQuestions'];
+        if (TEMP !== undefined) {
+            globals.showSuggestedQuestions = (TEMP === true) ? true : false;
+        }
+        TEMP = tiledeskSettings['suggestedQuestions'];
+        if (TEMP !== undefined) {
+            globals.suggestedQuestions = cleanSuggestedQuestions(TEMP);
         }
         // TEMP = tiledeskSettings['privacyField'];
         // // this.logger.debug('[GLOBAL-SET] setVariablesFromSettings > privacyField:: ', TEMP]);
@@ -1373,6 +1385,10 @@ export class GlobalSettingsService {
         TEMP = el.nativeElement.getAttribute('showAllConversations');
         if (TEMP !== null) {
             this.globals.showAllConversations = (TEMP === true) ? true : false;
+        }
+        TEMP = el.nativeElement.getAttribute('showSuggestedQuestions');
+        if (TEMP !== null) {
+            this.globals.showSuggestedQuestions = (stringToBoolean(TEMP) === true) ? true : false;
         }
         // TEMP = el.nativeElement.getAttribute('privacyField');
         // if (TEMP !== null) {
@@ -1780,6 +1796,11 @@ export class GlobalSettingsService {
         TEMP = getParameterByName(windowContext, 'tiledesk_showAllConversations');
         if (TEMP) {
             globals.showAllConversations = stringToBoolean(TEMP);
+        }
+
+        TEMP = getParameterByName(windowContext, 'tiledesk_showSuggestedQuestions');
+        if (TEMP) {
+            globals.showSuggestedQuestions = (stringToBoolean(TEMP) === true) ? true : false;
         }
 
         // TEMP = getParameterByName(windowContext, 'tiledesk_privacyField');
@@ -2226,4 +2247,25 @@ export class GlobalSettingsService {
         return shouldShow
     }
 
+}
+
+/**
+ * Suggested questions as the home shows them: an array of non-empty strings, trimmed, without
+ * duplicates, at most 12. Anything else (a string, objects, numbers) gives no questions.
+ */
+export function cleanSuggestedQuestions(value: any): string[] {
+    if (!Array.isArray(value)) {
+        return [];
+    }
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const item of value) {
+        if (typeof item !== 'string') continue;
+        const text = item.trim();
+        if (!text || seen.has(text)) continue;
+        seen.add(text);
+        out.push(text);
+        if (out.length === 12) break;
+    }
+    return out;
 }

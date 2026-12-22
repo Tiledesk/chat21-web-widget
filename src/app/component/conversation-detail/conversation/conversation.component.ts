@@ -757,8 +757,23 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
           const firstMessage = this.g.attributes.preChatForm.firstMessage
           this.conversationFooter.sendMessage(firstMessage, TYPE_MSG_TEXT, this.g.attributes) 
         }
+        // v2 home: the suggested question picked, sent as the user's message (as if typed), only in the
+        // new conversation it was picked for
+        if (this.isPendingFirstMessageMine()) {
+          this.conversationFooter.sendMessage(this.g.pendingFirstMessage, TYPE_MSG_TEXT)
+        }
+      }
+      // sent or not (the conversation already had messages), it is not sent a second time
+      if (this.isPendingFirstMessageMine()) {
+        this.g.pendingFirstMessage = null
+        this.g.pendingFirstMessageRecipient = null
       }
     }, 1000);
+  }
+
+  /** a picked suggested question waits for this conversation (the new one created for it) */
+  private isPendingFirstMessageMine(): boolean {
+    return !!this.g.pendingFirstMessage && !!this.conversationWith && this.g.pendingFirstMessageRecipient === this.conversationWith;
   }
 
   /**

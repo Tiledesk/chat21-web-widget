@@ -7,7 +7,7 @@ import { LoggerService } from '../../chat21-core/providers/abstract/logger.servi
 import { convertColorToRGBA } from '../utils/utils';
 import { Globals } from '../utils/globals';
 import { AppConfigService } from './app-config.service';
-import { GlobalSettingsService } from './global-settings.service';
+import { GlobalSettingsService, cleanSuggestedQuestions } from './global-settings.service';
 
 const noopLogger: LoggerService = {
   setLoggerConfig: () => {},
@@ -1031,6 +1031,70 @@ describe('GlobalSettingsService', () => {
       const before = g.logLevel;
       settingsSvc().setVariablesFromSettings(g);
       expect(g.logLevel).toBe(before);
+    });
+  });
+
+  describe('showSuggestedQuestions / suggestedQuestions (v2 home)', () => {
+    const service = () => TestBed.inject(GlobalSettingsService);
+    const fakeEl = (attrs: Record<string, string>) => ({ nativeElement: { getAttribute: (n: string) => (n in attrs ? attrs[n] : null) } }) as any;
+
+    it('default off, no questions, in default_settings', () => {
+      const g = newGlobalsWithContext(fakeWindowUrlOnly('https://host.example/page'));
+      expect(g.showSuggestedQuestions).toBe(false);
+      expect(g.suggestedQuestions).toEqual([]);
+      expect(g.pendingFirstMessage).toBeNull();
+      g.createDefaultSettingsObject();
+      expect(g.default_settings['showSuggestedQuestions']).toBe(false);
+    });
+
+    it('from tiledeskSettings: the switch only when exactly true, the questions cleaned', () => {
+      const g = newGlobalsWithContext(fakeWindowWithSettings({ showSuggestedQuestions: true, suggestedQuestions: [' Quanto costa? ', '', 'Quanto costa?', 3, 'Dove siete?'] }));
+      service().setVariablesFromSettings(g);
+      expect(g.showSuggestedQuestions).toBe(true);
+      expect(g.suggestedQuestions).toEqual(['Quanto costa?', 'Dove siete?']);
+      const g2 = newGlobalsWithContext(fakeWindowWithSettings({ showSuggestedQuestions: 'yes', suggestedQuestions: 'Quanto costa?' }));
+      service().setVariablesFromSettings(g2);
+      expect(g2.showSuggestedQuestions).toBe(false);
+      expect(g2.suggestedQuestions).toEqual([]);
+    });
+
+    it('from URL tiledesk_showSuggestedQuestions', () => {
+      const cases: Array<[string, boolean]> = [
+        ['https://host.example/p?tiledesk_showSuggestedQuestions=true', true],
+        ['https://host.example/p?tiledesk_showSuggestedQuestions=false', false],
+        ['https://host.example/p?tiledesk_showSuggestedQuestions=abc', false],
+      ];
+      for (const [href, expected] of cases) {
+        const g = newGlobalsWithContext(fakeWindowUrlOnly(href));
+        service().setVariablesFromUrlParameters(g);
+        expect(g.showSuggestedQuestions).withContext(href).toBe(expected);
+      }
+    });
+
+    it('from the showSuggestedQuestions attribute of the element', () => {
+      const svc = service();
+      const g = newGlobalsWithContext(fakeWindowUrlOnly('https://host.example/page'));
+      (svc as any).globals = g;
+      svc.setVariablesFromAttributeHtml(g, fakeEl({ showSuggestedQuestions: 'true' }));
+      expect(g.showSuggestedQuestions).toBe(true);
+      svc.setVariablesFromAttributeHtml(g, fakeEl({ showSuggestedQuestions: 'false' }));
+      expect(g.showSuggestedQuestions).toBe(false);
+    });
+
+    it('from the widget configuration of the project (true, "true", false)', () => {
+      const svc = service();
+      for (const [value, expected] of [[true, true], ['true', true], [false, false]] as Array<[any, boolean]>) {
+        const g = newGlobalsWithContext(fakeWindowUrlOnly('https://host.example/page'));
+        (svc as any).globals = g;
+        svc.setVariablesFromService(g, { project: { widget: { showSuggestedQuestions: value } } });
+        expect(g.showSuggestedQuestions).withContext(String(value)).toBe(expected);
+      }
+    });
+
+    it('cleanSuggestedQuestions keeps at most 12 questions', () => {
+      const many = Array.from({ length: 20 }, (_, i) => 'Domanda ' + i);
+      expect(cleanSuggestedQuestions(many).length).toBe(12);
+      expect(cleanSuggestedQuestions(null)).toEqual([]);
     });
   });
 

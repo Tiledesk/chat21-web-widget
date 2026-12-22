@@ -45,7 +45,11 @@
   </div>
 
   <!-- CONTENT: open conversations, then the closed ones -->
-  <div class="c21-body">
+  <!-- td-allconv-body--scrolled: a rule under the search while the list is scrolled, so the rows
+       visibly go under an edge instead of looking cut -->
+  <div class="c21-body"
+    [class.td-allconv-body--scrolled]="isListScrolled"
+    (scroll)="onListScroll($any($event.target))">
     <div class="td-allconv-list">
       @if (openConversations.length > 0) {
         <h3 class="td-allconv-section">{{label('CONVERSATIONS_OPEN', 'Open')}}</h3>

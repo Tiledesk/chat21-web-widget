@@ -456,6 +456,53 @@ describe('ConversationComponent', () => {
     });
   });
 
+  describe('first message of a suggested question (v2 home)', () => {
+    beforeEach(() => {
+      globals.attributes = {} as any;
+      component.conversationWith = 'support-group-p1-new';
+    });
+
+    it('sends the picked question as the user message of its new conversation, once', fakeAsync(() => {
+      component.messages = [];
+      globals.pendingFirstMessage = 'Quanto costa?';
+      globals.pendingFirstMessageRecipient = 'support-group-p1-new';
+      component.sendFirstMessagePreChatForm();
+      tick(1000);
+      expect(component.conversationFooter.sendMessage).toHaveBeenCalledOnceWith('Quanto costa?', 'text');
+      expect(globals.pendingFirstMessage).toBeNull();
+      expect(globals.pendingFirstMessageRecipient).toBeNull();
+    }));
+
+    it('never sends it in another conversation (e.g. pre-chat form left, an old conversation opened)', fakeAsync(() => {
+      component.messages = [];
+      globals.pendingFirstMessage = 'Quanto costa?';
+      globals.pendingFirstMessageRecipient = null;            // its conversation was never created
+      component.sendFirstMessagePreChatForm();
+      tick(1000);
+      globals.pendingFirstMessageRecipient = 'support-group-p1-other';
+      component.sendFirstMessagePreChatForm();
+      tick(1000);
+      expect(component.conversationFooter.sendMessage).not.toHaveBeenCalled();
+    }));
+
+    it('does not send it when its conversation already has messages, and drops it', fakeAsync(() => {
+      component.messages = [{ uid: 'm1' } as any];
+      globals.pendingFirstMessage = 'Quanto costa?';
+      globals.pendingFirstMessageRecipient = 'support-group-p1-new';
+      component.sendFirstMessagePreChatForm();
+      tick(1000);
+      expect(component.conversationFooter.sendMessage).not.toHaveBeenCalled();
+      expect(globals.pendingFirstMessage).toBeNull();
+    }));
+
+    it('changes nothing without a picked question', fakeAsync(() => {
+      component.messages = [];
+      component.sendFirstMessagePreChatForm();
+      tick(1000);
+      expect(component.conversationFooter.sendMessage).not.toHaveBeenCalled();
+    }));
+  });
+
   describe('onAttachmentButtonClicked', () => {
     beforeEach(() => {
       component.conversationFooter = {

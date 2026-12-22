@@ -163,5 +163,7 @@
   "MESSAGE_STATUS_SENT": "Sent",
   "MESSAGE_STATUS_DELIVERED": "Delivered",
   "UNREAD_MESSAGES": "unread",
-  "WIDGET_FRAME_TITLE": "Support chat"
+  "WIDGET_FRAME_TITLE": "Support chat",
+  "SUGGESTED_QUESTIONS": "Suggested questions",
+  "SUGGESTED_QUESTIONS_MORE": "More questions"
 }
