@@ -44,7 +44,7 @@
         <div class="td-rec-status">
           <span class="td-rec-status__dot" aria-hidden="true"></span>
           <span class="td-rec-status__time" aria-hidden="true">{{ formatRecordingTime(recordingSeconds) }}</span>
-          <span class="td-rec-status__hint" role="status">{{ translationMap?.get('AUDIO_RECORDING_RELEASE') }}</span>
+          <span class="td-rec-status__hint" role="status">{{ translationMap?.get(recordingByToggle ? 'AUDIO_RECORDING_PRESS_TO_STOP' : 'AUDIO_RECORDING_RELEASE') }}</span>
         </div>
       }
       @if (!isStopRec && !isStartRec) {
@@ -106,19 +106,23 @@
                 <span class="v-align-center">
                   <chat-icon name="paperclip" class="icon-lg"></chat-icon>
                 </span>
-                <input
-                  [attr.disabled] = "(isFilePendingToUpload || isConversationArchived || hideTextReply)? true : null"
-                  tabindex="-1"
-                  type="file"
-                  [attr.aria-label]="translationMap?.get('BUTTON_ATTACH_FILE')"
-                  [accept]="fileUploadAccept"
-                  name="chat21-file"
-                  id="chat21-file"
-                  #chat21_file
-                  class="inputfile"
-                  [ngStyle]="{'display': 'block', height:'1px', width:'1px', overflow: 'hidden' }"
-                  (change)="detectFiles($event)"/>
               </label>
+              <!-- the file field is outside the label: a control inside the role="button" label was a nested
+                   interactive control (axe nested-interactive, WCAG 4.1.2). The label (for="chat21-file") still
+                   opens it with a click, Enter or Space; hidden from assistive technology, which uses the label -->
+              <input
+                [attr.disabled] = "(isFilePendingToUpload || isConversationArchived || hideTextReply)? true : null"
+                tabindex="-1"
+                aria-hidden="true"
+                type="file"
+                multiple
+                [accept]="fileUploadAccept"
+                name="chat21-file"
+                id="chat21-file"
+                #chat21_file
+                class="inputfile"
+                [ngStyle]="{'position': 'absolute', height:'1px', width:'1px', overflow: 'hidden', opacity: 0, 'pointer-events': 'none' }"
+                (change)="detectFiles($event)"/>
             }
             <!-- ICON EMOJII -->
             @if (showEmojiFooterButton) {
@@ -155,7 +159,7 @@
             id="chat21-button-rec">
             <chat-audio-recorder
               [translationMap]="translationMap"
-              (startRecordingEvent)="onStartRecording()"
+              (startRecordingEvent)="onStartRecording($event)"
               (deleteRecordingEvent)="onDeleteRecording()"
               (endRecordingEvent)="onEndRecording($event)"
               (sendRecordingEvent)="onSendRecording($event)"

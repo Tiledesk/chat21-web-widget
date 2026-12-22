@@ -7,7 +7,7 @@
     <button [attr.disabled]="(isButtonsDisabled)?true:null"
       type="button"
       class="td-header-btn c21-header-button c21-button-clean"
-      [attr.aria-label]="translationMap?.get('PREV_CONVERSATIONS') || translationMap?.get('BACK')"
+      [attr.aria-label]="translationMap?.get('BACK') || 'Back'"
       (click)="returnHome()">
       <chat-icon name="chevron-left" class="icon-lg"></chat-icon>
     </button>
@@ -22,15 +22,19 @@
     <div class="td-conv-header__avatar" aria-hidden="true">{{ (widgetTitle || '').trim().charAt(0).toUpperCase() }}</div>
   }
   <div class="td-conv-header__title c21-title">
-    <div class="titleText">{{widgetTitle}}</div>
-    @if (isTypings && typingLocation==='header') {
-      <user-typing
-        color="var(--td-header-text-muted)"
-        [translationMap]="translationMap"
-        [nameUserTypingNow]="nameUserTypingNow"
-        [typingLocation]="typingLocation">
-      </user-typing>
-    }
+    <!-- the conversation title is the heading of the panel (WCAG 1.3.1, 2.4.6) -->
+    <h2 class="titleText">{{widgetTitle}}</h2>
+    <!-- always in the page, so screen readers read "is writing" when it appears in it (WCAG 4.1.3) -->
+    <div class="td-conv-header__typing" role="status">
+      @if (isTypings && typingLocation==='header') {
+        <user-typing
+          color="var(--td-header-text-muted)"
+          [translationMap]="translationMap"
+          [nameUserTypingNow]="nameUserTypingNow"
+          [typingLocation]="typingLocation">
+        </user-typing>
+      }
+    </div>
   </div>
 
   <!-- ACTIONS -->

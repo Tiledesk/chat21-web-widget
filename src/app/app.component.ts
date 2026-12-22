@@ -376,6 +376,9 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
                     dayjs.locale(browserLang)
                     setDateAgoLanguage(browserLang) // "2 minuti fa" in the widget language (dayjs had no locale files)
                     this.translatorService.translate(this.g);
+                    // built again now that the labels are loaded: in ngAfterViewInit they are not yet,
+                    // and MAXIMIZE, MINIMIZE, CENTER fell back to English ("Expand window") (WCAG 3.1.2)
+                    this.translationMap = this.translateService.translateLanguage(['MAXIMIZE', 'MINIMIZE', 'CENTER', 'BUTTON_CLOSE_TO_ICON', 'LABEL_LOADING']);
                 }).then(() => {
                     /** INIT  */
                     that.initAll();
@@ -506,7 +509,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
                 this.uploadService.initialize(this.g.projectid)
                 
                 /* If singleConversation mode is active wait to startUI: do it later in initConversationsHandler */
-                that.g.singleConversation? null: that.startUI();
+                that.g.singleConversation? that.holdViewUntilStartUI(): that.startUI();
                 that.triggerOnAuthStateChanged(that.stateLoggedUser);
                 that.logger.debug('[APP-COMP]  1 - IMPOSTO STATO CONNESSO UTENTE ', autoStart);
                 
@@ -523,7 +526,11 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
                 // this.initConversationsHandler(this.g.tenant, that.g.senderId);
                 /* If singleConversation mode is active wait to showWidget: do it later in initConversationsHandler */
                 const hasBotsRules = Array.isArray(this.g.botsRules) && this.g.botsRules.length > 0;
-                if ((autoStart || hasBotsRules) && !that.g.singleConversation) { 
+                const botRulesEnabled = this.g.project.profile?.customization?.rules;
+                this.logger.log('botRulesEnabled ----------------->', botRulesEnabled);
+                this.logger.log('hasBotsRules ----------------->', hasBotsRules);
+                this.logger.log('autoStart ----------------->', autoStart);
+                if ((autoStart || (hasBotsRules && botRulesEnabled)) && !that.g.singleConversation) { 
                     that.showWidget();
                 }
 
@@ -551,10 +558,17 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
                 // that.hideWidget();
                 // that.g.setParameter('isShown', false, true);
                 that.triggerOnAuthStateChanged(that.stateLoggedUser);
+                /**
+                 * Auto-authenticate if:
+                 * - autoStart is true
+                 * - onPageChangeVisibilityDesktop is open
+                 * - onPageChangeVisibilityMobile is open
+                 * - botsRules is enabled and not empty
+                 */
                 const shouldAutoAuthenticate = autoStart ||
                     this.g.onPageChangeVisibilityDesktop === 'open' ||
                     this.g.onPageChangeVisibilityMobile === 'open' ||
-                    (Array.isArray(this.g.botsRules) && this.g.botsRules.length > 0)
+                    (Array.isArray(this.g.botsRules) && this.g.botsRules.length > 0 && this.g.project.profile?.customization?.rules)
                     // || this.g.hasCalloutInWidgetConfig;
                 if (shouldAutoAuthenticate) {
                     that.authenticate();
@@ -736,6 +750,19 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         this.g.setParameter('recipientId', this.hostRecipientId, false);
     }
     // ========= end:: AUTHENTICATION ============//
+
+    /**
+     * singleConversation: startUI() comes only after initConversationsHandler() and the call for the
+     * last conversation. Until then the open panel shows the loading overlay, not the home nor any
+     * other page; startUI() decides the view and hides the overlay.
+     */
+    private holdViewUntilStartUI() {
+        this.isOpenHome = false;
+        this.g.setParameter('isOpenPrechatForm', false);
+        if (this.g.isOpen) {
+            this.loading = true;
+        }
+    }
 
     // ========= begin:: START UI ============//
     private startUI() {
@@ -1359,7 +1386,11 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
 
     /** close popup conversation */
     private f21_close() {
+        const focusWasInside = this.isFocusInsidePanel();
         this.g.setIsOpen(false);
+        if (focusWasInside) {
+            this.focusLauncherSoon();
+        }
         this.g.isOpenNewMessage = false;
         this.appStorageService.setItem(LOCALSTORAGE_KEYS.IS_OPEN, 'false');
         // this.g.setShadow(this.g.isOpen)
@@ -1778,6 +1809,49 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
 
+    /** the keyboard focus is inside the open panel (not on the host page) */
+    private isFocusInsidePanel(): boolean {
+        const panel = document.getElementById('chat21-conversations');
+        return !!panel && document.hasFocus() && panel.contains(document.activeElement);
+    }
+
+    /** focus on the panel itself: the screen reader reads its name, Tab goes to the first control.
+     * The panel, not the text field: on mobile a focused field would open the keyboard */
+    private focusPanelSoon() {
+        setTimeout(() => {
+            const panel = document.getElementById('chat21-conversations');
+            if (panel && this.g.isOpen && !panel.contains(document.activeElement)) {
+                panel.focus({ preventScroll: true });
+            }
+        }, 50);
+    }
+
+    /** focus back on the launcher, re-created when the widget closes */
+    private focusLauncherSoon() {
+        setTimeout(() => {
+            const launcher = document.getElementById('c21-launcher-button');
+            if (launcher && !this.g.isOpen) {
+                launcher.focus({ preventScroll: true });
+            }
+        }, 50);
+    }
+
+    /** Esc closes the widget (WCAG 2.1.2), unless a window inside it (preview, emoji, rating, menus) handles it */
+    onPanelEscape(event: KeyboardEvent) {
+        if (!this.g.isOpen || event.defaultPrevented) {
+            return;
+        }
+        const target = event.target as HTMLElement;
+        if (target && target.closest && target.closest('[aria-modal="true"], dialog, [role="menu"], [role="listbox"], .emoji-mart')) {
+            return;
+        }
+        if (target && target.closest && target.closest('[aria-expanded="true"]')) {
+            return;
+        }
+        event.preventDefault();
+        this.onCloseWidget();
+    }
+
     /** DDP reload widget */
     async reloadWidget() { 
         this.openCloseWidget();
@@ -1828,6 +1902,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
                 if(this.g.singleConversation){
                     this.isOpenHome = false;
                     this.g.setParameter('isOpenPrechatForm', false)
+                    this.loading = true; // until startUI(), at the end of initConversationsHandler()
                     this.initConversationsHandler(this.g.tenant, this.g.senderId)
                     // this.manageWidgetSingleConversation()
                 } else if (this.g.startFromHome) {
@@ -1849,7 +1924,15 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
             this.triggerOnCloseEvent();
         }
         //change status to the widget
+        const focusWasInside = this.isFocusInsidePanel();
         this.g.setIsOpen(!this.g.isOpen);
+        // keyboard and screen readers (WCAG 2.4.3): opened from the launcher, the focus goes into the panel;
+        // closed from inside, it goes back to the launcher. Never when the call comes from the host page.
+        if (this.g.isOpen === true && document.hasFocus()) {
+            this.focusPanelSoon();
+        } else if (this.g.isOpen === false && focusWasInside) {
+            this.focusLauncherSoon();
+        }
         this.appStorageService.setItem(LOCALSTORAGE_KEYS.IS_OPEN, this.g.isOpen);
         //show loading if widget is open and user is not logged
         if(this.g.isOpen === true && !this.g.isLogged){

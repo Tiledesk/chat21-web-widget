@@ -2,6 +2,10 @@
 <div id="tiledesk-container" [class.active]="g.isShown">
 
   <div id="chat21-conversations"
+    role="dialog"
+    tabindex="-1"
+    [attr.aria-label]="g.widgetTitle || g.project?.name || 'Chat'"
+    (keydown.escape)="onPanelEscape($event)"
     [ngClass]="{ 'swing-in-bottom-fwd' : g.isOpen === true, 'full-screen-mode' : g.fullscreenMode === true, 'c21-align-left' : g.align === 'left', 'c21-align-right' : g.align !== 'left'}"
     [ngStyle]="{ 'display': (g.isOpen == true)?'block':'none', 'bottom': g.marginY+'px', 'left':(g.align==='left')?g.marginX+'px':'', 'right':(g.align==='right')?g.marginX+'px':'' }">
 

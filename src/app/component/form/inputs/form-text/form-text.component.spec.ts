@@ -126,4 +126,24 @@ describe('FormTextComponent', () => {
     } as any);
     expect(innerDe.nativeElement.style.getPropertyValue('--themeColor')).toBe('#2a6ac1');
   });
+
+  // WCAG 1.3.5: the purpose of the known fields is given to the browser
+  it('sets autocomplete from the field name, none for unknown fields', () => {
+    const input = () => hostFixture.nativeElement.querySelector('input') as HTMLInputElement;
+    expect(input().getAttribute('autocomplete')).toBe('name');
+    const inner = hostFixture.debugElement.query(By.directive(FormTextComponent)).componentInstance as FormTextComponent;
+    const tokenFor = (name: string) => { inner.element = { ...inner.element, name } as FormArray; return inner.autocompleteToken; };
+    expect(tokenFor('userEmail')).toBe('email');
+    expect(tokenFor('phoneNumber')).toBe('tel');
+    expect(tokenFor('firstname')).toBe('given-name');
+    expect(tokenFor('cognome')).toBe('family-name');
+    expect(tokenFor('company')).toBe('organization');
+    expect(tokenFor('orderNumber')).toBeNull();
+  });
+
+  // WCAG 2.4.3: no positive tabindex, the order of the page is the order of the fields
+  it('has no positive tabindex', () => {
+    const input = hostFixture.nativeElement.querySelector('input') as HTMLInputElement;
+    expect(input.hasAttribute('tabindex')).toBe(false);
+  });
 });

@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 
-import { MIN_WIDTH_IMAGES } from 'src/app/utils/constants';
+import { MAX_ATTACHMENTS, MIN_WIDTH_IMAGES } from 'src/app/utils/constants';
 import { ConversationPreviewComponent } from './conversation-preview.component';
 import { CustomLogger } from 'src/chat21-core/providers/logger/customLogger';
 import { LoggerInstance } from 'src/chat21-core/providers/logger/loggerInstance';
@@ -16,7 +16,7 @@ describe('ConversationPreviewComponent', () => {
 
   const imageAttachment = (name = 'a.png') => ({
     file: new File(['x'], name, { type: 'image/png' }),
-    metadata: { width: 400, height: 200, type: 'image/png', uid: 'u1', src: 'blob:mock' },
+    metadata: { name, width: 400, height: 200, type: 'image/png', uid: 'u1', size: 10, src: 'blob:mock' },
   });
 
   beforeEach(waitForAsync(() => {
@@ -76,46 +76,64 @@ describe('ConversationPreviewComponent', () => {
     });
   });
 
-  describe('readAsDataURL', () => {
-    it('should set fileSelected for raster images', () => {
-      component.fileSelected = undefined as any;
-      component.readAsDataURL(imageAttachment());
-      expect(component.fileSelected).toBeDefined();
+  describe('attachments list', () => {
+    const pdfAttachment = (name = 'doc.pdf') => ({
+      file: new File(['%PDF'], name, { type: 'application/pdf' }),
+      metadata: { name, uid: 'p1', type: 'application/pdf', size: 2048, src: 'data:application/pdf;base64,JVBERg==' },
+    });
+
+    it('builds one item per attachment and selects the first', () => {
+      component.attachments = [imageAttachment(), pdfAttachment()] as any;
+      component.ngOnChanges({ attachments: { previousValue: [imageAttachment()], currentValue: component.attachments, firstChange: false, isFirstChange: () => false } as any });
+      expect(component.items.length).toBe(2);
+      expect(component.items[1].isImage).toBe(false);
+      expect(component.items[1].ext).toBe('pdf');
+      expect(component.items[1].size).toBe('2 KB');
+      expect(component.selectedIndex).toBe(1); // first of the new ones
+    });
+
+    it('computes image size only for images', () => {
+      component.attachments = [pdfAttachment()] as any;
+      component.ngOnChanges({ attachments: { previousValue: [], currentValue: component.attachments, firstChange: false, isFirstChange: () => false } as any });
+      component.select(0);
+      expect(component.sizeImage).toBeUndefined();
+      component.attachments = [imageAttachment()] as any;
+      component.ngOnChanges({ attachments: { previousValue: [], currentValue: component.attachments, firstChange: false, isFirstChange: () => false } as any });
       expect(component.sizeImage).toBeDefined();
     });
 
-    it('should sanitize SVG src', () => {
+    it('sanitizes SVG src', () => {
       const svg = {
         file: new File(['<svg/>'], 'a.svg', { type: 'image/svg+xml' }),
-        metadata: { width: 10, height: 10, type: 'image/svg+xml', uid: 's1', src: 'data:image/svg+xml;base64,PHN2Zy8+' },
+        metadata: { name: 'a.svg', width: 10, height: 10, type: 'image/svg+xml', uid: 's1', src: 'data:image/svg+xml;base64,PHN2Zy8+' },
       };
-      component.fileSelected = undefined as any;
-      component.readAsDataURL(svg);
-      expect(component.fileSelected).toBeDefined();
+      component.attachments = [svg] as any;
+      component.ngOnChanges({ attachments: { previousValue: [], currentValue: component.attachments, firstChange: false, isFirstChange: () => false } as any });
+      expect(typeof component.items[0].src).not.toBe('string');
     });
 
-    it('should route non-image files to createFile', () => {
-      spyOn(component, 'createFile').and.returnValue(Promise.resolve());
-      const pdf = {
-        file: new File(['%PDF'], 'doc.pdf', { type: 'application/pdf' }),
-        metadata: { uid: 'p1', type: 'application/pdf' },
-      };
-      component.readAsDataURL(pdf);
-      expect(component.createFile).toHaveBeenCalledWith(pdf);
+    it('remove emits the index', () => {
+      spyOn(component.onRemoveAttachment, 'emit');
+      const ev = new Event('click');
+      spyOn(ev, 'stopPropagation');
+      component.remove(0, ev);
+      expect(ev.stopPropagation).toHaveBeenCalled();
+      expect(component.onRemoveAttachment.emit).toHaveBeenCalledWith(0);
     });
-  });
 
-  describe('createFile', () => {
-    it('should request placeholder asset from baseLocation', async () => {
-      const blob = new Blob(['x'], { type: 'image/png' });
-      spyOn(window, 'fetch').and.returnValue(Promise.resolve({ blob: () => Promise.resolve(blob) } as Response));
-      component.baseLocation = 'https://app.test';
-      const att = {
-        file: new File(['z'], 'note.txt', { type: 'text/plain' }),
-        metadata: { uid: 'f1', type: 'text/plain' },
-      };
-      await component.createFile(att);
-      expect(window.fetch).toHaveBeenCalledWith('https://app.test/assets/images/file-alt-solid.png');
+    it('onAddFiles emits the chosen files and resets the input', () => {
+      spyOn(component.onAddAttachments, 'emit');
+      const f = new File(['x'], 'b.png', { type: 'image/png' });
+      const target: any = { files: [f], value: 'C:\\fakepath\\b.png' };
+      component.onAddFiles({ target });
+      expect(component.onAddAttachments.emit).toHaveBeenCalledWith([f]);
+      expect(target.value).toBe('');
+    });
+
+    it('canAddMore is false at MAX_ATTACHMENTS', () => {
+      component.attachments = Array.from({ length: MAX_ATTACHMENTS }, (_, i) => imageAttachment('a' + i + '.png')) as any;
+      component.ngOnChanges({ attachments: { previousValue: [], currentValue: component.attachments, firstChange: false, isFirstChange: () => false } as any });
+      expect(component.canAddMore).toBe(false);
     });
   });
 
@@ -139,11 +157,19 @@ describe('ConversationPreviewComponent', () => {
       expect((component as any).restoreTextArea).toHaveBeenCalled();
     });
 
-    it('onkeydown Enter with only whitespace should not emit', () => {
+    it('onkeydown Enter without caption still sends the attachments', () => {
       spyOn(component.onSendAttachment, 'emit');
+      spyOn(component as any, 'restoreTextArea');
       const ta = fixture.debugElement.query(By.css('#chat21-main-message-context-preview')).nativeElement as HTMLTextAreaElement;
-      ta.value = '   ';
+      ta.value = '';
       component.onkeydown({ which: 13, keyCode: 13, preventDefault: () => {} } as any);
+      expect(component.onSendAttachment.emit).toHaveBeenCalledWith('');
+    });
+
+    it('onSendPressed does nothing when every attachment was removed', () => {
+      spyOn(component.onSendAttachment, 'emit');
+      component.items = [];
+      component.onSendPressed(new Event('click'));
       expect(component.onSendAttachment.emit).not.toHaveBeenCalled();
     });
 

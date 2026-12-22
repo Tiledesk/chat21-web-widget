@@ -15,110 +15,91 @@
 # features-2612/generative-ui-v1 22/12/2026
 - **changed** (features-2612/generative-ui-v1): the open panel on desktop is as tall as the browser window (30px from the top, marginY from the bottom), no more 704px / 786px limit
 - **added** (features-2612/generative-ui-v1): new embed setting (tiledesk_embed / tiledeskSettings.embed) for a widget inside a page area or an iframe: opens straight into a conversation, without header and without "Powered by" (also no empty "Powered by" row in the pre-chat form, department choice and all conversations), full size, always open
+# 5.5.0-rc10
+- **changed** (features-2612/generative-ui-v1): open panel on desktop as tall as the browser window (30px from the top, marginY from the bottom), no more 704px / 786px limit
+- **added** (features-2612/generative-ui-v1): new embed setting (tiledesk_embed / tiledeskSettings.embed) for a widget inside a page area or an iframe: opens straight into a conversation, no header and no "Powered by", full size, always open
 
-# features-2612/generative-ui-v1 18/12/2026
-- **changed** (features-2612/generative-ui-v1): the reply buttons (text, action, link, carousel, html) are 1px under the message text: 13px with 14px messages, 15px on touch screens, and they follow a customized message size; a customized buttonFontSize is still used as it is
-- **bug-fixed** (features-2612/generative-ui-v1): attachments allowed when the project has no extensions set in the Dashboard (Widget > allowedUploadExtentions): .jpg, .jpeg, .png, .gif, .pdf, .txt as in tiledesk-server; the widget offered also other images, .mp3, .xls and .xlsx that the server then refused
-- **changed** (features-2612/generative-ui-v1): the messages of a person (human agent) are in a grey bubble with the avatar on the left, beside the last message of a series, and the name above the first; the chatbot stays plain text. The chatbot is recognised also when its sender is the bare bot id without "bot_" (ids taken from the conversation)
-- **changed** (features-2612/generative-ui-v1): when a person joins the conversation the chat shows a centred card with avatar, name and "si è unito alla conversazione" (new keys MEMBER_JOINED_TEXT and MEMBER_JOINED_FALLBACK_NAME in it/en/es/fr), instead of the small gray pill with the garbled text "Giulia alla chat si è unito"; bots, system and the other info messages keep the pill
-- **bug-fixed** (features-2612/generative-ui-v1): avatar initials are at most 2 (first and last word, "DP" instead of "DVD"), so they stay inside the circle; smaller letters in the conversation rows (13px); one initial on the overlapping agent avatars of the home
-- **bug-fixed** (features-2612/generative-ui-v1): the conversation times ("2 minuti fa", "ieri") follow the widget language: they were always in English because no dayjs language file was loaded; now the browser formats them (Intl.RelativeTimeFormat), for every language and with no extra weight
-- **bug-fixed** (features-2612/generative-ui-v1): "Nuova conversazione" in the home has a single 2px line on keyboard focus and a single colored border on hover, instead of a border plus a separate ring that looked like a double border
-- **changed** (features-2612/generative-ui-v1): conversation rows (home and all conversations): the hover background keeps 12px inside and 12px from the panel edges, content at 24px in line with the title
-- **bug-fixed** (features-2612/generative-ui-v1): a closed conversation with unread messages shows the unread count left of the clock, no longer on top of it
-- **changed** (features-2612/generative-ui-v1): department choice aligned to the mockup: title "Di cosa hai bisogno?" with a subtitle, plain 56px rows (icon tile, name, arrow) with a grey hover background instead of the cards, close button in the bar, "Powered by" at the bottom
-- **changed** (features-2612/generative-ui-v1): pre-chat form aligned to the mockup: title "Prima di iniziare" with a subtitle, 12px labels, 44px fields, "Inizia la conversazione" button with 14px corners, privacy note under it, close button in the bar, "Powered by" at the bottom
-- **changed** (features-2612/generative-ui-v1): home aligned to the mockup: welcome in Inter 28px, card, reply time and recent conversations closer together, rows and section title in line at 28px (16px inside the hover background), smaller "vedi tutte" arrow, lighter "Powered by"
-- **added** (features-2612/generative-ui-v1): "Tutte le conversazioni" has a search (name and last message, accents ignored, Esc clears it), open and closed conversations in two sections, a "Nuova conversazione" button at the bottom and the close button in the bar
-- **changed** (features-2612/generative-ui-v1): short relative times ("2 min fa", "3 gg fa") and "adesso" in the widget language for the last 45 seconds; the unread message keeps its weight (the count shows it)
-- **added** (features-2612/generative-ui-v1): new translation keys DEPARTMENT_TITLE, DEPARTMENT_SUBTITLE, PRECHAT_TITLE, PRECHAT_SUBTITLE, PRECHAT_SUBMIT, PRECHAT_PRIVACY, SEARCH_CONVERSATIONS, CONVERSATIONS_OPEN, CONVERSATIONS_CLOSED, NO_CONVERSATIONS_FOUND (it, en, es, fr); without them the old labels are used
-- **changed** (features-2612/generative-ui-v1): one style for every received message, chatbot or operator: plain text without bubble, name or avatar in the narrow panel (bubble only with a customized received color); before, only the chatbot messages recognised as AI had it, so most AI agent answers showed in a bubble
-- **changed** (features-2612/generative-ui-v1): the message box no longer turns blue while typing: a slightly darker grey border, no accent border and no ring (wide modes included)
-- **bug-fixed** (features-2612/generative-ui-v1): profile photos asked once: a shared memory (24 hours, also in localStorage) answers every avatar (messages, home agents, conversation rows), so a missing photo gives at most one 404 per browser per day instead of several at every opening; no more hidden probe images
+# 5.5.0-rc9
+- **changed** (features-2612/generative-ui-v1): operator messages in a grey bubble with the avatar on the left and the name above; the chatbot stays plain text
+- **changed** (features-2612/generative-ui-v1): reply buttons 1px under the message text (13px, 15px on touch screens); a customized buttonFontSize is kept
+- **bug-fixed** (features-2612/generative-ui-v1): default allowed attachments aligned with tiledesk-server: .jpg, .jpeg, .png, .gif, .pdf, .txt
+- **changed** (master-pre): the text box is white again, with the accent border and soft ring while typing
 
-# features-2612/generative-ui-v1 17/12/2026
-- **changed** (features-2612/generative-ui-v1): home with a band in the theme color under the bar and the welcome (lighter at the bottom, then a 90px fade to white behind the "Nuova conversazione" card); white title and buttons on the band, welcome on the left in Space Grotesk 28px, available agents as 40px avatars with a white ring above the card, social buttons 40px
-- **changed** (features-2612/generative-ui-v1): conversation rows: 32px avatar, 13px name, time on the line of the name at the right, unread count and closed clock under it on the line of the message
-- **bug-fixed** (features-2612/generative-ui-v1): the letter of the avatars is always white (agents in the home, conversation bar with the customer colors): it took the text color of the theme
-- **bug-fixed** (features-2612/generative-ui-v1): reply time of the home 36px tall (the "Powered by" rule of the home reached it) and unread count 10px too high (global .c21-divBudge margin)
-- **changed** (features-2612/generative-ui-v1): department choice with the same bar as the conversation (widget title, close on the right) and the question as a heading; one white card per department with a numbered accent badge and an arrow, accent border on hover, column at most 560px wide
-- **changed** (features-2612/generative-ui-v1): pre-chat form with the same bar; label above each field and the field shaped like the message box (white, thin border, 12px corners, accent ring while typing, red border and message under it on error); checkbox and static text from the tokens; full width submit button in the theme color
-- **fixed** (features-2612/generative-ui-v1): unit tests of department choice, pre-chat form and form builder declare the icon component (28 tests failed on an unknown chat-icon)
-- **changed** (features-2612/generative-ui-v1): "Tutte le conversazioni" with the same bar as the conversation and the home rows (rounded, no dividers) in a column at most 560px wide; closed-conversation clock small, muted and centered; dead CSS and the always hidden close icon removed
-- **bug-fixed** (features-2612/generative-ui-v1): theme gradient of the headers vertical, full color at the top and lighter at the bottom (180deg, it was 180grad: a diagonal that looked left to right)
-- **bug-fixed** (features-2612/generative-ui-v1): no dark 1px line under a header with the theme gradient (the background now starts under the transparent border)
-- **changed** (features-2612/generative-ui-v1): minimal home as in ChatGPT and Claude: the same 56px white bar as the conversation (theme gradient when customized), welcome centered on white, no dark band and no grey area
-- **changed** (features-2612/generative-ui-v1): "Nuova conversazione" shaped like the message box (white, thin border, 16px corners, send arrow in the accent circle), reply time below with a green dot, available agents as small overlapping avatars above it
-- **changed** (features-2612/generative-ui-v1): recent conversations in the home as simple rounded rows without card or dividers, at most 3, one "vedi tutte" link (no duplicate menu icon); social channels and "Powered by" on borderless rows; column at most 560px wide in the wide panel
-- **bug-fixed** (features-2612/generative-ui-v1): "vedi tutte" in the home opens "Tutte le conversazioni" again: the box of the recent rows took the global page body rule (absolute, from 56px to the bottom) and covered the link
-- **bug-fixed** (features-2612/generative-ui-v1): 8px between a truncated conversation name and its time in the conversation lists
-- **bug-fixed** (features-2612/generative-ui-v1): AI answers look the same in text and voice conversations: light weight, 23px lines, words 6px apart, #0D0D0D, 12px above and below, as in the voice answers (shared variables in chat-text and chat-audio-sync)
-- **changed** (features-2612/generative-ui-v1): composer laid out as in ChatGPT: attachment and emoji on the left; mic, then one round button on the right (voice while the field is empty, send as soon as there is text); no "Parla" label
-- **changed** (features-2612/generative-ui-v1): "Chiudi chat" moved from the composer to the bottom row: powered by on the left, "Chiudi chat" on the right, both quiet text links with the same roll over (darker text, underlined label)
-- **changed** (features-2612/generative-ui-v1): messages as in ChatGPT: user bubble #E4F1FE with #092241 text, 18px radius without tail; AI answer as plain text #0D0D0D; Inter 14px with 22px lines for user, AI and the prompt field (16px on touch screens, so iOS does not zoom the page)
-- **changed** (features-2612/generative-ui-v1): accent #1359BD for send, voice and buttons (was #2B50E8); projects saved with #2B50E8 or #2a6ac1 get the new one, a customized color stays
-- **added** (features-2612/generative-ui-v1): td-custom-sent-bubble: a project with its own sent bubble color (or theme color) keeps the solid bubble in that color
-- **changed** (features-2612/generative-ui-v1): markdown in messages: space between paragraphs, lists and headings, 600 weight for bold and headings, rounded code blocks; more space when the turn changes
-- **changed** (features-2612/generative-ui-v1): scroll to bottom as in ChatGPT: white circle with shadow and a dark arrow, centered above the composer (it no longer covers the last bubble), unread count in an accent badge
-- **fixed** (features-2612/generative-ui-v1): the prompt field had the same 16px as every textarea (global rule) and a lighter 300 placeholder: now the same size, color and weight as the messages
-- **fixed** (features-2612/generative-ui-v1): during a voice session the messages kept a different layout (no side margins, no avatar, no grouping): now the same as the archived conversation
+# 5.5.0-rc8
+- **bug-fixed** (features-2612/accessibility): keyboard: chatbot reply buttons, star rating and audio recording (press to start, press to stop) work with Tab, Enter and Space; Tab no longer blocked in the text box (WCAG 2.1.1, 2.1.2)
+- **bug-fixed** (features-2612/accessibility): visible focus ring (6.6:1) on every control, the microphone included; focus into the panel on open and back to the launcher on close; Esc closes the widget and the windows inside it
+- **bug-fixed** (features-2612/accessibility): screen readers: sender of each message, "is writing", "thinking", upload, ticks and error alerts announced; names for rows, back buttons, links panel and message preview (WCAG 1.3.1, 4.1.2, 4.1.3)
+- **bug-fixed** (features-2612/accessibility): contrast: placeholders, "Powered by", avatars, home intro, info links and the text box at least 4.5:1 (WCAG 1.4.3, 1.4.11)
+- **bug-fixed** (features-2612/accessibility): fixed texts and the iframe title in the widget language; with project labels only in another language the local ones of the asked language are kept (WCAG 3.1.1, 3.1.2)
+- **bug-fixed** (features-2612/accessibility): zoom no longer blocked; on a 320px screen the open panel and the message preview fit the screen (WCAG 1.4.4, 1.4.10)
+- **bug-fixed** (features-2612/accessibility): start form without positive tabindex and with autocomplete; hoverable tooltips closed with Esc; reduced motion also in scrolling and voice bars (WCAG 2.4.3, 1.3.5, 1.4.13)
+- **added** (features-2612/accessibility): new translation keys for ratings, senders, message states, sources, images and frame title (it, en, es, fr)
+- **changed** (features-2612/accessibility): accessibility statement and EN 301 549 / WCAG 2.1 AA conformance report rewritten in docs/, after live checks on stage
+- **changed** (features-2612/generative-ui-v1): a person joining the conversation is shown with a card: avatar, name and "si è unito alla conversazione"
 
-# features-2612/generative-ui-v1 14/12/2026
-- **added** (features-2612/generative-ui-v1): design tokens (--td-*) for colors, type, radii and shadows, written in one place by the new ThemeService from the widget settings
-- **added** (features-2612/generative-ui-v1): Inter and Space Grotesk fonts, self-hosted (no request to Google Fonts from the customers' sites)
-- **changed** (features-2612/generative-ui-v1): new default look: accent #2B50E8, agent bubble #F4F6FA, text #1A2234, Inter font; a widget with its own colors or font keeps them
-- **changed** (features-2612/generative-ui-v1): launcher restyled: 56px by default, colored shadow from the theme color, visible keyboard focus
-- **added** (features-2612/generative-ui-v1): unread conversations badge on the launcher, also announced by screen readers
-- **changed** (features-2612/generative-ui-v1): conversation header restyled: white, 56px, title in Space Grotesk with an initial avatar, muted icon buttons with visible focus
-- **changed** (features-2612/generative-ui-v1): AI agent answers show as plain text, without bubble and (in the narrow panel) without avatar; human operators keep bubble and avatar
-- **changed** (features-2612/generative-ui-v1): message bubbles restyled: 14px radius with a tail corner, colors from the theme tokens, Inter 400 text
-- **changed** (features-2612/generative-ui-v1): primary buttons (new conversation, close chat, rating, forms) use the theme tokens, 10px radius
-- **changed** (features-2612/generative-ui-v1): home restyled: compact dark header with logo, widget title and welcome text; light gray body with the conversations card and a full-width "new conversation" button
-- **changed** (features-2612/generative-ui-v1): conversation list rows restyled (34px avatar, bold name, muted preview, unread count in an accent pill); the "all conversations" page gets the white header
-- **changed** (features-2612/generative-ui-v1): panel corners 20px; in the wide modes (max, top, fullscreen) the footer row is one card with the theme tokens and the AI agent avatar shows again
-- **changed** (features-2612/generative-ui-v1): AI agent answers without the sender name above the text, 15px text (never smaller than the widget font size)
-- **changed** (features-2612/generative-ui-v1): powered-by on its own line under the composer, 10px
-- **changed** (features-2612/generative-ui-v1): conversation header: violet avatar with the voice icon when the AI agent is answering
-- **changed** (features-2612/generative-ui-v1): new composer: one card with the text on the whole width and the controls inside it on a second row (attach and emoji on the left, voice and send on the right): about 348px of text instead of 263px on a 400px panel
-- **changed** (features-2612/generative-ui-v1): one slot for mic and send: mic while the box is empty, send (accent circle, arrow up) as soon as there is text, so nothing moves while typing
-- **changed** (features-2612/generative-ui-v1): voice mode is a labelled "Parla" pill in the AI color; while on, a dark "Chiudi" pill, the status in place of the text (violet dot while the agent speaks) and the transcript in a violet panel on the card
-- **changed** (features-2612/generative-ui-v1): the composer keeps the same height at rest, while recording and in voice mode, so the messages above never jump
-- **changed** (features-2612/generative-ui-v1): composer icons 18px in a 32px target, 44px on touch screens; secondary icons at full contrast instead of 30% opacity
-- **fixed** (features-2612/generative-ui-v1): the voice button can be reached and used from the keyboard (Enter, Space)
-- **added** (features-2612/generative-ui-v1): translation key STREAM_AUDIO_SHORT (it, en, es, fr) for the voice pill label
-- **added** (features-2612/generative-ui-v1): while an audio message is being recorded the composer shows a blinking red dot, a timer and "Release to stop"; the mic turns red with a soft pulsing halo and stays in place under the finger
-- **changed** (features-2612/generative-ui-v1): recorded audio preview restyled: muted trash, player on a light pill with the waveform in the theme accent, send as the accent circle with the arrow
-- **fixed** (features-2612/generative-ui-v1): the audio preview waveform was always black (the canvas received a CSS var() it cannot read)
-- **fixed** (features-2612/generative-ui-v1): a quick click on the mic, or a release while the browser asked for the microphone permission, left the microphone on with no way to stop it
-- **fixed** (features-2612/generative-ui-v1): the emoji picker was cut on the right (the library adds the scrollbar width to its own); it now spans the composer width
-- **added** (features-2612/generative-ui-v1): translation key AUDIO_RECORDING_RELEASE (it, en, es, fr)
-- **fixed** (features-2612/generative-ui-v1): pressing "Parla" with some text in the box no longer loses it: the voice session used the box for the transcript and emptied it at the end; the typed text now comes back when the session closes (also if it fails to start); the "Parla" pill no longer looks disabled while there is text
-- **changed** (features-2612/generative-ui-v1): removed the styles and code left unused by the restyle (old footer rules, launcher close-icon animations, unused tokens, the always-zero close-button height)
-- **fixed** (features-2612/generative-ui-v1): a widget with its own theme colors (themeColor, themeForegroundColor or themeColorOpacity different from the default) keeps the conversation, home and conversations-list headers in its theme gradient and foreground color, and the voice indicator in its theme color, as before the restyle; the new white and dark headers are only for widgets with the default colors
-- **fixed** (features-2612/generative-ui-v1): AI agent answers in a bubble of the received color when bubbleReceivedBackground is customized (no bubble with the default), in the customized received text color and font size when those are set
-- **changed** (features-2612/generative-ui-v1): the design tokens are written in their own style element, placed before the customer's stylesheet (cssSource): a customer theme file can now change every --td-* token, theme color and bubbles included, without !important; values that could break out of the CSS rule are ignored; the token defaults have no specificity (:where), because launch.js loads the widget stylesheet at the end of the iframe body, after the tokens and the customer's file
-- **fixed** (features-2612/generative-ui-v1): the redesigned conversation and home headers keep the classes they had before (.c21-header, .c21-header-button, .c21-title), so the customers' stylesheets (cssSource) written for them keep working; the old .c21-header layout rules skip them
-- **fixed** (features-2612/generative-ui-v1): a project that still sends the old default colors (e.g. themeColor #2a6ac1 saved by older dashboards) gets the whole new look: the old defaults become the new ones (#2B50E8, #F4F6FA, #1A2234) before they are used, instead of the new layout with the old blue on bubbles, send and buttons
+# 5.5.0-rc7
+- **bug-fixed** (features-2612/widget-prechat-flash): the prechat form no longer flashes before a new conversation opens (Design Studio test, single conversation): a loading spinner shows instead
 
-# 5.4.2
+# 5.5.0-rc6
+- **changed** (features-2612/generative-ui-v1): the message box no longer turns blue while typing, only a slightly darker grey border
+- **bug-fixed** (features-2612/generative-ui-v1): profile photos asked once and remembered for 24 hours: a missing photo gives at most one 404 per day
+
+# 5.5.0-rc5
+- **changed** (features-2612/generative-ui-v1): one style for every received message, chatbot or operator: plain text, no bubble or name (bubble only with a customized received color)
+
+# 5.5.0-rc4
+- **changed** (features-2612/generative-ui-v1): new look from design tokens (--td-*): Inter font, accent #1359BD, 20px panel corners; customized colors, fonts and customer CSS keep working
+- **changed** (features-2612/generative-ui-v1): home with a band in the theme color, welcome in Inter 28px, "Nuova conversazione" card with send arrow, reply time, available agents and recent conversations
+- **changed** (features-2612/generative-ui-v1): conversation header and launcher restyled, vertical theme gradient, unread badge on the launcher
+- **changed** (features-2612/generative-ui-v1): messages as in ChatGPT: light blue user bubble, AI answers as plain text, Inter 14px, cleaner markdown
+- **changed** (features-2612/generative-ui-v1): composer in one card: attach and emoji on the left, mic and voice/send on the right; "Chiudi chat" next to Powered by
+- **changed** (features-2612/generative-ui-v1): recording with red dot and timer, restyled audio preview, scroll to bottom button as in ChatGPT
+- **changed** (features-2612/generative-ui-v1): department choice, pre-chat form and all conversations aligned to the mockups: new titles and texts, simple rows, close button in the bar
+- **added** (features-2612/generative-ui-v1): search, open/closed sections and "Nuova conversazione" button in all conversations
+- **bug-fixed** (features-2612/generative-ui-v1): avatar initials at most 2 and always white
+- **bug-fixed** (features-2612/generative-ui-v1): conversation times in the widget language ("2 min fa", "adesso")
+- **bug-fixed** (features-2612/generative-ui-v1): single focus line on "Nuova conversazione"; "vedi tutte" works again
+- **bug-fixed** (features-2612/generative-ui-v1): voice mode keeps the typed text and the message layout; microphone no longer stays on after a quick click
+- **bug-fixed** (features-2612/generative-ui-v1): emoji picker no longer cut; audio waveform in the theme color
+- **added** (features-2612/generative-ui-v1): new translation keys for voice, recording, department, pre-chat form and search (it, en, es, fr)
+
+# 5.5.0-rc3
+- **changed** (features-2612/multiple-attachments): tapping an image opens it full screen inside the widget, white background and close button top right (no more new browser tab)
+- **bug-fixed** (features-2612/multiple-attachments): the full screen image appears only when fully loaded, with a loading indicator: no more cut or flickering photo
+- **bug-fixed** (features-2612/multiple-attachments): image url and name escaped in the full screen preview
+- **bug-fixed** (features-2612/multiple-attachments): send button of the attachment preview aligned with the message box
+- **bug-fixed** (features-2612/multiple-attachments): attachment list and close labels translated in the messages
+
+# 5.5.0-rc2
+- **bug-fixed** (features-2612/multiple-attachments): an image spanning two columns in the attachments grid fills its tile
+- **changed** (features-2612/multiple-attachments): attachment preview like WhatsApp: the image always fits, thumbnails shrink to the available width (no horizontal scroll bar), delete icon on the selected thumbnail
+
+# 5.5.0-rc1
+- **added** (features-2612/multiple-attachments): up to 10 attachments in one message (choose, drop or paste), sent like emails with `attributes.attachments`
+- **added** (features-2612/multiple-attachments): preview with thumbnails to remove or add files; image grid and file cards in the messages, inbound emails included
+- **bug-fixed** (features-2612/multiple-attachments): several dropped or pasted files are kept together; no more "undefined" in a file sent without a caption
+
+# 5.4.2-rc1
 - **bug-fixed**: voice mode shows "Listening..." only once, in the message box
 - **bug-fixed**: no send button in voice mode, so a voice message can no longer be sent twice
 - **bug-fixed**: the voice transcript clears once the message is sent
 - **bug-fixed**: starting or closing voice mode keeps the last messages in view
 - **bug-fixed**: no new message beep while recording an audio message or in voice mode
 
-# 5.4.1
+# 5.4.1-rc1
 - **bug-fixed**: a stored token the server no longer accepts (e.g. after the signing key is rotated) no longer makes the widget disappear for good: the visitor starts over as a new anonymous visitor; banned visitors are still hidden
 
+# 5.4.0-rc4
+- **changed**: the icons across the widget now share one look and sit in the middle of their buttons
 
-# 5.4.0
-- **added**: support to angular 22 engine
-- **changed**: icons set
+# 5.4.0-rc3
+- **added**: with interruption on, the flow can set how much the assistant lowers its voice while you talk over it, how long it waits after you stop before the volume comes back, and the longest time the volume stays lowered (Voice settings in the Design Studio). Without them it keeps 15%, 1.2 s and 6 s
 
-# 5.3.3
-- **added**: with interruption on, the flow can set how much the assistant lowers its voice while you talk over it, how long it waits after you stop before the volume comes back, and the longest time the volume stays lowered (Voice settings in the Design Studio, sent by the speech proxy). Without them it keeps 15%, 1.2 s and 6 s
+# 5.4.0-rc2
+- **added**: ANGULAR 22
 
-# 5.3.2
+# 5.4.0-rc1
+- **added**: ANGULAR 20 
 
 # 5.3.2-rc1
 - **bug fixed**: a new guest could reopen and write in the conversation of a previous guest in the same browser (e.g. after the host site ran `localStorage.clear()`). The stored `recipientId` is now bound to the user that owns it (`recipientIdOwner`) and is discarded when another user is authenticated, after an anonymous sign-in, on `logOut()` and when the logged user changes
@@ -135,39 +116,60 @@
 - **changed**: the voice-note button stays hidden while a live voice conversation is in progress
 - **changed**: audio controls are easier to use with a keyboard or a screen reader, and their labels follow the widget language
 - **bug fixed**: a brand-new chat no longer looks archived, so you can write and send the first message
+# 5.2.4-rc3
+- **bug fixed**: uploadService and tiledeskRequestSerivce cannot able to get tiledeskToken until widget is opened 
 
-# 5.2.3
-- **changed**: added "source" parameter to URL preview
+# 5.2.4-rc2
+- **changed**: **Stream audio** — message attributes use `voice_mode` instead of `voiceStreaming`. It is `false` by default, including on widget start even if storage still had `true`, and `true` only while a voice session is active. After the attributes are built they are written back to storage so the flag stays in sync.
 
-# 5.2.1
-- **bug fixed**: prevent avatar display when audio stream is active in conversation content
-- **changed**: refined message margin logic and updated widget/firebase configuration for local development
-- **changed**: simplified textarea background color and removed unused image in conversation footer
-- **changed**: updated `remoteConfigUrl` settings for widget configuration
-- **changed**: switched Docker builder stage base image to `node:20.12.2-bookworm-slim`
-- **changed**: upgraded Angular and build tool dependencies to align with version 5.2.1
-- **changed**: cleaned up and enhanced unit tests for conversation and audio components
-- **added**: integrated Playwright for end-to-end testing
-- **added**: comprehensive accessibility documentation for the Tiledesk Web Widget
-
-# 5.2.0 
-
-# 5.1.32-rc13
-- **added**: VAD speech state events (`speechStart$`, `speechEnd$`) to improve UI/state transitions around user speech
-- **changed**: stream audio footer UI — stream button expands into a “Terminate” pill with animated level bars driven by mic intensity; recorder icon hidden while streaming; textarea width adjusted while streaming
-- **changed**: `StreamAudioSpectrum` — consolidated stream spectrum + stream button visuals into a single component with improved silence vs speaking handling and volume-driven bar heights
-- **changed**: conversation layout while streaming — adjusted received bubble sizing (`fullSizeMessage`) and loading spinner spacing (`fullSize`) for full-width stream mode
+# 5.2.4-rc1
+- **changed**: **Stream audio** — the voice session config sent to the speech proxy now includes `voiceStreaming: true` in message attributes (same attribute set as a normal Chat21 message). The proxy can mark the utterance it publishes on the conversation as coming from voice streaming.
 
 
+# 5.2.2-rc5
+- **added**: **Stream audio** — barge-in: when the chatbot's flow enables it (Voice settings → Barge-in), the user can interrupt the bot while it is speaking. The bot's voice drops as soon as the user starts talking and stops once the speech proxy recognises real words; a cough or noise only dips it for a moment. Requires the speech proxy with barge-in support; with barge-in off nothing changes.
+- **bug-fixed**: the production build compiles again with `strictTemplates` enabled (template type fixes only).
 
-# 5.1.35
-- **bug fixed**: updated url preview, added displayed fields
+# 5.2.2-rc4
+- **changed**: keyboardVolume sets to 0 by default
 
-# 5.1.34
-- **bug fixed**: if last message is ulr_preview shows previous message buttons
+# 5.2.2-rc3
+- **bug-fixed**: **Stream audio** — incoming word-stream / karaoke animation no longer replays on already received bubbles (including the last incoming message or bubbles that share the same text). Animation runs only on bot messages that arrive after the current stream session starts.
+- **changed**: **Stream audio** — word-stream and karaoke are rendered inside `chat-text` so animated messages keep the original typography and padding.
+- **bug-fixed**: hide the audio recorder footer button while stream audio is active or connecting.
+- **changed**: widget visibility and auto-authentication now require `botRulesEnabled` when bot rules are present.
 
 # 5.1.33
 - **bug fixed**: widget not loaded because blob block loading in lauch.js
+
+# 5.2.2-rc2
+- **bug-fixed**: added stringToBoolean for closeChatInConversation env variable
+
+# 5.2.2-rc1
+- **added**:  added "source" parameter to URL preview
+
+# 5.1.34-rc2
+- **added**: updated url preview, added displayed fields
+
+# 5.1.34-rc1
+- **added**: onPageChangeVisibilityDesktop:'open' and 'onPageChangeVisibilityMobile: 'open' in chatbot-panel.html file
+
+# 5.1.33-rc12
+- **bug-fixed**: if last message is ulr_preview shows previous message buttons
+
+# 5.1.33-rc11
+- **changed**: **Stream audio** — updated the streaming/voice-mode footer icon.
+- **added**: **Stream audio** — tooltip on the stream button (i18n key `STREAM_AUDIO`, e.g. “Use voice mode”) via SVG `<title>` and `aria-label`.
+
+# 5.1.33-rc10
+- **bug-fixed**: fixed bug with knowledge base json sources without URLs
+
+# 5.1.33-rc9
+- **changed**: **Conversation footer** — accessibility-focused markup (ARIA roles/labels, live regions, semantic send control), stream-audio layout (wrapper + voice mode: hide attach/emoji while streaming, inline status, stream button + spectrum), optional **Close chat** action when `closeChatInConversation` is enabled; emoji restriction alert uses assertive live region semantics.
+- **bug-fixed**: **`getConversationDetail` Tiledesk fallback** — when `getMyRequests()` rejects, the conversation is treated as archived (`isConversationArchived = true`) and the handler returns immediately instead of resetting state from an empty fallback payload.
+- **bug-fixed**: **`VoiceService`** — skip Web Audio `createMediaStreamSource` when the `MediaStream` has no audio tracks (avoids `InvalidStateError` under mocked `getUserMedia` in unit tests and edge browsers).
+- **bug-fixed**: **`TtsAudioPlaybackCoordinator`** — avoid emitting a duplicate `isTTSPlaying$` `true` when preempting an already-playing owner (keeps emission sequence stable for consumers).
+- **bug-fixed**: **Unit tests** — aligned `BubbleMessageComponent` specs with `calcImageSize` + DI mocks; `AudioSyncComponent` spec module setup (`declarations` + `CommonModule`) and TTS streaming call expectations; `VoiceService` specs with realistic mic streams and updated expectations for proxy `listening` / `barge_in` (no `setAudioMuted` on those paths); `TtsAudioPlaybackCoordinator` `stopAll` test asserts `_stopAll$` broadcast via spy; `ConversationComponent` spec for Tiledesk error path.
 
 # 5.1.33-rc7
 - **added**: added more URL source types in kb_json_sources
@@ -192,6 +194,22 @@
 
 # 5.1.32-rc14
 - **changed**: minor ui fixed
+
+# 5.2.3
+- **changed**: added "source" parameter to URL preview
+
+# 5.2.1
+- **bug fixed**: prevent avatar display when audio stream is active in conversation content
+- **changed**: refined message margin logic and updated widget/firebase configuration for local development
+- **changed**: simplified textarea background color and removed unused image in conversation footer
+- **changed**: updated `remoteConfigUrl` settings for widget configuration
+- **changed**: switched Docker builder stage base image to `node:20.12.2-bookworm-slim`
+- **changed**: upgraded Angular and build tool dependencies to align with version 5.2.1
+- **changed**: cleaned up and enhanced unit tests for conversation and audio components
+- **added**: integrated Playwright for end-to-end testing
+- **added**: comprehensive accessibility documentation for the Tiledesk Web Widget
+
+# 5.2.0 
 
 # 5.1.32-rc13
 - **added**: VAD speech state events (`speechStart$`, `speechEnd$`) to improve UI/state transitions around user speech

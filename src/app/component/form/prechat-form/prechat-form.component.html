@@ -8,7 +8,7 @@
     <div class="c21-header td-header td-light-header td-page-header">
         <!-- with a single conversation there is no home to go back to: only the close button -->
         @if (!g.singleConversation) {
-            <button type="button" [attr.aria-label]="g.PREV_CONVERSATIONS || 'Back'"
+            <button type="button" [attr.aria-label]="g.BACK || 'Back'"
                 class="td-page-btn c21-header-button c21-button-clean"
                 (click)="returnClosePage()">
                 <chat-icon name="chevron-left" class="icon-lg"></chat-icon>

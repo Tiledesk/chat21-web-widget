@@ -120,6 +120,7 @@ export class Globals {
   YOUR_RATING_HAS_BEEN_RECEIVED: string;
   CLOSE: string;
   PREV_CONVERSATIONS: string;
+  BACK: string;
   YOU: string;
   SHOW_ALL_CONV: string;
   START_A_CONVERSATION: string;
@@ -275,8 +276,8 @@ export class Globals {
     this.isOpen = false;
     /** start from Home or Conversation */
     this.startFromHome = true;
-    /** check open/close modal prechatform if g.preChatForm is true  */
-    this.isOpenPrechatForm = true;
+    /** check open/close modal prechatform if g.preChatForm is true: closed until startUI() / onNewConversation() open it */
+    this.isOpenPrechatForm = false;
     /** show/hide all rating chat */
     this.isOpenStartRating = false;
     /** The TileDesk project id. Find your TileDesk ProjectID in the
@@ -557,6 +558,7 @@ export class Globals {
       'calloutTitle': this.calloutTitle, 'calloutMsg': this.calloutMsg,
       'calloutTimer': this.calloutTimer, 'calloutStaus': this.calloutStaus,
       'channelType': this.channelType,
+      'closeChatInConversation': this.closeChatInConversation,
       'dynamicWaitTimeReply': this.dynamicWaitTimeReply,
       'fontSize': this.fontSize, 'fontFamily': this.fontFamily, 
       'fullscreenMode': this.fullscreenMode,

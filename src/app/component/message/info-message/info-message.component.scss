@@ -25,7 +25,7 @@
 
     a {
         word-break: break-all;
-        color: #3880ff !important;
+        color: var(--td-accent, #1359BD) !important; // 5.8:1 on the light blue (#3880ff was 3.2:1, WCAG 1.4.3)
     }
 }
 

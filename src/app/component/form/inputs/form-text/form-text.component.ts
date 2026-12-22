@@ -22,10 +22,28 @@ export class FormTextComponent implements OnInit, OnDestroy {
   @ViewChild('div_input') input: ElementRef;
   form: FormGroup<any>;
   inputType: string = 'text'
+  private valueChangesSub?: Subscription;
 
   get fieldBaseId(): string {
     const raw = this.element?.name || this.controlName || 'field';
     return 'c21-prechat-' + String(raw).replace(/[^a-zA-Z0-9_-]/g, '_');
+  }
+
+  /**
+   * autocomplete token from the field name, so browsers and assistive tools can fill it in
+   * (WCAG 1.3.5): userFullname -> name, userEmail -> email, phone -> tel...
+   * null for the fields we cannot recognise.
+   */
+  get autocompleteToken(): string | null {
+    const n = String(this.element?.name || this.controlName || '').toLowerCase().replace(/[^a-z]/g, '');
+    if (!n) { return null; }
+    if (n.includes('email') || n.includes('mail')) { return 'email'; }
+    if (/(phone|tel|mobile|cellulare|telefono|cell)/.test(n)) { return 'tel'; }
+    if (/(firstname|givenname)/.test(n)) { return 'given-name'; }
+    if (/(lastname|surname|familyname|cognome)/.test(n) && !n.includes('nomecognome')) { return 'family-name'; }
+    if (/(fullname|^name$|nomecognome)/.test(n)) { return 'name'; }
+    if (/(company|organization|organisation|azienda|societa)/.test(n)) { return 'organization'; }
+    return null;
   }
 
   get errorsId(): string {
@@ -47,7 +65,6 @@ export class FormTextComponent implements OnInit, OnDestroy {
     }
     return this.form.controls[name].invalid ? 'true' : 'false';
   }
-  private valueChangesSub?: Subscription;
 
   constructor(private rootFormGroup: FormGroupDirective,
               private elementRef: ElementRef) { }

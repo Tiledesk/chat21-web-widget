@@ -87,7 +87,7 @@ export class ListAllConversationsComponent implements OnInit, OnDestroy, AfterVi
   }
 
   public initTranslations() {
-    const keysConversation = ['CLOSED'];
+    const keysConversation = ['CLOSED', 'UNREAD_MESSAGES'];
     this.translationMapConversation = this.customTranslateService.translateLanguage(keysConversation);
     this.translationMap = this.customTranslateService.translateLanguage(['PREV_CONVERSATIONS', 'SEARCH_CONVERSATIONS', 'CONVERSATIONS_OPEN', 'CONVERSATIONS_CLOSED', 'NO_CONVERSATIONS_FOUND']);
   }

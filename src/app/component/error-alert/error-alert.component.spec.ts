@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { By } from '@angular/platform-browser';
 
 import { CustomTranslateService } from 'src/chat21-core/providers/custom-translate.service';
@@ -22,6 +23,8 @@ describe('ErrorAlertComponent', () => {
     await TestBed.configureTestingModule({
       declarations: [ErrorAlertComponent],
       providers: [{ provide: CustomTranslateService, useValue: translateStub }],
+      // chat-icon belongs to another module: not under test here
+      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ErrorAlertComponent);
@@ -50,6 +53,11 @@ describe('ErrorAlertComponent', () => {
       const content = fixture.debugElement.query(By.css('.alert-content')).nativeElement as HTMLElement;
       expect(content.textContent?.trim().length).toBeGreaterThan(0);
       expect(fixture.nativeElement.querySelector('#alert-container')).toBeTruthy();
+    });
+
+    it('is announced by screen readers (role alert, WCAG 4.1.3)', () => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('#alert-container').getAttribute('role')).toBe('alert');
     });
   });
 

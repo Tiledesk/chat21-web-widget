@@ -203,7 +203,9 @@ export function avatarPlaceholder(name: string) {
 
 
 export function setColorFromString(str: string) {
-  const arrayBckColor = ['#fba76f', '#80d066', '#73cdd0', '#ecd074', '#6fb1e4', '#f98bae'];
+  // same hues, darker: the white initials are at least 4.6:1 (WCAG 1.4.3); were 1.5-2.3:1
+  // (was '#fba76f', '#80d066', '#73cdd0', '#ecd074', '#6fb1e4', '#f98bae')
+  const arrayBckColor = ['#AF5F29', '#3F8428', '#2C8083', '#8A7220', '#2B79B6', '#D13B6B'];
   let num = 0;
   if (str) {
     const code = str.charCodeAt((str.length - 1));

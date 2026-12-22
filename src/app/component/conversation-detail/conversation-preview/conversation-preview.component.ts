@@ -1,6 +1,7 @@
-import { Component, ElementRef, EventEmitter, HostListener, Input, OnInit, Output, ViewChild, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ElementRef, EventEmitter, HostListener, Input, OnChanges, OnInit, Output, SimpleChanges, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
-import { MIN_WIDTH_IMAGES } from 'src/app/utils/constants';
+import { MAX_ATTACHMENTS, MIN_WIDTH_IMAGES } from 'src/app/utils/constants';
+import { formatFileSize, isImageMime, PendingAttachment } from 'src/chat21-core/utils/utils-attachments';
 import { LoggerService } from 'src/chat21-core/providers/abstract/logger.service';
 import { LoggerInstance } from 'src/chat21-core/providers/logger/loggerInstance';
 
@@ -11,21 +12,28 @@ import { LoggerInstance } from 'src/chat21-core/providers/logger/loggerInstance'
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class ConversationPreviewComponent implements OnInit {
+export class ConversationPreviewComponent implements OnInit, OnChanges {
   @ViewChild('divPreview') public scrollMe: ElementRef;
 
   @Input() textInputTextArea: string;
-  @Input() attachments: Array<{ file: Array<any>, metadata: {}}>;
+  @Input() attachments: PendingAttachment[] = [];
   @Input() baseLocation: string;
   @Input() translationMap: Map< string, string>;
   @Input() stylesMap: Map<string, string>;
+  @Input() fileUploadAccept: string;
   @Output() onSendAttachment = new EventEmitter<any>();
   @Output() onCloseModalPreview = new EventEmitter();
+  /** altri file scelti dall'anteprima (stesso controllo di tipo, dimensione e numero del footer) */
+  @Output() onAddAttachments = new EventEmitter<File[]>();
+  /** indice dell'allegato da togliere */
+  @Output() onRemoveAttachment = new EventEmitter<number>();
 
   public hideHeaderCloseButton: Boolean = false;
-  public arrayFiles = [];
-  public fileSelected: any;
-  public file_extension: string;
+  readonly MAX_ATTACHMENTS = MAX_ATTACHMENTS;
+  /** allegati pronti per la vista (miniature, nome, estensione, dimensione) */
+  public items: Array<{ name: string, isImage: boolean, src: any, ext: string, size: string, metadata: any }> = [];
+  public selectedIndex = 0;
+  public sizeImage: { width: number, height: number };
 
   /**TEXT AREA PARAMETER */
   // public textInputTextArea: string = '';
@@ -42,21 +50,82 @@ export class ConversationPreviewComponent implements OnInit {
   firstScroll = true;
   // ========= end:: gestione scroll view messaggi ======= //
 
-  sizeImage : { width: number, height: number}
-
   public logger: LoggerService = LoggerInstance.getInstance()
   constructor(private sanitizer: DomSanitizer) { }
 
   ngOnInit() {
     this.logger.log('[LOADER-PREVIEW-PAGE] Hello!', this.textInputTextArea);
     this.setFocusOnId('chat21-main-message-context-preview')
-    // this.selectedFiles = this.files;
-    for (let i = 0; i < this.attachments.length; i++) {
-      this.logger.log('[LOADER-PREVIEW-PAGE] ngOnInit', this.attachments[i])
-      this.readAsDataURL(this.attachments[i]); //GABBBBBBB
-      //this.fileChange(this.files[i]);
+    this.buildItems();
+  }
+
+  ngOnChanges(changes: SimpleChanges) {
+    if (changes['attachments'] && !changes['attachments'].firstChange) {
+      const prevLength = changes['attachments'].previousValue?.length ?? 0;
+      this.buildItems();
+      // nuovi file aggiunti: si mostra il primo dei nuovi
+      if (this.items.length > prevLength) {
+        this.select(prevLength);
+      }
     }
-    
+  }
+
+  get selected() {
+    return this.items[this.selectedIndex];
+  }
+
+  get canAddMore(): boolean {
+    return this.items.length < MAX_ATTACHMENTS;
+  }
+
+  private buildItems() {
+    this.items = (this.attachments || []).map(att => {
+      const type: string = att.metadata?.type || att.file?.type || '';
+      const name: string = att.metadata?.name || att.file?.name || '';
+      const isSvg = type.startsWith('image') && type.includes('svg');
+      const isImage = isImageMime(type) || isSvg;
+      const src = isSvg ? this.sanitizer.bypassSecurityTrustUrl(att.metadata.src) : att.metadata?.src;
+      const dot = name.lastIndexOf('.');
+      return {
+        name,
+        isImage,
+        src,
+        ext: dot > 0 ? name.substring(dot + 1) : '',
+        size: formatFileSize(att.metadata?.size ?? att.file?.size),
+        metadata: { ...att.metadata, src },
+      };
+    });
+    if (this.selectedIndex >= this.items.length) {
+      this.selectedIndex = Math.max(0, this.items.length - 1);
+    }
+    this.updateSize();
+  }
+
+  select(index: number) {
+    if (index < 0 || index >= this.items.length) return;
+    this.selectedIndex = index;
+    this.updateSize();
+  }
+
+  remove(index: number, event?: Event) {
+    event?.stopPropagation();
+    this.onRemoveAttachment.emit(index);
+  }
+
+  onAddFiles(event: any) {
+    const files: File[] = Array.from(event?.target?.files ?? []);
+    if (files.length > 0) {
+      this.onAddAttachments.emit(files);
+    }
+    // permette di scegliere di nuovo lo stesso file
+    if (event?.target) {
+      event.target.value = '';
+    }
+  }
+
+  private updateSize() {
+    const item = this.selected;
+    this.sizeImage = item?.isImage ? this.getMetadataSize({ ...item.metadata }) : undefined;
   }
 
   /**
@@ -100,78 +169,6 @@ export class ConversationPreviewComponent implements OnInit {
     }
     
     return sizeImage; // h.toString();
-  }
-  
-
-  readAsDataURL(attachment: any) {
-    this.logger.log('[LOADER-PREVIEW-PAGE] readAsDataURL file', attachment);
-    
-    if((attachment.file.type.startsWith("image")) && (!attachment.file.type.includes("svg"))){
-      // ---------------------------------------------------------------------
-      // USE CASE IMAGE
-      // ---------------------------------------------------------------------
-      this.logger.log('[LOADER-PREVIEW-PAGE] - readAsDataURL - USE CASE IMAGE - IMAGE ', attachment);
-      if(!this.fileSelected){
-        this.fileSelected = Object.assign({}, this.attachments[0].metadata)
-        // this.fileSelected = Object.assign(this.fileSelected, this.getMetadataSize(this.fileSelected))
-        this.sizeImage = this.getMetadataSize(this.fileSelected)
-
-      }
-    } else if ((attachment.file.type.startsWith("image")) && (attachment.file.type.includes("svg"))){
-      // ---------------------------------------------------------------------
-      // USE CASE SVG
-      // ---------------------------------------------------------------------
-      this.logger.log('[LOADER-PREVIEW-PAGE] - readAsDataURL - USE CASE SVG - SVG ', attachment);
-      attachment.metadata.src = this.sanitizer.bypassSecurityTrustUrl(attachment.metadata.src)
-      if(!this.fileSelected){
-        this.fileSelected = Object.assign({}, this.attachments[0].metadata)
-        // this.fileSelected = Object.assign(this.fileSelected, this.getMetadataSize(this.fileSelected))
-        this.sizeImage = this.getMetadataSize(this.fileSelected)
-      }
-    }else if(!attachment.file.type.startsWith("image")){
-      // ---------------------------------------------------------------------
-      // USE CASE FILE
-      // ---------------------------------------------------------------------
-      this.logger.log('[LOADER-PREVIEW-PAGE] - readAsDataURL - USE CASE FILE - FILE ', attachment);
-      this.logger.log('[LOADER-PREVIEW-PAGE] - readAsDataURL - USE CASE FILE - FILE TYPE', attachment.file.type);
-      this.file_extension = attachment.file.name.substring(attachment.file.name.lastIndexOf('.') + 1, attachment.file.name.length) || attachment.file.name;
-      this.createFile(attachment);
-    }
-  }
-
-  async createFile(attachment) {
-    const that = this
-    let response = await fetch( that.baseLocation + '/assets/images/file-alt-solid.png');
-    let data = await response.blob();
-    let file_temp = new File([data], attachment.file.name);
-    this.logger.log('[LOADER-PREVIEW-PAGE] - createFile file - file', file_temp);
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      const imageXLoad = new Image;
-      this.logger.debug('[LOADER-PREVIEW-PAGE] onload ', imageXLoad);
-      imageXLoad.src = reader.result.toString();
-      imageXLoad.title = attachment.file.name;
-      imageXLoad.onload = function () {
-        const metadata = {
-          'name': imageXLoad.title,
-          'src': that.sanitizer.bypassSecurityTrustUrl(imageXLoad.src),
-          'width': '80',
-          'height': '106',
-          'type': attachment.metadata.type,
-          'uid': attachment.metadata.uid
-        };
-
-        that.logger.debug('[LOADER-PREVIEW-PAGE] OK: ', metadata);
-        that.arrayFiles.push({metadata});
-        if (!that.fileSelected) {
-          that.fileSelected = Object.assign({}, metadata)
-          // that.fileSelected = Object.assign(that.fileSelected, that.getMetadataSize(that.fileSelected))
-          that.sizeImage = that.getMetadataSize(that.fileSelected);
-        }
-      };
-    }
-
-    reader.readAsDataURL(file_temp);
   }
 
 
@@ -273,7 +270,8 @@ export class ConversationPreviewComponent implements OnInit {
       if (target) {
         this.textInputTextArea = target.value;
       }
-      if (this.textInputTextArea && this.textInputTextArea.trim() !== '') {
+      // gli allegati sono già il contenuto: si invia anche senza didascalia
+      if (this.items.length > 0) {
         this.onSendAttachment.emit(this.textInputTextArea);
         this.restoreTextArea();
       }
@@ -302,6 +300,7 @@ export class ConversationPreviewComponent implements OnInit {
 
   onSendPressed(event){
     this.logger.debug('[LOADER-PREVIEW] onSendPressed', event)
+    if (this.items.length === 0) return;
     this.onSendAttachment.emit(this.textInputTextArea)
   }
 

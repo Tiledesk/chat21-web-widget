@@ -14,7 +14,8 @@ import { ConversationModel } from 'src/chat21-core/models/conversation';
 
 // utils
 import { v4 as uuidv4 } from 'uuid';
-import { HEADER_MENU_OPTION, LOCALSTORAGE_KEYS, UID_SUPPORT_GROUP_MESSAGES } from 'src/app/utils/constants';
+import { HEADER_MENU_OPTION, LOCALSTORAGE_KEYS, MAX_ATTACHMENTS, UID_SUPPORT_GROUP_MESSAGES } from 'src/app/utils/constants';
+import { PendingAttachment } from 'src/chat21-core/utils/utils-attachments';
 import { CHANNEL_TYPE, INFO_MESSAGE_TYPE, MSG_STATUS_SENT, TYPE_MSG_TEXT } from 'src/chat21-core/utils/constants';
 import { getDateDifference } from 'src/chat21-core/utils/utils';
 import { isJustRecived, isUserBanned } from 'src/chat21-core/utils/utils-message';
@@ -112,7 +113,7 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
   isFileSelected: Boolean = false;
 
   isOpenAttachmentPreview: Boolean = false;
-  attachments: Array<{ file: Array<any>, metadata: {}}>
+  attachments: PendingAttachment[]
 
   // availableAgentsStatus = false; // indica quando è impostato lo stato degli agenti nel subscribe
   messages: Array<MessageModel> = [];
@@ -244,7 +245,8 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
       'CLOSE_CHAT',
       'RESTART',
       'LOGOUT',
-      'OPEN_DETAIL'
+      'OPEN_DETAIL',
+      'OPEN_IN_NEW_WINDOW'
     ];
 
     const keysFooter = [
@@ -271,6 +273,7 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
       'STREAM_AUDIO',
       'STREAM_AUDIO_SHORT',
       'AUDIO_RECORDING_RELEASE',
+      'AUDIO_RECORDING_PRESS_TO_STOP',
       'MAX_ATTACHMENT'
     ];
 
@@ -296,7 +299,15 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
       'CAROUSEL_PREVIOUS',
       'CAROUSEL_NEXT',
       'CAROUSEL_LABEL',
-      'CAROUSEL_SLIDE_LABEL'
+      'CAROUSEL_SLIDE_LABEL',
+      'MESSAGE_SENDER_YOU',
+      'LABEL_WRITING',
+      'IMAGE_NOT_AVAILABLE',
+      'MESSAGE_STATUS_SENDING',
+      'MESSAGE_STATUS_SENT',
+      'MESSAGE_STATUS_DELIVERED',
+      'ATTACHMENTS_LABEL',
+      'CLOSE'
     ];
 
     const keysPreview= [
@@ -305,7 +316,9 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
       'LABEL_PLACEHOLDER',
       'LABEL_PREVIEW',
       'BUTTON_CLOSE_PREVIEW',
-      'BUTTON_SEND_MESSAGE'
+      'BUTTON_SEND_MESSAGE',
+      'BUTTON_ADD_ATTACHMENT',
+      'BUTTON_REMOVE_ATTACHMENT'
     ];
 
     const keysCloseChatDialog= [
@@ -534,22 +547,26 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
       return this.isConversationArchived;
     }
 
-    //   //FALLBACK TO TILEDESK
-    const requests_list = await this.tiledeskRequestService.getMyRequests().catch(err => {
+    // FALLBACK TO TILEDESK
+    let requests_list: { requests: any[] };
+    try {
+      requests_list = await this.tiledeskRequestService.getMyRequests();
+    } catch (err) {
       this.logger.error('[CONV-COMP] getConversationDetail: error getting request from Tiledesk', err);
-      this.isConversationArchived=true
-      return { requests: [] }
-    });
+      this.isConversationArchived = true;
+      return this.isConversationArchived;
+    }
+
     if (requests_list && requests_list.requests.length > 0) {
       this.logger.debug('[CONV-COMP] getConversationDetail: request exist on Tiledesk', requests_list);
-      let conversation = requests_list.requests.find((request)=> request.request_id === this.conversationId)
-      if(conversation){
-        this.isConversationArchived = false
-        return this.isConversationArchived
+      const conversation = requests_list.requests.find((request) => request.request_id === this.conversationId);
+      if (conversation) {
+        this.isConversationArchived = false;
+        return this.isConversationArchived;
       }
       this.logger.debug('[CONV-COMP] getConversationDetail: request NOT EXIST on Tiledesk', requests_list);
-      this.isConversationArchived = true
-      return this.isConversationArchived
+      this.isConversationArchived = true;
+      return this.isConversationArchived;
     }
 
     // Not found in the live list, the archived list, or Tiledesk's request list at all —
@@ -1388,8 +1405,19 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
   /** CALLED BY: conv-preview component */
   onSendAttachment(messageText: string){
     this.isOpenAttachmentPreview = false
-    this.conversationFooter.uploadSingle(this.attachments[0].metadata, this.attachments[0].file, messageText)
-    // send message to footer-component
+    // tutti gli allegati in un solo messaggio (attributes.attachments)
+    this.conversationFooter.uploadAttachments(this.attachments || [], messageText)
+  }
+  /** CALLED BY: conv-preview component: altri file scelti dall'anteprima */
+  onAddAttachments(files: FileList | File[]){
+    this.conversationFooter.detectFiles({ target: { files } })
+  }
+  /** CALLED BY: conv-preview component: toglie un allegato; se non ne restano chiude l'anteprima */
+  onRemoveAttachment(index: number){
+    this.attachments = (this.attachments || []).filter((_, i) => i !== index)
+    if (this.attachments.length === 0) {
+      this.onCloseModalPreview()
+    }
   }
   /** CALLED BY: conv-preview component */
   onCloseModalPreview(){
@@ -1443,8 +1471,18 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
   /** CALLED BY: conv-footer component */
   onAttachmentFileButtonClicked(event: any){
     this.logger.debug('[CONV-COMP] onAttachmentButtonClicked::::', event)
-    this.attachments = event.attachments
-    this.textInputTextArea= event.message
+    if (this.isOpenAttachmentPreview && this.attachments?.length) {
+      // anteprima già aperta (aggiungi, trascina o incolla): si accoda fino al massimo
+      const merged = [...this.attachments, ...(event.attachments || [])]
+      if (merged.length > MAX_ATTACHMENTS) {
+        window.dispatchEvent(new CustomEvent('tooltipErrorMessage', { detail: { error: true, keyMessage: 'MAX_ATTACHMENTS_COUNT' } }));
+        setTimeout(() => window.dispatchEvent(new CustomEvent('tooltipErrorMessage', { detail: { error: false, message: '', keyMessage: null } })), 5000);
+      }
+      this.attachments = merged.slice(0, MAX_ATTACHMENTS)
+    } else {
+      this.attachments = event.attachments
+      this.textInputTextArea= event.message
+    }
     this.logger.debug('[CONV-COMP] onAttachmentButtonClicked::::', this.textInputTextArea)
     this.isOpenAttachmentPreview = true
   }

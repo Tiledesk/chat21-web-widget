@@ -16,7 +16,8 @@ export class ConversationAudioRecorderComponent {
 
   @Input() stylesMap: Map<string, string>;
   @Input() translationMap: Map<string, string>;
-  @Output() startRecordingEvent = new EventEmitter<void>();
+  /** 'hold': mouse, touch or Space held down; 'toggle': one press to start, one to stop (Enter, screen readers, switches) */
+  @Output() startRecordingEvent = new EventEmitter<'hold' | 'toggle'>();
   @Output() deleteRecordingEvent = new EventEmitter<void>();
   @Output() endRecordingEvent = new EventEmitter<Blob | null>();
   @Output() sendRecordingEvent = new EventEmitter<Blob | null>();
@@ -38,6 +39,12 @@ export class ConversationAudioRecorderComponent {
   private releasedEarly = false;
   /** The recording was too short: stop the microphone and throw it away. */
   private discardOnStop = false;
+  /** how the current recording was started */
+  private startMode: 'hold' | 'toggle' = 'hold';
+  /** getUserMedia asked, the microphone is not open yet */
+  private startPending = false;
+  /** Space held down: its keyup also makes a click, which must not toggle */
+  private spaceHeldAt = 0;
 
   
 
@@ -45,6 +52,9 @@ export class ConversationAudioRecorderComponent {
 
 
   startRecording(event: Event) {
+    if (event.type === 'mousedown' || event.type === 'touchstart') {
+      this.startMode = 'hold';
+    }
     // console.log('startRecording');
     if (event.type === 'touchstart') {
       event.preventDefault(); // Blocca il successivo mousedown
@@ -53,8 +63,10 @@ export class ConversationAudioRecorderComponent {
     this.startTime = Date.now();
     this.releasedEarly = false;
     this.discardOnStop = false;
+    this.startPending = true;
     navigator.mediaDevices.getUserMedia({ audio: true })
       .then(stream => {
+        this.startPending = false;
         // released before the microphone opened: nothing to record, close it at once
         if (this.releasedEarly) {
           stream.getTracks().forEach(track => track.stop());
@@ -66,7 +78,7 @@ export class ConversationAudioRecorderComponent {
         this.mediaRecorder = new MediaRecorder(stream);
         this.mediaRecorder.start();
         this.isRecording = true;
-        this.startRecordingEvent.emit();
+        this.startRecordingEvent.emit(this.startMode);
         this.mediaRecorder.addEventListener('dataavailable', (event) => {
           if (event.data && event.data.size > 0) {
             this.audioChunks.push(event.data);
@@ -100,6 +112,7 @@ export class ConversationAudioRecorderComponent {
         });
       })
       .catch(error => {
+        this.startPending = false;
         console.error('Errore nell’accesso al microfono:', error);
       });
   }
@@ -140,6 +153,46 @@ export class ConversationAudioRecorderComponent {
     }
 
    
+  }
+
+  /** Space held down records, released stops (as the mouse) */
+  onSpaceDown(event: Event) {
+    if (event instanceof KeyboardEvent && event.repeat) {
+      return;
+    }
+    this.spaceHeldAt = Date.now();
+    if (!this.isRecording && !this.startPending) {
+      this.startMode = 'hold';
+      this.startRecording(event);
+    }
+  }
+
+  onSpaceUp(event: Event) {
+    this.spaceHeldAt = Date.now();
+    if (this.isRecording || this.startPending) {
+      this.stopRecording(event);
+    }
+  }
+
+  /**
+   * A click that does not come from the mouse (Enter, screen readers, switch devices: detail 0)
+   * starts the recording, the next one stops it (WCAG 2.1.1, 2.5.2). Mouse and touch keep
+   * press-and-hold: their click (detail >= 1) is ignored here.
+   */
+  onToggleClick(event: MouseEvent) {
+    if (event.detail !== 0) {
+      return;
+    }
+    // the click that follows the keyup of a held Space
+    if (Date.now() - this.spaceHeldAt < 300) {
+      return;
+    }
+    if (this.isRecording || this.startPending) {
+      this.stopRecording(event);
+    } else {
+      this.startMode = 'toggle';
+      this.startRecording(event);
+    }
   }
 
   deleteRecording() {

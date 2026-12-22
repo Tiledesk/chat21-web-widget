@@ -9,7 +9,7 @@
   <div class="c21-header td-header td-light-header td-allconv-header">
     <!-- ICON BACK -->
     <button type="button"
-      [attr.aria-label]="g.PREV_CONVERSATIONS"
+      [attr.aria-label]="g.BACK || 'Back'"
       class="td-allconv-btn c21-header-button c21-left c21-button-clean"
       (click)="returnClosePage()">
       <chat-icon name="chevron-left" class="icon-lg"></chat-icon>

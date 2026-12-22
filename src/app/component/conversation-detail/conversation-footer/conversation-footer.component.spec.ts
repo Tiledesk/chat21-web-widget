@@ -12,6 +12,7 @@ import { LoggerInstance } from 'src/chat21-core/providers/logger/loggerInstance'
 import { CustomLogger } from 'src/chat21-core/providers/logger/customLogger';
 import { NGXLogger } from 'ngx-logger';
 import { TYPE_MSG_TEXT } from 'src/chat21-core/utils/constants';
+import { MAX_ATTACHMENTS } from 'src/app/utils/constants';
 import { ConversationHandlerService } from 'src/chat21-core/providers/abstract/conversation-handler.service';
 import { VoiceService } from 'src/app/providers/voice/voice.service';
 import { TtsAudioPlaybackCoordinator } from 'src/app/providers/tts-audio-playback-coordinator.service';
@@ -350,10 +351,11 @@ describe('ConversationFooterComponent', () => {
       expect(component.sendMessage).toHaveBeenCalledWith('hello', TYPE_MSG_TEXT);
     });
 
-    it('onkeydown Tab should prevent default', () => {
+    // WCAG 2.1.2: Tab leaves the text box (it was prevented: a keyboard trap)
+    it('onkeydown Tab should not prevent default (no keyboard trap)', () => {
       const ev: any = { which: 9, keyCode: 9, preventDefault: jasmine.createSpy() };
       component.onkeydown(ev);
-      expect(ev.preventDefault).toHaveBeenCalled();
+      expect(ev.preventDefault).not.toHaveBeenCalled();
     });
 
     it('onkeydown modifier+Enter should not send (browser newline)', () => {
@@ -416,18 +418,123 @@ describe('ConversationFooterComponent', () => {
     });
   });
 
-  describe('loadFile size limit', () => {
-    it('should dispatch tooltip when file exceeds limit', () => {
+  describe('detectFiles size limit', () => {
+    it('should dispatch tooltip and skip a file over the limit', async () => {
       spyOn(window, 'dispatchEvent');
-      component.arrayFilesLoad[0] = {
-        uid: 'u1',
-        file: { title: 'big.png', src: 'x', width: 1, height: 1 },
-        type: 'image/png',
-        size: 50 * 1024 * 1024,
-      } as any;
-      component.selectedFiles = { item: (i: number) => new File([], 'big.png') } as any;
-      component.loadFile();
+      spyOn(component.onAttachmentFileButtonClicked, 'emit');
+      component.fileUploadAccept = '*/*';
+      component.file_size_limit = 0.000001; // ~1 byte
+      const big = new File(['too big'], 'big.png', { type: 'image/png' });
+      await component.detectFiles({ target: { files: [big] } });
       expect(window.dispatchEvent).toHaveBeenCalled();
+      expect(component.onAttachmentFileButtonClicked.emit).not.toHaveBeenCalled();
+      expect(component.isFilePendingToUpload).toBe(false as any);
+    });
+  });
+
+  describe('multiple attachments', () => {
+    const txt = (name: string) => new File(['hello'], name, { type: 'text/plain' });
+
+    beforeEach(() => {
+      component.fileUploadAccept = '*/*';
+      component.chat21_file = { nativeElement: { value: 'x' } } as any;
+    });
+
+    it('detectFiles reads every file and opens one preview', async () => {
+      const emit = spyOn(component.onAttachmentFileButtonClicked, 'emit');
+      await component.detectFiles({ target: { files: [txt('a.txt'), txt('b.txt'), txt('c.txt')] } });
+      expect(emit).toHaveBeenCalledTimes(1);
+      const arg = emit.calls.mostRecent().args[0];
+      expect(arg.attachments.length).toBe(3);
+      expect(arg.attachments.map((a: any) => a.metadata.name)).toEqual(['a.txt', 'b.txt', 'c.txt']);
+    });
+
+    it('detectFiles keeps at most MAX_ATTACHMENTS and warns', async () => {
+      const emit = spyOn(component.onAttachmentFileButtonClicked, 'emit');
+      const dispatch = spyOn(window, 'dispatchEvent');
+      const files = Array.from({ length: MAX_ATTACHMENTS + 2 }, (_, i) => txt('f' + i + '.txt'));
+      await component.detectFiles({ target: { files } });
+      expect(emit.calls.mostRecent().args[0].attachments.length).toBe(MAX_ATTACHMENTS);
+      const keys = dispatch.calls.allArgs().map(a => (a[0] as CustomEvent).detail?.keyMessage);
+      expect(keys).toContain('MAX_ATTACHMENTS_COUNT');
+    });
+
+    it('detectFiles skips files of a type not accepted', async () => {
+      component.fileUploadAccept = 'image/*';
+      const emit = spyOn(component.onAttachmentFileButtonClicked, 'emit');
+      const png = new File(['x'], 'ok.png', { type: 'image/png' });
+      await component.detectFiles({ target: { files: [txt('no.txt'), png] } });
+      expect(emit.calls.mostRecent().args[0].attachments.length).toBe(1);
+      expect(emit.calls.mostRecent().args[0].attachments[0].metadata.name).toBe('ok.png');
+    });
+
+    it('onDrop sends all dropped files in one call', () => {
+      const spy = spyOn(component, 'detectFiles');
+      const files = [txt('a.txt'), txt('b.txt')];
+      component.onDrop({ dataTransfer: { files } } as any);
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect((spy.calls.mostRecent().args[0] as any).target.files).toBe(files);
+    });
+
+    it('onPaste groups every pasted image', () => {
+      const spy = spyOn(component, 'detectFiles');
+      spyOn(component as any, 'restoreTextArea');
+      const a = new File(['x'], 'a.png', { type: 'image/png' });
+      const b = new File(['y'], 'b.png', { type: 'image/png' });
+      component.onPaste({ clipboardData: { items: [
+        { type: 'image/png', getAsFile: () => a },
+        { type: 'text/plain', getAsFile: () => null },
+        { type: 'image/png', getAsFile: () => b },
+      ] } } as any);
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect((spy.calls.mostRecent().args[0] as any).target.files).toEqual([a, b]);
+    });
+
+    it('uploadAttachments uploads each file and sends ONE message with attributes.attachments', async () => {
+      uploadServiceStub.uploadFile.and.callFake((_: string, up: any) => Promise.resolve({
+        src: 'https://h/files?path=' + up.file.name,
+        downloadURL: 'https://h/files/download?path=' + up.file.name,
+        filename: 'uploads/' + up.file.name,
+      }));
+      const send = spyOn(component, 'sendMessage').and.stub();
+      await component.uploadAttachments([
+        { metadata: { name: 'a.png', type: 'image/png', uid: '1', size: 10, width: 4, height: 3, src: 'data:' }, file: new File(['x'], 'a.png', { type: 'image/png' }) },
+        { metadata: { name: 'b.pdf', type: 'application/pdf', uid: '2', size: 20, src: 'data:' }, file: new File(['y'], 'b.pdf', { type: 'application/pdf' }) },
+      ], 'Ecco');
+      expect(send).toHaveBeenCalledTimes(1);
+      const [text, type, metadata, extra] = send.calls.mostRecent().args;
+      expect(type).toBe('image');
+      expect(metadata.name).toBe('a.png');
+      expect(text).toBe('Ecco\nAttachments:\n[a.png](https://h/files/download?path=a.png)\n[b.pdf](https://h/files/download?path=b.pdf)');
+      expect(extra.attachments).toEqual([
+        { filename: 'uploads/a.png', url: 'https://h/files/download?path=a.png', name: 'a.png', type: 'image/png', size: 10, width: 4, height: 3 },
+        { filename: 'uploads/b.pdf', url: 'https://h/files/download?path=b.pdf', name: 'b.pdf', type: 'application/pdf', size: 20 },
+      ]);
+      expect(component.isFilePendingToUpload).toBe(false as any);
+    });
+
+    it('uploadAttachments sends the files that uploaded and warns about the others', async () => {
+      uploadServiceStub.uploadFile.and.callFake((_: string, up: any) => up.file.name === 'bad.txt'
+        ? Promise.reject(new Error('net'))
+        : Promise.resolve({ src: 'https://h/files?path=ok', downloadURL: 'https://h/files/download?path=ok' }));
+      const send = spyOn(component, 'sendMessage').and.stub();
+      const dispatch = spyOn(window, 'dispatchEvent');
+      await component.uploadAttachments([
+        { metadata: { name: 'ok.txt', type: 'text/plain', uid: '1', size: 1, src: 'data:' }, file: txt('ok.txt') },
+        { metadata: { name: 'bad.txt', type: 'text/plain', uid: '2', size: 1, src: 'data:' }, file: txt('bad.txt') },
+      ], '');
+      expect(send).toHaveBeenCalledTimes(1);
+      expect(send.calls.mostRecent().args[3].attachments.length).toBe(1);
+      const keys = dispatch.calls.allArgs().map(a => (a[0] as CustomEvent).detail?.keyMessage);
+      expect(keys).toContain('ATTACHMENT_UPLOAD_ERROR');
+    });
+
+    it('a single file without caption has no "undefined" in the text', async () => {
+      uploadServiceStub.uploadFile.and.resolveTo({ src: 'https://h/f', downloadURL: 'https://h/d' });
+      const send = spyOn(component, 'sendMessage').and.stub();
+      await component.uploadSingle({ name: 'n.pdf', type: 'application/pdf', uid: '1', size: 1 }, txt('n.pdf'));
+      expect(send.calls.mostRecent().args[0]).toBe('[n.pdf](https://h/f)');
+      expect(send.calls.mostRecent().args[3].attachments.length).toBe(1);
     });
   });
 

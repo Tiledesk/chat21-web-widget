@@ -83,7 +83,7 @@ export class NativeUploadService extends UploadService {
         
     }
 
-    uploadFile(userId: string, upload: UploadModel): Promise<{downloadURL: string, src: string}>  {
+    uploadFile(userId: string, upload: UploadModel): Promise<{downloadURL: string, src: string, filename?: string}>  {
         this.logger.log('[NATIVE UPLOAD] - upload new image/file ... upload', upload)
         const headers = new HttpHeaders({
             Authorization: this.tiledeskToken,
@@ -100,7 +100,7 @@ export class NativeUploadService extends UploadService {
                 next: (data) => {
                     const src = this.URL_TILEDESK_UPLOAD + 'files?path=' + encodeURIComponent(data['filename']);
                     const downloadURL = this.URL_TILEDESK_UPLOAD + 'files/download?path=' + encodeURIComponent(data['filename']);
-                    resolve({downloadURL : downloadURL, src: src})
+                    resolve({downloadURL : downloadURL, src: src, filename: data['filename']})
                 },
                 error: (error) => {
                     reject(error)

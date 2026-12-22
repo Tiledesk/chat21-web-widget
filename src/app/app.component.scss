@@ -55,6 +55,24 @@ chat-root *:focus-visible {
     outline-offset: 2px;
 }
 
+/* The panel takes the focus when it opens (WCAG 2.4.3): it is not a control, no ring around it */
+chat-root #chat21-conversations:focus {
+    outline: none;
+}
+
+/* Text read by screen readers but not shown (WCAG 1.3.1, 4.1.2) */
+chat-root .visually-hidden {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+}
+
 ::-moz-focus-inner {
     border: 0;
 }
@@ -136,7 +154,7 @@ chat-root *:focus-visible {
 // }
 
 textarea::placeholder {
-    color: var(--gray);  
+    color: var(--td-text-muted, #5A677D);   // was --gray #aaa: 2.3:1 (WCAG 1.4.3)
     font-weight: 300;
   }
 

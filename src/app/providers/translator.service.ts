@@ -178,7 +178,21 @@ export class TranslatorService {
             ).subscribe(
               (remoteData: any) => {
                 // Sovrascrivi le traduzioni con quelle remote della lingua selezionata
-                if (remoteData && remoteData['data']) {
+                // the server answers with the project language when it has no labels for browserLang
+                // (e.g. EN asked, IT returned): those texts would sit under lang="en" (WCAG 3.1.1)
+                const remoteLang = (remoteData && typeof remoteData['lang'] === 'string') ? remoteData['lang'].toLowerCase().substring(0, 2) : null;
+                const otherLanguage = !!remoteLang && remoteLang !== browserLang.toLowerCase().substring(0, 2);
+                if (remoteData && remoteData['data'] && otherLanguage && !loadedFromDefault) {
+                  // the local file of browserLang is already loaded: keep it
+                  this.logger.debug(`[TRANSLATOR-SERV] »»»» initI18n Remote labels are in '${remoteLang}', not '${browserLang}': keeping local translations`);
+                } else if (remoteData && remoteData['data'] && otherLanguage) {
+                  // no local file for browserLang: the remote labels are better than the English default,
+                  // but the page declares their real language
+                  this.language = browserLang.toLowerCase();
+                  this.g.lang = browserLang;
+                  this.translateWithBrowserLang(remoteData['data'], this.language);
+                  this.syncDocumentLang(remoteLang);
+                } else if (remoteData && remoteData['data']) {
                   this.logger.debug(`[TRANSLATOR-SERV] »»»» initI18n Remote translation for '${browserLang}' loaded successfully, overwriting local translations`);
                   // Usa sempre la lingua selezionata quando il remoto è disponibile
                   this.language = browserLang.toLowerCase();
@@ -257,6 +271,23 @@ export class TranslatorService {
     }
   }
 
+  /**
+   * Name of the widget iframe in the language of the widget (WCAG 4.1.2, 3.1.2): launch.js
+   * creates it with the fixed English "Tiledesk Widget". Only our own iframe (tiledesk_context="parent").
+   */
+  private syncFrameTitle(title: string) {
+    if (!title || title === 'WIDGET_FRAME_TITLE') { return; }
+    try {
+      const frame = window.frameElement;
+      if (frame && frame.getAttribute('tiledesk_context') === 'parent') {
+        frame.setAttribute('title', title);
+        document.title = title; // the iframe document was "Tilechat Widget"
+      }
+    } catch (e) {
+      this.logger.warn('[TRANSLATOR-SERV] syncFrameTitle error', e);
+    }
+  }
+
   /** */
   public translate(globals) {
     // set language
@@ -307,6 +338,7 @@ export class TranslatorService {
       'YOUR_RATING_HAS_BEEN_RECEIVED',
       'CLOSE',
       'PREV_CONVERSATIONS',
+      'BACK',
       'YOU',
       'SHOW_ALL_CONV',
       'START_A_CONVERSATION',
@@ -317,9 +349,10 @@ export class TranslatorService {
       'CLOSED',
       'LABEL_PREVIEW',
       'MAX_ATTACHMENT',
-      'MAX_ATTACHMENT_ERROR',
       'EMOJI',
-      'BUTTON_OPEN_CHAT'
+      'BUTTON_OPEN_CHAT',
+      'WIDGET_FRAME_TITLE',
+      'MAX_ATTACHMENT_ERROR'
     ];
 
 
@@ -364,6 +397,7 @@ export class TranslatorService {
       globals.YOUR_RATING_HAS_BEEN_RECEIVED = res['YOUR_RATING_HAS_BEEN_RECEIVED'];
       globals.CLOSE = res['CLOSE']; // se nn si carica la traduzione nn viene visualizzato il testo e si riname bloccati
       globals.PREV_CONVERSATIONS = res['PREV_CONVERSATIONS'];
+      globals.BACK = res['BACK'];
       globals.YOU = res['YOU'];
       globals.SHOW_ALL_CONV = res['SHOW_ALL_CONV'];
       globals.START_A_CONVERSATION = res['START_A_CONVERSATION']; // is used ??
@@ -378,6 +412,7 @@ export class TranslatorService {
       globals.MAX_ATTACHMENT_ERROR = res['MAX_ATTACHMENT_ERROR']
       globals.EMOJI = res['EMOJI']
       globals.BUTTON_OPEN_CHAT = res['BUTTON_OPEN_CHAT']
+      this.syncFrameTitle(res['WIDGET_FRAME_TITLE'])
       
       
       if(globals.WELCOME_TITLE === 'WELLCOME_TITLE') globals.WELCOME_TITLE = res['WELCOME_TITLE']

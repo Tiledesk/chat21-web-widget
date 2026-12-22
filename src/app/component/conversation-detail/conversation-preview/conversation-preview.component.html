@@ -26,15 +26,56 @@
     </div>
 
     <div class="c21-content" #scrollMePreview id="scroll-me-preview">
-      @if (fileSelected) {
-        <chat-image
-          [metadata]="fileSelected"
-          [width]="$safeNavigationMigration(sizeImage?.width)"
-          [height]="$safeNavigationMigration(sizeImage?.height)"
-          (onImageRendered)="onImageRenderedFN($event)">
-        </chat-image>
+      @if (selected?.isImage) {
+        <!-- come WhatsApp: l'immagine sta tutta nello spazio disponibile, senza tagli -->
+        <img class="c21-preview-main-img" [src]="selected.src" [alt]="selected.name" (load)="onImageRenderedFN($event)" />
+      } @else if (selected) {
+        <div class="c21-preview-file">
+          <chat-icon name="file" class="icon-xl"></chat-icon>
+          <span class="c21-preview-file-name" [attr.title]="selected.name">{{ selected.name }}</span>
+          <span class="c21-preview-file-meta">{{ selected.ext }}@if (selected.ext && selected.size) { · }{{ selected.size }}</span>
+        </div>
       }
-      <div id="img-preview-file-extension">{{ file_extension }} </div>
+    </div>
+
+    <!-- STRISCIA DEGLI ALLEGATI: seleziona, togli, aggiungi (max {{MAX_ATTACHMENTS}}) -->
+    <div class="c21-preview-strip" role="list">
+      @for (item of items; track $index; let i = $index) {
+        <div class="c21-preview-thumb" role="listitem" [class.selected]="i === selectedIndex">
+          <button type="button" class="c21-preview-thumb-select c21-button-clean"
+            [attr.aria-label]="item.name"
+            [attr.aria-current]="i === selectedIndex ? 'true' : null"
+            (click)="select(i)">
+            @if (item.isImage) {
+              <img [src]="item.src" alt="" />
+            } @else {
+              <span class="c21-preview-thumb-file">
+                <chat-icon name="file" class="icon-xs"></chat-icon>
+                <span class="c21-preview-thumb-ext">{{ item.ext }}</span>
+              </span>
+            }
+          </button>
+          <!-- come WhatsApp: il cestino compare sulla miniatura selezionata -->
+          @if (i === selectedIndex) {
+            <button type="button" class="c21-preview-thumb-delete c21-button-clean"
+              [attr.aria-label]="(translationMap?.get('BUTTON_REMOVE_ATTACHMENT') || 'Remove') + ' ' + item.name"
+              [attr.title]="translationMap?.get('BUTTON_REMOVE_ATTACHMENT')"
+              (click)="remove(i, $event)">
+              <chat-icon name="trash-2" [size]="16"></chat-icon>
+            </button>
+          }
+        </div>
+      }
+      @if (canAddMore) {
+        <label class="c21-preview-add" [attr.title]="translationMap?.get('BUTTON_ADD_ATTACHMENT')">
+          <chat-icon name="plus" [size]="18"></chat-icon>
+          <input type="file" multiple
+            class="c21-preview-add-input"
+            [accept]="fileUploadAccept || '*/*'"
+            [attr.aria-label]="translationMap?.get('BUTTON_ADD_ATTACHMENT')"
+            (change)="onAddFiles($event)" />
+        </label>
+      }
     </div>
 
 
@@ -60,7 +101,8 @@
       <button type="button"
         class="chat21-textarea-button c21-button-clean"
         id="chat21-button-send"
-        [class.active]="!isFilePendingToLoad"
+        [class.active]="!isFilePendingToLoad && items.length > 0"
+        [attr.disabled]="items.length === 0 ? true : null"
         [attr.aria-label]="translationMap?.get('BUTTON_SEND_MESSAGE')"
         (click)="onSendPressed($event)">
         <span class="v-align-center">

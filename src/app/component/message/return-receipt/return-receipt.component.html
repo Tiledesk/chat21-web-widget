@@ -1,4 +1,4 @@
-<div class="status-message">
+<div class="status-message" [attr.role]="statusLabel ? 'img' : null" [attr.aria-label]="statusLabel">
   <!-- c21-ico-schedule -->
   @if (!status) {
     <div class="icon">
