@@ -6,6 +6,9 @@
 ### **Copyrigth**: 
 *Tiledesk SRL*
 
+# 5.5.0-rc14
+- **bug-fixed** (master-pre): production build broken by an unresolved merge conflict in the translation keys of the conversation (the 5.5.0-rc13 image was never published); keeps both the accessibility keys and VOICE_TRANSCRIBED
+
 # 5.5.0-rc13
 - **changed** (features-2612/generative-ui-v2): pre-chat form and topic choice: 56px bar in the customer color (a customized theme keeps its gradient) titled "Nuova conversazione" (the widget title without the label), titles in Space Grotesk, close as an X
 - **changed** (features-2612/generative-ui-v2): pre-chat form: label 13px above the field, active field as the composer (dark grey border and soft halo, never the customer's color), 44px button, privacy note 12px on the left

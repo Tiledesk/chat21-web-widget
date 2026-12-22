@@ -307,7 +307,6 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
       'CAROUSEL_NEXT',
       'CAROUSEL_LABEL',
       'CAROUSEL_SLIDE_LABEL',
-<<<<<<< HEAD
       'MESSAGE_SENDER_YOU',
       'LABEL_WRITING',
       'IMAGE_NOT_AVAILABLE',
@@ -315,10 +314,8 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
       'MESSAGE_STATUS_SENT',
       'MESSAGE_STATUS_DELIVERED',
       'ATTACHMENTS_LABEL',
-      'CLOSE'
-=======
+      'CLOSE',
       'VOICE_TRANSCRIBED'
->>>>>>> features-2612/generative-ui-v2
     ];
 
     const keysPreview= [
