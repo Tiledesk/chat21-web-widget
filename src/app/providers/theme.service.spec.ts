@@ -39,7 +39,7 @@ describe('ThemeService', () => {
   afterEach(() => {
     document.getElementById(ThemeService.STYLE_ID)?.remove();
     document.getElementById(ThemeService.CUSTOMER_CSS_ID)?.remove();
-    root.classList.remove('td-custom-theme', 'td-custom-sent-bubble', 'td-custom-ai-bubble', 'td-custom-ai-text');
+    root.classList.remove('td-custom-theme', 'td-custom-sent-bubble', 'td-custom-ai-bubble', 'td-custom-ai-text', 'td-custom-buttons');
   });
 
   it('writes the --td-* tokens for the document root', () => {
@@ -52,6 +52,7 @@ describe('ThemeService', () => {
   it('writes the legacy variables on the host element', () => {
     service.apply(settings({ hideHeaderConversation: true }), host);
     expect(host.style.getPropertyValue('--chat-header-height')).toBe('0px');
+    expect(host.style.getPropertyValue('--chat-conversation-header-height')).toBe('0px');
     expect(host.style.getPropertyValue('--font-size-bubble-message')).toBe('1.4em');
   });
 
@@ -59,20 +60,21 @@ describe('ThemeService', () => {
     service.apply(settings({ hideHeaderConversation: true }), host);
     service.apply(settings({ hideHeaderConversation: false, themeColor: '' }), host);
     expect(host.style.getPropertyValue('--chat-header-height')).toBe('');
+    expect(host.style.getPropertyValue('--chat-conversation-header-height')).toBe('');
     expect(token('--td-accent')).toBe('');
   });
 
   describe('customer customization', () => {
 
     it('treats the defaults, new and old, as not customized: new look', () => {
-      expect(service.customization(settings())).toEqual({ theme: false, sentBubble: false, aiBubble: false, aiText: false, fontSize: false, buttonFontSize: false });
+      expect(service.customization(settings())).toEqual({ theme: false, sentBubble: false, aiBubble: false, aiText: false, fontSize: false, buttonFontSize: false, buttons: false });
       // the defaults before the redesign, as the dashboard and old pages still send them
       const old = settings({
         themeColor: '#2a6ac1', themeForegroundColor: '#FFFFFF', themeColorOpacity: 100,
         bubbleSentBackground: 'linear-gradient( 135grad, rgba(42,106,193,1), rgba(42,106,193,0.8))',
         bubbleReceivedBackground: 'rgb(245, 245, 245)', bubbleReceivedTextColor: '#06132b',
       } as Partial<Globals>);
-      expect(service.customization(old)).toEqual({ theme: false, sentBubble: false, aiBubble: false, aiText: false, fontSize: false, buttonFontSize: false });
+      expect(service.customization(old)).toEqual({ theme: false, sentBubble: false, aiBubble: false, aiText: false, fontSize: false, buttonFontSize: false, buttons: false });
 
       service.apply(settings(), host);
       expect(root.classList.contains('td-custom-theme')).toBeFalse();
@@ -114,6 +116,27 @@ describe('ThemeService', () => {
 
       service.apply(settings(), host);
       expect(root.classList.contains('td-custom-sent-bubble')).toBeFalse();
+    });
+
+    it('keeps the quick replies in the customer colors only when buttons, theme or sent color are customized', () => {
+      // the defaults, v2 and v1: grey pills
+      expect(service.customization(settings({
+        buttonBackgroundColor: 'rgba(255,255,255,1)', buttonHoverBackgroundColor: 'rgba(0,86,186,1)',
+      } as Partial<Globals>)).buttons).toBeFalse();
+      expect(service.customization(settings({
+        buttonBackgroundColor: 'rgba(255,255,255,1)', buttonHoverBackgroundColor: 'rgba(19,89,189,1)',
+      } as Partial<Globals>)).buttons).toBeFalse();
+
+      // each customization that sets the button colors keeps them as they were
+      expect(service.customization(settings({ buttonBackgroundColor: 'rgba(255,238,204,1)' } as Partial<Globals>)).buttons).toBeTrue();
+      expect(service.customization(settings({ buttonHoverBackgroundColor: 'rgba(232,93,43,1)' } as Partial<Globals>)).buttons).toBeTrue();
+      expect(service.customization(settings({ themeColor: 'rgba(232,93,43,1)' })).buttons).toBeTrue();
+      expect(service.customization(settings({ bubbleSentBackground: 'rgba(232,93,43,1)' })).buttons).toBeTrue();
+
+      service.apply(settings({ buttonBackgroundColor: 'rgba(255,238,204,1)' } as Partial<Globals>), host);
+      expect(root.classList.contains('td-custom-buttons')).toBeTrue();
+      service.apply(settings(), host);
+      expect(root.classList.contains('td-custom-buttons')).toBeFalse();
     });
 
     it('shows the AI answer in a bubble only when the received bubble color is customized', () => {

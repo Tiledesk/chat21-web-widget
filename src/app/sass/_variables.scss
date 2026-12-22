@@ -127,9 +127,9 @@
     --td-passage-text: var(--td-on-accent);
     // header of the conversation: white (v2), in the theme color when customized
     --td-header-bg: var(--td-surface);
-    --td-header-text: var(--td-text);
+    --td-header-text: var(--td-ink);                // name of the agent (v1 --td-text)
     --td-header-text-muted: var(--td-text-muted);   // icons, "is typing"
-    --td-header-border: var(--td-border);
+    --td-header-border: var(--td-divider);          // a rule, not a card border (v1 --td-border)
     --td-header-btn-hover: var(--td-surface-2);
     --td-header-avatar-bg: var(--td-accent);
     --td-header-avatar-text: #FFFFFF;             // avatar letters always white
@@ -140,6 +140,16 @@
     // user message: the brand color at 14% with dark text (v2; v1 #E4F1FE / #092241)
     --td-user-message-bg: var(--td-accent-tint);
     --td-user-message-text: var(--td-text);
+    // quick replies (v2, 3.3): grey filled pills, no border ("grigio = proposto dall'AI"); a customized
+    // button or theme color keeps the buttons it had (td-custom-buttons below sets these to initial, so the
+    // components fall back to the customer's colors)
+    --td-qr-bg: var(--td-surface-2);
+    --td-qr-text: var(--td-ink);
+    --td-qr-border: transparent;
+    --td-qr-hover-bg: color-mix(in srgb, var(--td-ink) 7%, var(--td-surface-2));
+    --td-qr-hover-text: var(--td-ink);
+    --td-qr-radius: var(--td-radius-pill);
+    --td-qr-shadow: none;
     // AI agent answer: plain text, no bubble
     --td-ai-message-bg: transparent;
     --td-ai-message-text: var(--td-message-text);
@@ -184,6 +194,18 @@
     --td-header-avatar-ai-bg: color-mix(in srgb, var(--td-on-accent) 20%, transparent);
     --td-header-avatar-ai-text: #FFFFFF;             // avatar letters always white
     --td-voice-accent: var(--td-accent);
+}
+
+// button colors customized (buttonBackgroundColor, buttonHoverBackgroundColor) or the theme / sent color,
+// which set them: the quick replies keep the customer's colors, as before (the components' fallbacks)
+:where(:root.td-custom-buttons) {
+    --td-qr-bg: initial;
+    --td-qr-text: initial;
+    --td-qr-border: initial;
+    --td-qr-hover-bg: initial;
+    --td-qr-hover-text: initial;
+    --td-qr-radius: initial;
+    --td-qr-shadow: initial;
 }
 
 // bubbleSentBackground customized (or themeColor, which sets it): the user bubble in
@@ -240,7 +262,9 @@
 
     --bkg-color-info-message: rgba(24, 119, 242, 0.1);
 
-    --chat-header-height: 56px; // was 52px
+    --chat-header-height: 56px; // was 52px; the bars of the passage screens and the home
+    // conversation header (v2: 64px); 0 with hideHeaderConversation (ThemeService, on the host)
+    --chat-conversation-header-height: var(--td-conversation-header-height);
     
     // composer card (05-area-di-scrittura, P2): border 1 + padding 10 + card 80 + padding 12; was 64px.
     // The card keeps this height while recording and in voice mode, so the messages never jump.

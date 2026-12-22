@@ -11,6 +11,14 @@
 - **changed** (features-2612/generative-ui-v2): the AI agent and the voice use the brand color instead of the purple #7B5BF0; the user bubble is the brand color at 14% with dark text
 - **changed** (features-2612/generative-ui-v2): on a light customer color (luminance over 0.4, alpha composited on white) text and icons on the color turn almost black and the buttons on it dark with white text; links on white use the color darkened by 50% when light. A customized themeForegroundColor is kept as it is
 - **changed** (features-2612/generative-ui-v2): the v1 default colors (#1359BD accent, #1A2234 text) still sent by projects become the v2 ones, as the older defaults already did
+- **changed** (features-2612/generative-ui-v2): composer (3.5 of the v2 specs): one container with 20px corners and a 1px #D6DBE4 border, no shadow; text 15/22 (one line 22px), placeholder #8A93A3; round hover on the attach, emoji and mic buttons; the voice / send button stays the only colored element
+- **changed** (features-2612/generative-ui-v2): composer active state, also from the keyboard: border #4F5868 plus a 4px halo of transparent black (box-shadow, so nothing moves), in 120ms; never the customer's color, no browser outline on the text field
+- **changed** (features-2612/generative-ui-v2): conversation header (3.3 of the v2 specs): 64px, white with a rule under it, agent name in Space Grotesk 16/22, round buttons; close shown as an X (was a chevron-down), same action. With a customized theme the header keeps the customer colors and gradient; with hideHeaderConversation / embed it still takes no space (new --chat-conversation-header-height, 0px when hidden)
+- **changed** (features-2612/generative-ui-v2): conversation rhythm 8px between messages of the same sender, 20px when the sender changes; received messages enter with a 6px rise in 220ms, the read tick fades in; nothing moves with reduced motion
+- **changed** (features-2612/generative-ui-v2): "is typing" as three dots in a grey bubble beside the avatar
+- **changed** (features-2612/generative-ui-v2): quick replies (text, action, link buttons) as grey filled pills with dark text, no border and no shadow; a customized theme, sent bubble or button color (buttonBackgroundColor, buttonHoverBackgroundColor) keeps the buttons as they were (new root class td-custom-buttons)
+- **changed** (features-2612/generative-ui-v2): carousel cards with a 1px #E3E7EE border, 16px corners and no shadow
+- **added** (features-2612/generative-ui-v2): blinking caret at the end of an answer while it is streaming (steady, without blinking, with reduced motion)
 
 # features-2612/generative-ui-v1 22/12/2026
 - **changed** (features-2612/generative-ui-v1): the open panel on desktop is as tall as the browser window (30px from the top, marginY from the bottom), no more 704px / 786px limit

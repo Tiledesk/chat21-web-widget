@@ -95,14 +95,15 @@
     list-style: none;
     cursor: pointer;
     flex-direction: column;
-    border-radius: 8px;
-    border: 1px solid rgba(0, 0, 0, 0.05);
-    box-shadow: 3px 3px 6px rgba(0, 0, 0, 0.04);
+    /* v2: risposte strutturate con bordo, raggio 16, senza ombra (fallback = valori di prima) */
+    border-radius: var(--td-radius-lg, 8px);
+    border: 1px solid var(--td-border, rgba(0, 0, 0, 0.05));
+    box-shadow: var(--td-shadow-card, 3px 3px 6px rgba(0, 0, 0, 0.04));
 }
 .carousel .card .card-image {
     height: 150px;
     width: var(--cardWidth);
-    border-radius: 8px 8px 0px 0px;
+    border-radius: var(--td-radius-lg, 8px) var(--td-radius-lg, 8px) 0px 0px;
 }
 
 .carousel .card .card-image-placeholder{
@@ -132,7 +133,7 @@
     display: block;
     max-width: 100% !important;
     width: 100%;
-    border-radius: 8px 8px 0px 0px;
+    border-radius: var(--td-radius-lg, 8px) var(--td-radius-lg, 8px) 0px 0px;
     
 }
 .carousel .card .card-content {
@@ -280,7 +281,7 @@
     }
 
     .single-button:last-child{
-        border-radius: 0px 0px 8px 8px;
+        border-radius: 0px 0px var(--td-radius-lg, 8px) var(--td-radius-lg, 8px);
     }
 }
 

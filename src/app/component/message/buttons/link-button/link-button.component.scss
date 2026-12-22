@@ -18,11 +18,12 @@
     position: relative;
     min-width: inherit;
     cursor: pointer;
-    border: 1px solid var(--buttonBorderColor);
-    background: var(--buttonBackgroundColor);
+    // v2 (3.3): grey filled pill, no border, unless the customer's button colors are customized (--td-qr-*)
+    border: 1px solid var(--td-qr-border, var(--buttonBorderColor));
+    background: var(--td-qr-bg, var(--buttonBackgroundColor));
     font-family: var(--font-family);
     font-size: var(--buttonFontSize);
-    color: var(--buttonTextColor);
+    color: var(--td-qr-text, var(--buttonTextColor));
     max-width: 100%;
     padding-right: 40px;
     white-space: normal;
@@ -31,8 +32,8 @@
     -webkit-font-smoothing: antialiased;
     line-height: 16px;
     font-weight: 500;
-    border-radius: 12px;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, .05);
+    border-radius: var(--td-qr-radius, 12px);
+    box-shadow: var(--td-qr-shadow, 0 1px 2px rgba(0, 0, 0, .05));
     padding: 10px 16px;
     margin: 3px;
     transition: background-color .2s ease;
@@ -45,24 +46,24 @@
         top: -1px;
         right: 1px;
         svg {
-            fill: var(--buttonTextColor);
+            fill: var(--td-qr-text, var(--buttonTextColor));
         }
     }
     .icon-button-action-self{
         position: absolute;
         right: 1px;
         svg {
-            fill: var(--buttonTextColor);
+            fill: var(--td-qr-text, var(--buttonTextColor));
         }
     }
     &:focus,
     &:hover {
-        color: var(--hoverTextColor);
-        background:  var(--hoverBackgroundColor);
+        color: var(--td-qr-hover-text, var(--hoverTextColor));
+        background:  var(--td-qr-hover-bg, var(--hoverBackgroundColor));
         // transform: scale(1.05);
         .icon-button-action, .icon-button-action-self {
             svg {
-                fill: var(--hoverTextColor);
+                fill: var(--td-qr-hover-text, var(--hoverTextColor));
             }
         }
     }

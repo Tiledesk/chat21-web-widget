@@ -3,6 +3,8 @@
     height: 16px;
     margin-left: 4px;
     .icon {
+        // v2 (4.3): the read tick appears with a 160ms fade, outside the bubble
+        animation: td-receipt-in 160ms var(--td-ease-out, ease-out) both;
         width: 13px;
         height: 13px;
         background-repeat: no-repeat;
@@ -20,4 +22,8 @@
     .c21-ico-done_all {
         background-image: url("../../../../assets/images/f21ico-done_all.svg");
     }
+}
+@keyframes td-receipt-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
 }

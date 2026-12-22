@@ -24,8 +24,9 @@
 
 <!-- Streaming words: TTS message while a WSS voice session is NOT active -->
 @if (streamingWords?.length) {
+  <!-- td-streaming: blinking caret at the end of the text while it streams (v2, 3.3) -->
   <p
-    class="message_innerhtml marked"
+    class="message_innerhtml marked td-streaming"
     [style.color]="color">
     @for (w of streamingWords; track trackStreamingWord($index, w)) {
       <span

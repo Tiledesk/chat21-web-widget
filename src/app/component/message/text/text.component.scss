@@ -161,6 +161,25 @@ p table th {
     animation: stream-word-in 200ms ease-out forwards;
 }
 
+// v2 (3.3, 4.3): a caret blinks at the end of the text while it streams (1s cycle); still with reduced motion
+.td-streaming::after {
+    content: '';
+    display: inline-block;
+    width: 2px;
+    height: 1.1em;
+    margin-left: 1px;
+    vertical-align: text-bottom;
+    background: var(--td-accent-ink, currentColor);
+    animation: td-caret-blink 1s steps(1, end) infinite;
+}
+@keyframes td-caret-blink {
+    0%, 100% { opacity: 1; }
+    50%      { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .td-streaming::after { animation: none; }
+}
+
 @keyframes stream-word-in {
     from {
         opacity: 0;

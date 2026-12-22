@@ -92,7 +92,8 @@
         class="td-header-btn c21-header-button c21-button-clean"
         [attr.aria-label]="translationMap?.get('BUTTON_CLOSE_TO_ICON')"
         (click)="closeWidget()">
-        <chat-icon name="chevron-down" class="icon-lg"></chat-icon>
+        <!-- v2 (3.3): close as an X in the conversation (it was a chevron-down); same action -->
+        <chat-icon name="close" class="icon-lg"></chat-icon>
       </button>
     }
   </div>

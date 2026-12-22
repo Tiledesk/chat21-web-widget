@@ -74,7 +74,7 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
   isFilePendingToUpload: Boolean = false;
   arrayFilesLoad: Array<any> = [];
   isFileSelected: Boolean = false;
-  HEIGHT_DEFAULT = '20px';
+  HEIGHT_DEFAULT = '22px'; // one text line, v2 15/22 (was 20px): keep in step with the line-height in the scss
   // ========= end:: send image ========= //
 
   // isNewConversation = true;

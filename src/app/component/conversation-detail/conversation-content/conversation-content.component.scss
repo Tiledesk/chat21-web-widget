@@ -34,6 +34,9 @@
     // -moz-box-shadow: inset 0 10px 10px -10px rgba(0,0,0,0.4);
     // box-shadow: inset 0 10px 10px -10px rgba(0,0,0,0.4);
     position: fixed;
+    // under the conversation header (v2: 64px, 0 with hideHeaderConversation); the other pages keep
+    // the 56px bar of app.component.scss
+    top: var(--chat-conversation-header-height, var(--chat-header-height));
     .c21-body-container {
     
         .c21-body-content  {
@@ -150,15 +153,15 @@
                     font-size: 0.85em;
                 }
                 
-                // a new turn gets more space than two messages in a row from the same side
+                // rhythm (v2, 1. Spaziature): 8px inside the same turn (4 + 4 of the rows), 20px between turns
                 .rowMsg.new-turn {
-                    margin-top: 12px;
+                    margin-top: calc(var(--td-space-turn) - var(--td-space-turn-inner));
                 }
                 /* send message */
                 .base_sent {
                     align-items: flex-end;
                     justify-content: flex-end;
-                    padding: 2px 0px 4px 0px; //2px 0px 4px 40px;
+                    padding: 4px 0px 4px 0px; // v2: 8px inside a turn (was 2px 0 4px)
     
                     .msg_sent {
                         // user bubble (ChatGPT / Claude): light tint, dark text, fully rounded, no tail;
@@ -216,7 +219,10 @@
     
                 /** recive message **/
                 .base_receive {
-                    padding: 2px 0px 4px 0px; //activate 
+                    padding: 4px 0px 4px 0px; // v2: 8px inside a turn (was 2px 0 4px)
+                    // a message that arrives rises by 6px and appears (v2, 4.3: 200ms); only the received ones,
+                    // whose rows are not rebuilt by status updates as the sent ones are
+                    animation: td-message-in var(--td-duration-base) var(--td-ease-out) both;
                     /* avatar */ 
                     .content-avatar {
                         position: relative;
@@ -336,7 +342,7 @@
                     // colour, the avatar on the left beside the last message of a series, the name above the first
                     &.td-agent-container {
                         align-items: flex-end;
-                        padding: 2px 0;
+                        padding: 4px 0;
                         .td-agent-avatar {
                             flex: 0 0 28px;
                             width: 28px;
@@ -371,7 +377,7 @@
 
                 // name of the agent above the first bubble of a series, aligned with the bubble
                 .td-agent-name {
-                    margin: 10px 14px 4px calc(14px + 28px + 8px + 2px);
+                    margin: 10px 14px 0 calc(14px + 28px + 8px + 2px);
                     font-size: 12px;
                     line-height: 16px;
                     color: var(--td-text-muted);
@@ -395,6 +401,58 @@
         var(--chat-footer-height) +
         var(--chat-footer-stream-button-height)
     );
+}
+
+@keyframes td-message-in {
+    from { opacity: 0; transform: translateY(var(--td-message-enter-distance)); }
+    to   { opacity: 1; transform: none; }
+}
+
+// operator typing (v2, 3.4): the three dots in a grey bubble, the avatar beside it; the dots rise in turn
+// (4.3: 1.2s cycle, 160ms apart). The chatbot's thinking dots stay plain (no bubble for the AI)
+.td-typing-bubble {
+    display: inline-flex;
+    align-items: center;
+    margin: 0 14px 0 8px;
+    padding: 12px 14px;
+    border-radius: var(--td-bubble-radius) var(--td-bubble-radius) var(--td-bubble-radius) var(--td-bubble-radius-tail);
+    background: var(--td-bubble-received-bg);
+    ::ng-deep .spinner {
+        margin: 0;
+        width: auto;
+        min-height: 0;
+        display: flex;
+        gap: 4px;
+    }
+    ::ng-deep .spinner > div {
+        width: 6px;
+        height: 6px;
+        opacity: 1;
+        background-color: var(--td-text-muted);
+        animation: td-typing-dot 1.2s var(--td-ease-in-out) infinite both;
+    }
+    ::ng-deep .spinner .bounce1 { animation-delay: 0ms; }
+    ::ng-deep .spinner .bounce2 { animation-delay: 160ms; }
+    ::ng-deep .spinner .bounce3 { animation-delay: 320ms; }
+}
+// the margin of `:host .userTypingNowExist > div.spinner` (no avatar) is for the dots alone: none in the bubble
+:host .td-typing-bubble .userTypingNowExist ::ng-deep > div.spinner {
+    margin: 0;
+}
+.td-typing-row {
+    align-items: flex-end;
+    chat-avatar-image {
+        margin-left: 14px;
+        --avatar-width: 28px;
+        --avatar-height: 28px;
+    }
+}
+@keyframes td-typing-dot {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }
+    30%           { transform: translateY(-3px); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .td-typing-bubble ::ng-deep .spinner > div { animation: none; opacity: 0.7; }
 }
 
 @keyframes thinking-dot {

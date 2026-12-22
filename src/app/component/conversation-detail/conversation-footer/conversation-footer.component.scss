@@ -23,16 +23,20 @@
     width: 100%;
     // same height at rest, while recording and in voice mode: the messages above never jump
     min-height: var(--td-composer-min-height);
-    padding: 11px 10px 8px;
-    border: 1px solid var(--td-border);
-    border-radius: var(--td-radius-lg);
+    // v2 (3.5 Casella di scrittura): one container, radius 20, 1px --td-field border, no shadow.
+    // Top padding 9px (was 11px) for the 22px text line (was 20px): the card keeps its height
+    padding: 9px 10px 8px;
+    border: 1px solid var(--td-field);
+    border-radius: var(--td-radius-panel);
     background: var(--td-surface);
-    transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
-    // while typing: a slightly darker grey border, no accent and no ring (as in ChatGPT, 18/12/2026);
-    // the caret already says where the focus is
+    // border and halo appear together (4.3: 120ms)
+    transition: border-color var(--td-duration-fast) var(--td-ease-out), box-shadow var(--td-duration-fast) var(--td-ease-out);
+    // active state, also from the keyboard (v2, chosen among five): a darker 1px border plus a 4px halo of
+    // transparent black, made with a box-shadow so the card does not move by a pixel; never the customer's
+    // color (a composer is not a brand element: with a yellow or a red it would be unreadable or look like an error)
     &:focus-within {
-        border-color: color-mix(in srgb, var(--td-text-muted) 45%, var(--td-border));
-        box-shadow: none;
+        border-color: var(--td-field-active);
+        box-shadow: var(--td-field-halo);
     }
 
     // recording and voice: the state takes the place of the text, on one row, centred in the card
@@ -43,7 +47,7 @@
         padding: 8px 10px;
     }
     &.voice-mode:focus-within {
-        border-color: var(--td-border);
+        border-color: var(--td-field);
         box-shadow: none;
     }
 }
@@ -110,16 +114,16 @@
     box-sizing: border-box;
     width: var(--td-composer-target);
     height: var(--td-composer-target);
-    border-radius: var(--td-radius-sm);
-    transition: background-color 150ms ease-out, color 150ms ease-out;
+    border-radius: var(--td-radius-pill);   // v2: round buttons (was 8px)
+    transition: background-color var(--td-duration-fast) var(--td-ease-out), color var(--td-duration-fast) var(--td-ease-out);
 
     &.active {
         opacity: 1;
         cursor: pointer;
     }
     &.active:hover {
-        background: var(--td-divider);
-        color: var(--td-text);
+        background: var(--td-surface-2);
+        color: var(--td-ink);
     }
     &:focus-visible {
         outline: none;
@@ -191,7 +195,7 @@ textarea:active{
     resize: horizontal;
     overflow-y: auto;
     box-sizing: border-box;
-    // same font, size and color as the messages (--td-text-message: 14px, 16px on touch screens);
+    // same font, size and color as the messages (v2: 15/22, 16px on touch screens);
     // !important beats the global 16px of app.component.scss, which stays for the other fields
     color: var(--td-message-text);
     font-family: var(--td-font-body);
@@ -199,19 +203,21 @@ textarea:active{
     outline: 0;
     resize: none;
     font-size: var(--td-text-message) !important;
-    line-height: 20px;
+    // v2 (was 20px); HEIGHT_DEFAULT in the component follows it. !important beats the global
+    // `chat-root textarea { line-height: 20px !important }` of app.component.scss (kept for the other fields)
+    line-height: 22px !important;
     font-weight: 400;
     max-height: 110px;
     min-height: auto;
-    height: 20px;
+    height: 22px;
     padding: 0px;
     margin: 0px;
     border: none;
     display: inline-block;
 
-    // placeholder: same weight as the text, a lighter tone of it (was 300 and #aaa from app.component.scss)
+    // placeholder: same weight as the text, --td-placeholder (v2; was 300 and #aaa from app.component.scss)
     &::placeholder {
-        color: color-mix(in srgb, var(--td-text-muted) 75%, #fff);
+        color: var(--td-placeholder);
         font-weight: 400;
         opacity: 1;
     }
@@ -335,7 +341,7 @@ textarea:active{
     --icon-fill-color: var(--td-text-muted);
     text-align: center;
     &:not(.active):hover {
-        background: var(--td-divider);
+        background: var(--td-surface-2);
     }
     &.active{
         width: 100%;
