@@ -17,6 +17,14 @@ import { convertColorToRGBA } from 'src/chat21-core/utils/utils';
 import { Rule } from 'src/models/rule';
 import { BRAND_BASE_INFO } from './utils-resources';
 
+/** v2 voice mode: the conversation with the voice inside the composer, or the particle sphere on its own screen */
+export type VoiceLayout = 'compact' | 'immersive';
+
+/** Any value but 'immersive' (case and spaces ignored) is the compact layout, the default. */
+export function toVoiceLayout(value: unknown): VoiceLayout {
+  return typeof value === 'string' && value.trim().toLowerCase() === 'immersive' ? 'immersive' : 'compact';
+}
+
 @Injectable({
     providedIn: 'root'
   })
@@ -194,6 +202,8 @@ export class Globals {
   showSuggestedQuestions: boolean;
   /** the questions to suggest; for now only from tiledeskSettings (where they come from is still to decide) */
   suggestedQuestions: string[];
+  /** v2 voice mode layout: 'compact' (in the composer, default) or 'immersive' (the particle sphere) */
+  voiceLayout: VoiceLayout;
   /** a suggested question picked in the home: sent as the first message of the new conversation (not a setting) */
   pendingFirstMessage: string;
   /** the new conversation the picked question belongs to (set when it is created): never sent anywhere else */
@@ -456,6 +466,7 @@ export class Globals {
     this.showAllConversations = true;
     this.showSuggestedQuestions = false;
     this.suggestedQuestions = [];
+    this.voiceLayout = 'compact';
     this.pendingFirstMessage = null;
     this.pendingFirstMessageRecipient = null;
 
@@ -597,6 +608,7 @@ export class Globals {
       'restartConversation': this.restartConversation,
       'showAllConversations': this.showAllConversations, 'showAvailableAgents': this.showAvailableAgents,
       'showSuggestedQuestions': this.showSuggestedQuestions,
+      'voiceLayout': this.voiceLayout,
       'showAttachmentFooterButton': this.showAttachmentFooterButton, 'showEmojiFooterButton': this.showEmojiFooterButton, 
       'showInfoMessage': this.showInfoMessage, 'showWaitTime': this.showWaitTime, 
       'showLogoutOption': this.showLogoutOption,

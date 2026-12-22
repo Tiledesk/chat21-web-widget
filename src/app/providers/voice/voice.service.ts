@@ -25,6 +25,12 @@ import { TtsAudioPlaybackCoordinator } from '../tts-audio-playback-coordinator.s
 const VOICE_RECORDING_MIME = 'audio/webm';
 
 /**
+ * Where the voice session is, for the v2 layouts (compact wave, immersive sphere):
+ * off, listening to the user, thinking (the utterance is with the bot), speaking (its voice is playing).
+ */
+export type VoicePhase = 'off' | 'listening' | 'thinking' | 'speaking';
+
+/**
  * Due modalità:
  * - **Ingresso WSS** (`voiceIngressStream`): microfono → proxy in streaming; niente VAD locale — silenzio/turni gestiti dal server.
  *   Eventi `transcript` / TTS binario arrivano sulla WSS.
@@ -76,6 +82,21 @@ export class VoiceService {
   private readonly _isWssVoiceActive$ = new BehaviorSubject<boolean>(false);
   readonly isWssVoiceActive$: Observable<boolean> = this._isWssVoiceActive$.asObservable();
   get isWssVoiceActive(): boolean { return this._isWssVoiceActive$.getValue(); }
+
+  // 🫧 VOICE PHASE AND MUTE (v2 layouts): read by the UI only, derived from the gates below
+  private _sessionOn = false;
+  /** True from the first audio of the bot's answer until the user's turn (or a new 'thinking'). */
+  private _turnSpeaking = false;
+  private readonly _voicePhase$ = new BehaviorSubject<VoicePhase>('off');
+  readonly voicePhase$: Observable<VoicePhase> = this._voicePhase$.asObservable();
+  get voicePhase(): VoicePhase { return this._voicePhase$.getValue(); }
+  private readonly _micMuted$ = new BehaviorSubject<boolean>(false);
+  /** True while the user has muted the microphone: the session stays on and the track sends silence. */
+  readonly micMuted$: Observable<boolean> = this._micMuted$.asObservable();
+  get isMicMuted(): boolean { return this._micMuted$.getValue(); }
+  /** Taps the TTS gain node (WSS sessions) to read the level of the bot's voice. */
+  private _ttsAnalyser?: AnalyserNode;
+  private _ttsLevelData?: Uint8Array;
 
   /**
    * UIDs of TTS messages that were played by the speech-proxy during an active voice session.
@@ -201,7 +222,59 @@ export class VoiceService {
     private readonly voiceStreaming: VoiceStreamingService,
     @Optional() @Inject(SpeechToTextProvider) private readonly speechToText: SpeechToTextProvider | null,
     private readonly globals: Globals,
-  ) {}
+  ) {
+    // every change of the acquisition gate moves the phase; the user's turn ends the bot's
+    this._isAcquisitionBlocked$.subscribe((blocked) => {
+      if (!blocked) {
+        this._turnSpeaking = false;
+      }
+      this._refreshVoicePhase();
+    });
+  }
+
+  private _refreshVoicePhase(): void {
+    let phase: VoicePhase = 'off';
+    if (this._sessionOn) {
+      if (!this._isAcquisitionBlocked$.getValue()) {
+        phase = 'listening';
+      } else {
+        phase = this._turnSpeaking ? 'speaking' : 'thinking';
+      }
+    }
+    if (phase !== this._voicePhase$.getValue()) {
+      this._voicePhase$.next(phase);
+    }
+  }
+
+  /** Mutes or unmutes the microphone: the session stays on, the track sends silence. */
+  setMicMuted(muted: boolean): void {
+    const value = muted === true;
+    this.stream?.getAudioTracks().forEach((track) => { track.enabled = !value; });
+    if (value !== this._micMuted$.getValue()) {
+      this._micMuted$.next(value);
+    }
+  }
+
+  /** Level of the microphone from 0 to 1 (the reading of volume$), for the v2 wave and sphere. */
+  getInputLevel(): number {
+    return Math.min(1, Math.max(0, this.volumeSubject.getValue() / 80));
+  }
+
+  /** Level from 0 to 1 of the bot's voice being played (WSS sessions); null when it cannot be read. */
+  getOutputLevel(): number | null {
+    const analyser = this._ttsAnalyser;
+    const data = this._ttsLevelData;
+    if (!analyser || !data) {
+      return null;
+    }
+    analyser.getByteTimeDomainData(data as Parameters<AnalyserNode['getByteTimeDomainData']>[0]);
+    let sum = 0;
+    for (let i = 0; i < data.length; i++) {
+      const v = (data[i] - 128) / 128;
+      sum += v * v;
+    }
+    return Math.min(1, Math.sqrt(sum / data.length) * 4);
+  }
 
   get isSessionActive(): boolean {
     return !!this.vad || !!this.stream;
@@ -263,6 +336,8 @@ export class VoiceService {
       await this.voiceStreaming.start(this.voiceIngressConfig!, { sharedMediaStream: this.stream });
       // Signal that the voice proxy is now live — suppresses tiledesk-server TTS.
       this._isWssVoiceActive$.next(true);
+      this._sessionOn = true;
+      this._refreshVoicePhase();
       this.logger.info('[VoiceService] WSS voice session started (no local VAD)');
     } catch (e) {
       this.wsControlSub?.unsubscribe();
@@ -296,6 +371,7 @@ export class VoiceService {
       pauseStream: vadDefaults.pauseStream,
       resumeStream: async () => {
         this.stream = await navigator.mediaDevices.getUserMedia(this.sessionConstraints);
+        this.stream.getAudioTracks().forEach((track) => { track.enabled = !this._micMuted$.getValue(); });
         this.initAudioAnalyser(this.stream);
         return this.stream;
       },
@@ -320,6 +396,8 @@ export class VoiceService {
     });
 
     await this.vad.start();
+    this._sessionOn = true;
+    this._refreshVoicePhase();
 
     // 🔁 start volume loop
     this.startVolumeLoop();
@@ -327,6 +405,10 @@ export class VoiceService {
     // 🎙️ gate segments while TTS is playing; resume VAD when TTS cycle completes
     this.ttsGateSub = this.ttsPlayback.isTTSPlaying$.subscribe((playing) => {
       this.isTTSActive = playing;
+      if (playing) {
+        this._turnSpeaking = true;
+        this._refreshVoicePhase();
+      }
       this.logger.log('[VoiceService] TTS gate', playing ? 'closed (bot speaking)' : 'open (listening)');
       if (!playing && this.isWaitingForResponse) {
         this.resumeVadAfterResponse();
@@ -379,6 +461,7 @@ export class VoiceService {
         // Pause the MediaRecorder so no audio chunks are sent to the proxy
         // during PROCESSING state. Recording resumes only after the proxy
         // confirms LISTENING (i.e. after TTS playback has fully finished).
+        this._turnSpeaking = false;
         this._isAcquisitionBlocked$.next(true);
         this.voiceStreaming.pauseRecording();
         this._stopBargeInMonitoring();
@@ -503,6 +586,7 @@ export class VoiceService {
         // All TTS sources go through one gain node so barge-in can duck the bot's voice.
         this._ttsGain = this.ttsPlayContext.createGain();
         this._ttsGain.connect(this.ttsPlayContext.destination);
+        this._tapTtsLevel(this.ttsPlayContext, this._ttsGain);
         this.ttsNextPlayTime = this.ttsPlayContext.currentTime;
         this.logger.info('[VoiceService] TTS AudioContext created');
       }
@@ -560,10 +644,30 @@ export class VoiceService {
       if (isFirstChunk) {
         // First real audio about to play — stop the keyboard typing sound immediately.
         this._stopKeyboardSound();
+        this._turnSpeaking = true;
+        this._refreshVoicePhase();
         this.logger.info('[VoiceService] TTS playback started', { durationS: audioBuf.duration.toFixed(3), startsAtS: t0.toFixed(3) });
       }
       this.logger.log('[VoiceService] TTS chunk scheduled', { seq: this._ttsScheduledSeq - 1, durationS: audioBuf.duration.toFixed(3), startsAtS: t0.toFixed(3), activeTtsSources: this._activeTtsSources, expectedEndInMs: audioEndDelayMs.toFixed(0) });
       src.onended = () => this._onTtsSourceEnded(src);
+    }
+  }
+
+  /** A passive analyser on the TTS gain node, for getOutputLevel(); playback never depends on it. */
+  private _tapTtsLevel(ctx: AudioContext, gain: GainNode): void {
+    try {
+      if (typeof ctx.createAnalyser !== 'function') {
+        return;
+      }
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 512;
+      gain.connect(analyser);
+      this._ttsAnalyser = analyser;
+      this._ttsLevelData = new Uint8Array(new ArrayBuffer(analyser.fftSize));
+    } catch (e) {
+      this._ttsAnalyser = undefined;
+      this._ttsLevelData = undefined;
+      this.logger.log('[VoiceService] TTS level analyser not available', e);
     }
   }
 
@@ -834,6 +938,10 @@ export class VoiceService {
   async stopSession(options?: { discardInProgressSegment?: boolean}): Promise<{ voiceIngressResultUrl: string | null }> {
     const discard = options?.discardInProgressSegment === true;
     this.logger.info('[VoiceService] stopSession', { discard, isWssVoiceActive: this._isWssVoiceActive$.getValue() });
+    this._sessionOn = false;
+    this._turnSpeaking = false;
+    this._refreshVoicePhase();
+    this.setMicMuted(false);
 
     this.wsControlSub?.unsubscribe();
     this.wsControlSub = undefined;
@@ -860,6 +968,8 @@ export class VoiceService {
     this._cancelAllTtsAudio();
     this.ttsPlayContext = undefined;
     this._ttsGain = undefined;
+    this._ttsAnalyser = undefined;
+    this._ttsLevelData = undefined;
     this.ttsNextPlayTime = 0;
     this._stopKeyboardSound();
 

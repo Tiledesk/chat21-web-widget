@@ -11,23 +11,8 @@
     </div>
   }
 
-  <!-- STREAM AUDIO: transcript + waveform panel above footer (the status label is shown only in the footer) -->
-  @if (!hideTextAreaContent && (isStreamAudioActive || isStreamAudioConnecting)) {
-    <div id="streamAudioAlert"
-      class="fade-in-bottom stream-audio-alert" [class.hideTextReply]="hideTextReply"
-      role="status">
-      <div class="voice-status-row">
-        @if (lastVoiceTranscript) {
-          <span class="voice-transcript-text">{{ lastVoiceTranscript }}</span>
-        }
-      </div>
-      <chat-stream-audio-spectrum
-        mode="alert"
-        [volume]="isBotSpeaking ? 0 : currentVolume"
-        accentColor="var(--td-voice-accent)">
-      </chat-stream-audio-spectrum>
-    </div>
-  }
+  <!-- v2 voice (specs 3.6): no panel over the composer any more; the compact layout lives in the composer,
+       the immersive one is a screen of the conversation -->
 
 </div>
 
@@ -53,15 +38,21 @@
           [class.stream-active]="isStreamAudioActive || isStreamAudioConnecting"
           [class.hasError]="showAlertEmoji"
           [class.disabled] = "( isConversationArchived || hideTextReply)? true : null">
-          <!-- Voice mode: inline status chip -->
+          <!-- Voice mode (v2 compact, mockup 04a): dot and state on the left, the wave of the microphone in the middle -->
           @if (isStreamAudioActive || isStreamAudioConnecting) {
             <div class="voice-inline-status" role="status" aria-live="polite">
               <span class="voice-inline-dot"
                 [class.voice-inline-dot--connecting]="isStreamAudioConnecting && !isStreamAudioActive"
+                [class.voice-inline-dot--muted]="isStreamAudioActive && micMuted && !isBotSpeaking"
                 [class.voice-inline-dot--processing]="isStreamAudioActive && isBotSpeaking">
               </span>
               <span class="voice-inline-label">{{ voiceStatusLabel }}</span>
             </div>
+            @if (voiceLayout !== 'immersive') {
+              <chat-voice-wave class="td-voice-wave-slot"
+                [active]="isStreamAudioActive && !isBotSpeaking && !micMuted">
+              </chat-voice-wave>
+            }
           }
           <!-- Normal mode: textarea -->
           @if (!(isStreamAudioActive || isStreamAudioConnecting)) {
@@ -163,7 +154,21 @@
             </chat-audio-recorder>
           </div>
         }
-        <!-- VOICE: accent circle with the waveform; "Chiudi" pill with the bars while the session is on -->
+        <!-- VOICE, v2: mute the microphone without ending the session -->
+        @if (showAudioStreamFooterButton && isStreamAudioActive) {
+          <button type="button" id="chat21-button-voice-mute"
+            class="chat21-textarea-button c21-button-clean active td-voice-mute"
+            [class.td-voice-mute--on]="micMuted"
+            [attr.aria-pressed]="micMuted ? 'true' : 'false'"
+            [attr.aria-label]="voiceMuteLabel"
+            [attr.title]="voiceMuteLabel"
+            (click)="toggleMicMute()">
+            <span class="v-align-center">
+              <chat-icon [name]="micMuted ? 'mic-off' : 'mic'" class="icon-lg"></chat-icon>
+            </span>
+          </button>
+        }
+        <!-- VOICE: accent circle with the waveform; dark "Termina" pill while the session is on -->
         @if (showAudioStreamFooterButton && !isStopRec && !isStartRec && (isStreamAudioActive || isStreamAudioConnecting || !textInputTextArea)) {
           <div tabindex="0" role="button" id="chat21-button-stream"
             class="chat21-textarea-button chat21-stream-button"
@@ -173,13 +178,17 @@
             [class.chat21-stream-button--expanded]="isStreamAudioActive || isStreamAudioConnecting"
             (click)="onStreamPressed($event)"
             [attr.title]="(isStreamAudioActive || isStreamAudioConnecting) ? null : (translationMap?.get('STREAM_AUDIO_SHORT') || translationMap?.get('STREAM_AUDIO'))"
-            [attr.aria-label]="(isStreamAudioActive || isStreamAudioConnecting) ? (translationMap?.get('CLOSE') || 'Chiudi stream') : (translationMap?.get('STREAM_AUDIO') || 'Stream audio')">
-            <chat-stream-audio-spectrum
-              mode="button"
-              [active]="isStreamAudioActive || isStreamAudioConnecting"
-              [volume]="currentVolume"
-              [translationMap]="translationMap">
-            </chat-stream-audio-spectrum>
+            [attr.aria-label]="(isStreamAudioActive || isStreamAudioConnecting) ? voiceEndLabel : (translationMap?.get('STREAM_AUDIO') || 'Stream audio')">
+            @if (isStreamAudioActive || isStreamAudioConnecting) {
+              <span class="td-voice-end-label">{{ voiceEndLabel }}</span>
+            } @else {
+              <chat-stream-audio-spectrum
+                mode="button"
+                [active]="false"
+                [volume]="currentVolume"
+                [translationMap]="translationMap">
+              </chat-stream-audio-spectrum>
+            }
           </div>
         }
 
@@ -199,6 +208,11 @@
           </button>
         }
       </div>
+
+      <!-- VOICE, v2 compact: what the user is saying, on two lines under the controls -->
+      @if ((isStreamAudioActive || isStreamAudioConnecting) && voiceLayout !== 'immersive') {
+        <p class="td-voice-transcript">{{ lastVoiceTranscript }}</p>
+      }
     </div>
   </div>
 }

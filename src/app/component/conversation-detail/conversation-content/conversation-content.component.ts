@@ -8,6 +8,7 @@ import { LoggerInstance } from 'src/chat21-core/providers/logger/loggerInstance'
 import { MESSAGE_TYPE_INFO, MESSAGE_TYPE_MINE, MESSAGE_TYPE_OTHERS } from 'src/chat21-core/utils/constants';
 import { ThemeService } from 'src/app/providers/theme.service';
 import { chatbotIds, isHumanAgentMessage } from 'src/app/utils/human-agent-message';
+import { translatedLabel } from 'src/app/utils/utils';
 import { isCarousel, isEmojii, isFirstMessage, isFrame, isImage, isInfo, isLastMessage, isMine, isSameSender, messageType } from 'src/chat21-core/utils/utils-message';
 
 /** Same value as the --td-text default, used until the token can be read. */
@@ -255,6 +256,15 @@ export class ConversationContentComponent implements OnInit, OnDestroy {
    * True only for a bot message that arrived after the current stream-audio
    * session started, and only while it is still the last incoming bubble.
    */
+  /** v2 voice: a message of the user written by the voice session (the proxy sends it with voice_mode) */
+  isVoiceTranscribed(message: MessageModel): boolean {
+    return message?.attributes?.['voice_mode'] === true && !!message?.text;
+  }
+
+  get voiceTranscribedLabel(): string {
+    return translatedLabel(this.translationMap, 'VOICE_TRANSCRIBED', 'Transcribed from voice');
+  }
+
   canPlayIncomingStreamAnimation(message: MessageModel): boolean {
     this.syncStreamAnimSnapshot();
     if (!this.isStreamAudioActive || !message?.uid) {

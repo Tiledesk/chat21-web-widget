@@ -51,6 +51,13 @@
                         [status]="$safeNavigationMigration(message?.status)">
                       </chat-return-receipt>
                     </div>
+                    <!-- v2 voice (mockup 04a): what the user said in a voice session, under the bubble -->
+                    @if (isVoiceTranscribed(message)) {
+                      <div class="td-voice-transcribed">
+                        <chat-icon name="mic" aria-hidden="true"></chat-icon>
+                        <span>{{ voiceTranscribedLabel }}</span>
+                      </div>
+                    }
                   }
                   <!-- message RECIPIENT:: -->
                   @if (messageType(MESSAGE_TYPE_OTHERS, message)) {

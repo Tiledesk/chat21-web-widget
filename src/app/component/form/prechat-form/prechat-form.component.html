@@ -2,7 +2,8 @@
     [cdkTrapFocusAutoCapture]="true" [attr.aria-label]="g.LABEL_COMPLETE_FORM">
 
     <!-- HEADER: back on the left, the widget title, close the panel on the right (mockup 18/12/2026).
-         Colors from the --td-header-* tokens (white, or the theme gradient when customized).
+         v2: the bar in the customer color (the theme gradient when customized), "Nuova conversazione"
+         as in the mockups (the widget title if the label is missing), close as an X.
          .c21-header / .c21-title / .c21-close-button-body: the classes of before, for the customers'
          stylesheets; .td-header keeps the old header rules of app.component.scss away from it -->
     <div class="c21-header td-header td-light-header td-page-header">
@@ -15,7 +16,7 @@
             </button>
         }
         <div class="c21-title">
-            <h2 class="titleText">{{g.project?.widgetTitle}}</h2>
+            <h2 class="titleText">{{g.LABEL_START_NW_CONV || g.project?.widgetTitle}}</h2>
         </div>
 
         <!-- ICON CLOSE PANEL -->
@@ -23,7 +24,7 @@
             <button type="button" [attr.aria-label]="g.BUTTON_CLOSE_TO_ICON || 'Close panel'"
                 class="td-page-btn c21-header-button c21-close-button-body c21-button-clean"
                 (click)="closeWidget()">
-                <chat-icon name="chevron-down" class="icon-lg"></chat-icon>
+                <chat-icon name="close" class="icon-lg"></chat-icon>
             </button>
         }
     </div>

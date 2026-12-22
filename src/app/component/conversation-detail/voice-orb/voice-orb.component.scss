@@ -1,0 +1,12 @@
+// v2 immersive voice mode: one square canvas, sized by the host
+:host {
+    display: block;
+    width: 200px;
+    height: 200px;
+}
+
+.td-voice-orb__canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}

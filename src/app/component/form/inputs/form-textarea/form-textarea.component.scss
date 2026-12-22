@@ -1,5 +1,6 @@
 // Field of the pre-chat form: label above, the box of the composer around the field
-// (white, thin border, 12px corners; accent border and a soft ring while typing).
+// (white, thin border, 12px corners). v2 (specs 3.5 / 3.7): the active state of the composer, a dark grey
+// border and a soft halo of transparent black, never the customer's color.
 // Values from the design tokens only (src/app/sass/_variables.scss); spacing in multiples of 4.
 // The classes of before (.form-group, .label-floating, .control-label, .form-control, .errors,
 // .text-danger) stay, for the customers' stylesheets.
@@ -22,10 +23,10 @@
   margin: 0;
   padding: 0;
   font-family: var(--td-font-body);
-  font-size: var(--td-text-sm);      // mockup 18/12/2026: small grey labels, the field speaks
+  font-size: var(--td-text-row, 13px);   // v2 (specs 3.7): 13px label above the field
   font-weight: 600;
-  line-height: 16px;
-  color: var(--td-text-muted);
+  line-height: 18px;
+  color: var(--td-ink);
   pointer-events: auto;
   transition: none;
 }
@@ -34,13 +35,14 @@
   box-sizing: border-box;
   width: 100%;
   display: flex;
-  border: 1px solid var(--td-border);
+  border: 1px solid var(--td-field, #D6DBE4);
   border-radius: var(--td-radius-md);
   background: var(--td-surface);
-  transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
+  transition: border-color var(--td-duration-fast, 120ms) var(--td-ease-out, ease-out),
+    box-shadow var(--td-duration-fast, 120ms) var(--td-ease-out, ease-out);
   &:focus-within {
-    border-color: var(--td-accent);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--td-accent) 16%, transparent);
+    border-color: var(--td-field-active, #4F5868);
+    box-shadow: var(--td-field-halo, 0 0 0 4px rgba(14, 21, 37, 0.07));
   }
   &:has([aria-invalid='true']) {
     border-color: var(--td-danger);
@@ -72,7 +74,7 @@ textarea.form-control {
   line-height: 20px !important;      // the global textarea rule sets 20px with !important too
   resize: vertical;
   &::placeholder {
-    color: color-mix(in srgb, var(--td-text-muted) 75%, #fff);
+    color: var(--td-text-muted);   // 5.7:1 (WCAG 1.4.3); the lighter mix was 3.4:1
     opacity: 1;
   }
   &:focus,

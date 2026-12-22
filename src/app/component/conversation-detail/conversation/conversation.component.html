@@ -63,6 +63,7 @@
 
 <!-- CONTENT -->
 <chat-conversation-content
+  [attr.inert]="isVoiceImmersive ? '' : null"
   [class.hideTextReply]="hideFooterTextReply && g?.poweredBy"
   [messages]="messages"
   [senderId]="senderId"
@@ -127,7 +128,7 @@
 </dialog>
 
 <!-- FOOTER -->
-<div id="chat21-footer">
+<div id="chat21-footer" [attr.inert]="isVoiceImmersive ? '' : null">
   @if (showBadgeScroollToBottom) {
     <button
       type="button"
@@ -155,6 +156,7 @@
     [showEmojiFooterButton]="$safeNavigationMigration(g?.showEmojiFooterButton)"
     [showAudioRecorderFooterButton]="$safeNavigationMigration(g?.showAudioRecorderFooterButton)"
     [showAudioStreamFooterButton]="$safeNavigationMigration(g?.showAudioStreamFooterButton)"
+    [voiceLayout]="$safeNavigationMigration(g?.voiceLayout)"
     [hideTextAreaContent]="(g?.singleConversation && hideTextAreaContent) || (isConversationArchived && !g?.allowReopen)"
     [isConversationArchived]="isConversationArchived"
     [hideTextReply]="hideFooterTextReply"
@@ -179,6 +181,19 @@
   </chat-conversation-footer>
 
 </div>
+
+<!-- VOICE, v2 immersive layout (voiceLayout 'immersive'): the sphere over the messages and the composer,
+     which stay under it (inert); the session itself stays in the composer -->
+@if (isVoiceImmersive) {
+  <chat-voice-immersive class="td-voice-immersive-host"
+    [connecting]="isStreamAudioConnecting && !isStreamAudioActive"
+    [translationMap]="translationMapFooter"
+    [poweredBy]="$safeNavigationMigration(g?.poweredBy)"
+    (onEnd)="onVoiceImmersiveEnd(false)"
+    (onWrite)="onVoiceImmersiveEnd(true)"
+    (onPoweredByClick)="conversationFooter?.managePoweredBy($event)">
+  </chat-voice-immersive>
+}
 
 
 </div>

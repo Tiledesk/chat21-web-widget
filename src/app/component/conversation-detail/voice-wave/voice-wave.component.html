@@ -1,0 +1,5 @@
+<span class="td-voice-wave" aria-hidden="true">
+  @for (i of bars; track i) {
+    <span #bar class="td-voice-wave__bar" [style.opacity]="0.45 + 0.55 * envelope[i]"></span>
+  }
+</span>

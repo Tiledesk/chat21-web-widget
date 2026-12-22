@@ -50,6 +50,16 @@
         border-color: var(--td-field);
         box-shadow: none;
     }
+    // v2 compact voice mode (specs 3.6, mockup 04a): state, wave, mute and "Termina" on one row,
+    // the transcript under them on two lines; about 100px, grown by --chat-footer-stream-button-height
+    &.voice-mode {
+        flex-wrap: wrap;
+        align-content: flex-start;
+        column-gap: 8px;
+        row-gap: 6px;
+        padding: 10px 10px 10px 14px;
+        min-height: calc(var(--td-composer-min-height) + var(--chat-footer-stream-button-height, 24px));
+    }
 }
 
 .td-composer__controls{
@@ -57,15 +67,18 @@
     align-items: center;
     gap: 6px;
     min-width: 0;
-    .recording &,
-    .voice-mode & {
+    .recording & {
         flex: 1 0 auto;
+    }
+    .voice-mode & {
+        flex: 0 0 auto;
     }
 }
 .td-composer__spacer{
     flex: 1 1 auto;
 }
-.recording .td-composer__spacer {
+.recording .td-composer__spacer,
+.voice-mode .td-composer__spacer {
     display: none;
 }
 
@@ -94,6 +107,8 @@
     }
     &.stream-active {
         flex: 1 1 auto;
+        gap: 10px;
+        padding: 0;
     }
 }
 .td-composer:has(.visible-text-area.hasError) {
@@ -164,11 +179,11 @@
         color: var(--td-on-accent);
     }
 
-    // session on (connecting or talking): dark "Chiudi" pill, always reachable
+    // session on (connecting or talking): dark "Termina" pill, always reachable
     &.chat21-stream-button--expanded {
         width: auto;
-        padding: 0 14px;
-        min-width: 104px;
+        padding: 0 16px;
+        min-width: 0;
         border-color: var(--td-ink);
         background: var(--td-ink);
         color: #fff;
@@ -537,53 +552,6 @@ textarea:active{
     }
 }
 
-#streamAudioAlert {
-    bottom: 100%;
-    width: 100%;
-    height: var(--chat-footer-stream-button-height);
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    position: absolute;
-    box-sizing: border-box;
-    padding: 10px 14px;
-    overflow: hidden;
-    // mockup composer-stato-voce: soft violet panel sitting on the composer card
-    background-color: color-mix(in srgb, var(--td-ai) 7%, #fff);
-    border: 1px solid color-mix(in srgb, var(--td-ai) 18%, #fff);
-    border-bottom: none;
-    border-radius: var(--td-radius-lg) var(--td-radius-lg) 0 0;
-    color: var(--td-ai);
-
-    .voice-status-row {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        margin-bottom: 6px;
-        min-height: 18px;
-    }
-
-    .voice-transcript-text {
-        font-size: var(--td-text-md);
-        color: color-mix(in srgb, var(--td-ai) 70%, #000);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        flex: 1;
-        min-width: 0;
-    }
-
-    &.hideTextReply {
-        position: unset;
-        height: auto;
-        padding: 16px;
-        box-shadow: none;
-        backdrop-filter: none;
-        -webkit-backdrop-filter: none;
-        background-color: var(--content-background-color);
-    }
-}
-
 #textAlert{
     bottom: 100%;
     width: 100%;
@@ -649,41 +617,74 @@ textarea:active{
     font-family: var(--td-font-body);
 }
 
-// Inline voice status chip (inside .visible-text-area when stream active)
+// Voice state (inside .visible-text-area when the voice is on), v2 compact: a still dot and the state in the
+// accent color (no loop: only the sphere and the typing dots move on their own); grey while connecting or muted
 .voice-inline-status {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 0 4px;
+    flex: 0 0 auto;
+    gap: 7px;
+    color: var(--td-accent-ink, var(--td-accent));
 
     .voice-inline-dot {
-        width: 8px;
-        height: 8px;
+        width: 7px;
+        height: 7px;
         border-radius: 50%;
         flex-shrink: 0;
-        background-color: #22c55e;
-        animation: pulse-dot 2s ease-in-out infinite;
+        background-color: currentColor;
 
-        &--connecting {
-            background-color: #f59e0b;
-        }
-        &--processing {
-            background-color: var(--td-ai);
-            animation: pulse-dot 1s ease-in-out infinite;
+        &--connecting,
+        &--muted {
+            background-color: var(--td-text-muted);
         }
     }
 
     .voice-inline-label {
-        font-size: var(--td-text-md);
-        font-weight: 500;
-        color: var(--td-text);
+        font-size: var(--td-text-row, 13px);
+        font-weight: 600;
+        line-height: 18px;
         white-space: nowrap;
     }
 }
 
-@keyframes pulse-dot {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50%       { opacity: 0.45; transform: scale(0.75); }
+// the wave takes the room left between the state and the buttons, centred
+.td-voice-wave-slot {
+    flex: 1 1 auto;
+    overflow: hidden;
+}
+
+// "Termina" in the dark pill
+.td-voice-end-label {
+    font-size: var(--td-text-row, 13px);
+    font-weight: 600;
+    line-height: 18px;
+    white-space: nowrap;
+}
+
+// mute: a round button with a thin border; pressed, grey with the darker border
+.chat21-textarea-button.td-voice-mute {
+    border: 1px solid var(--td-field);
+    color: var(--td-ink);
+    &.td-voice-mute--on {
+        border-color: var(--td-field-active);
+        background: var(--td-surface-2);
+    }
+}
+
+// what the user is saying, two lines at most, the room kept so the composer does not jump
+.td-voice-transcript {
+    flex: 1 0 100%;
+    order: 3;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    min-height: 38px;
+    margin: 0;
+    padding: 0 2px;
+    color: var(--td-text);
+    font-size: var(--td-text-row, 13px);
+    line-height: 19px;
 }
 
 // "Close chat" and "New conversation": colors from the tokens, not inline

@@ -394,7 +394,7 @@
     }// end c21-body-container
 }// end c21-body
 
-/* Solo con pulsante chiudi stream (stream in ascolto): altezza extra come #streamAudioAlert */
+/* Voice mode on: room for the taller composer (v2 compact: the transcript inside it) */
 :host-context(#chat21-conversation-component.chat21-conversation--close-stream-active) .c21-body .c21-body-container .c21-body-content .chat21-sheet-content {
     bottom: calc(
         var(--chat-footer-logo-height) +
@@ -499,3 +499,18 @@
 }
 
 // ============= END CSS c21-body ================= //
+
+/* v2 voice (mockup 04a): "Trascritto dalla voce" under a message the user said, right-aligned with the bubble
+   (the read tick takes 20px on its right) */
+.td-voice-transcribed {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    margin: 2px 20px 0 0;
+    color: var(--td-text-muted);
+    font-family: var(--td-font-body);
+    font-size: var(--td-text-xs, 11px);
+    line-height: 16px;
+    --chat-icon-size: 12px;
+}

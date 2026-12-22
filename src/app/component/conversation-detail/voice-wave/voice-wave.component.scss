@@ -1,0 +1,26 @@
+// v2 compact voice mode (specs 3.6): monochrome wave in the accent color; bars move with transform only
+:host {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    height: 24px;
+}
+
+.td-voice-wave {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    height: 24px;
+}
+
+.td-voice-wave__bar {
+    display: block;
+    width: 3px;
+    height: 24px;
+    border-radius: 2px;
+    background: var(--td-accent-ink, var(--td-accent, #0056BA));
+    transform: scaleY(0.18);
+    transform-origin: center;
+    will-change: transform;
+}

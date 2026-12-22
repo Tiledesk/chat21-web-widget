@@ -268,6 +268,13 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
       'VOICE_CONNECTING',
       'VOICE_LISTENING',
       'VOICE_PROCESSING',
+      'VOICE_SPEAKING',
+      'VOICE_END',
+      'VOICE_MUTE',
+      'VOICE_UNMUTE',
+      'VOICE_MUTED',
+      'VOICE_WRITE_INSTEAD',
+      'VOICE_CONVERSATION',
       'STREAM_AUDIO',
       'STREAM_AUDIO_SHORT',
       'AUDIO_RECORDING_RELEASE',
@@ -296,7 +303,8 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
       'CAROUSEL_PREVIOUS',
       'CAROUSEL_NEXT',
       'CAROUSEL_LABEL',
-      'CAROUSEL_SLIDE_LABEL'
+      'CAROUSEL_SLIDE_LABEL',
+      'VOICE_TRANSCRIBED'
     ];
 
     const keysPreview= [
@@ -1476,6 +1484,29 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
     if (changed) this.keepLastMessageVisibleOnVoiceLayoutChange()
   }
   /** CALLED BY: conv-footer when connecting state changes */
+  /** v2 immersive voice mode: the sphere screen is on while the voice session is (connecting included) */
+  get isVoiceImmersive(): boolean {
+    return this.g?.voiceLayout === 'immersive' && !!this.g?.showAudioStreamFooterButton
+      && (this.isStreamAudioActive || this.isStreamAudioConnecting);
+  }
+
+  /**
+   * "Termina" (or "Oppure scrivi un messaggio") on the sphere screen: the session ends as with the voice
+   * button, the chat comes back with its history; the focus goes to the voice button or to the composer.
+   */
+  async onVoiceImmersiveEnd(writeInstead: boolean) {
+    if (this.isStreamAudioActive || this.isStreamAudioConnecting) {
+      await this.conversationFooter?.onStreamPressed(new Event('click'));
+    }
+    setTimeout(() => {
+      if (writeInstead) {
+        this.skipToCompose();
+        return;
+      }
+      (document.getElementById('chat21-button-stream') as HTMLElement | null)?.focus();
+    }, 0);
+  }
+
   onStreamAudioConnectingChange(event: boolean){
     const changed = this.isStreamAudioConnecting !== event
     this.isStreamAudioConnecting = event

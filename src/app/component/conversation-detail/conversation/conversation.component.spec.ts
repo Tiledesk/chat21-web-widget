@@ -707,4 +707,44 @@ describe('ConversationComponent', () => {
       expect(component.onNewConversationButtonClicked.emit).toHaveBeenCalled();
     });
   });
+
+  describe('v2 immersive voice mode', () => {
+    it('the sphere screen is on only with voiceLayout immersive, the voice button and a session', () => {
+      globals.showAudioStreamFooterButton = true;
+      globals.voiceLayout = 'compact';
+      component.isStreamAudioActive = true;
+      expect(component.isVoiceImmersive).toBe(false);
+      globals.voiceLayout = 'immersive';
+      expect(component.isVoiceImmersive).toBe(true);
+      component.isStreamAudioActive = false;
+      component.isStreamAudioConnecting = true;
+      expect(component.isVoiceImmersive).withContext('connecting too').toBe(true);
+      component.isStreamAudioConnecting = false;
+      expect(component.isVoiceImmersive).toBe(false);
+      component.isStreamAudioActive = true;
+      globals.showAudioStreamFooterButton = false;
+      expect(component.isVoiceImmersive).toBe(false);
+    });
+
+    it('"Termina" ends the session with the voice button; "Oppure scrivi" then goes to the composer', fakeAsync(() => {
+      const onStreamPressed = jasmine.createSpy('onStreamPressed').and.returnValue(Promise.resolve());
+      (component.conversationFooter as any).onStreamPressed = onStreamPressed;
+      spyOn(component, 'skipToCompose');
+      component.isStreamAudioActive = true;
+      component.onVoiceImmersiveEnd(true);
+      tick(1);
+      expect(onStreamPressed).toHaveBeenCalledTimes(1);
+      expect(component.skipToCompose).toHaveBeenCalled();
+    }));
+
+    it('never starts a session when there is none any more', fakeAsync(() => {
+      const onStreamPressed = jasmine.createSpy('onStreamPressed').and.returnValue(Promise.resolve());
+      (component.conversationFooter as any).onStreamPressed = onStreamPressed;
+      component.isStreamAudioActive = false;
+      component.isStreamAudioConnecting = false;
+      component.onVoiceImmersiveEnd(false);
+      tick(1);
+      expect(onStreamPressed).not.toHaveBeenCalled();
+    }));
+  });
 });

@@ -276,3 +276,13 @@ dialog:-internal-dialog-in-top-layer{
         }
     }
 }
+/* v2 immersive voice mode (voiceLayout 'immersive'): the sphere screen under the header (0 without it),
+   over the messages and the composer; the header and its menu stay above it */
+.td-voice-immersive-host {
+    position: fixed;
+    top: var(--chat-conversation-header-height, var(--chat-header-height));
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 5;
+}

@@ -72,6 +72,20 @@ describe('PrechatFormComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  // v2 (specs 3.7, mockup 05): the bar says "Nuova conversazione", the widget title if the label is missing;
+  // close as an X
+  it('bar title: "Nuova conversazione", or the widget title without the label; close as an X', () => {
+    g.project = { widgetTitle: 'Acme' } as any;
+    g.LABEL_START_NW_CONV = 'Nuova conversazione';
+    fixture.detectChanges();
+    const title = () => (fixture.nativeElement.querySelector('.c21-header .titleText') as HTMLElement).textContent.trim();
+    expect(title()).toBe('Nuova conversazione');
+    expect(fixture.nativeElement.querySelector('.c21-close-button-body chat-icon').getAttribute('name')).toBe('close');
+    g.LABEL_START_NW_CONV = '';
+    fixture.detectChanges();
+    expect(title()).toBe('Acme');
+  });
+
   it('shows the "Powered by" row without embed', () => {
     expect(fixture.nativeElement.querySelector('.td-page-powered')).not.toBeNull();
   });

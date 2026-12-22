@@ -310,4 +310,23 @@ describe('ConversationContentComponent', () => {
     });
   });
 
+
+  describe('v2 voice: "Trascritto dalla voce"', () => {
+    it('only on a text message sent by the voice session (voice_mode true)', () => {
+      expect(component.isVoiceTranscribed({ text: 'ciao', attributes: { voice_mode: true } } as any)).toBe(true);
+      expect(component.isVoiceTranscribed({ text: 'ciao', attributes: { voice_mode: false } } as any)).toBe(false);
+      expect(component.isVoiceTranscribed({ text: 'ciao', attributes: { voice_mode: 'true' } } as any)).toBe(false);
+      expect(component.isVoiceTranscribed({ text: '', attributes: { voice_mode: true } } as any)).toBe(false);
+      expect(component.isVoiceTranscribed({ text: 'ciao' } as any)).toBe(false);
+      expect(component.isVoiceTranscribed(null)).toBe(false);
+    });
+
+    it('label from the translations, English otherwise', () => {
+      component.translationMap = new Map([['VOICE_TRANSCRIBED', 'Trascritto dalla voce']]);
+      expect(component.voiceTranscribedLabel).toBe('Trascritto dalla voce');
+      component.translationMap = new Map();
+      expect(component.voiceTranscribedLabel).toBe('Transcribed from voice');
+    });
+  });
+
 });

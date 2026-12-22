@@ -9,19 +9,10 @@
 
     /*********  header **********/
     .c21-header.td-allconv-header {
-        @include page.header;
-        @include page.passage-header;
-
-        // title in Space Grotesk 16, as the name of the widget in the home
-        .titleText {
-            font-family: var(--td-font-display);
-            font-size: var(--td-text-title);
-            line-height: 22px;
-        }
+        @include page.header;           // v2: bar in the customer color, title in Space Grotesk 16
     }
     .td-allconv-btn {
-        @include page.header-btn;
-        border-radius: var(--td-radius-pill);   // v2: round buttons, as in the home
+        @include page.header-btn;       // v2: round buttons
     }
 
     /*********  search **********/

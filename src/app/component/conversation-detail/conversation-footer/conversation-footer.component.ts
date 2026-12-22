@@ -16,7 +16,10 @@ import { convertColorToRGBA, isAllowedUrlInText, isEmoji } from 'src/chat21-core
 import { findAndRemoveEmoji, isImage } from 'src/chat21-core/utils/utils-message';
 import { ProjectModel } from 'src/models/project';
 import { Subscription } from 'rxjs';
-import { VoiceService } from 'src/app/providers/voice/voice.service';
+import { VoicePhase, VoiceService } from 'src/app/providers/voice/voice.service';
+import { VoiceLayout } from 'src/app/utils/globals';
+import { translatedLabel } from 'src/app/utils/utils';
+import { voiceLabel, voiceStatusText } from 'src/app/utils/voice-labels';
 import { VoiceStreamingSessionConfig } from 'src/app/providers/voice/voice-streaming.types';
 import { TtsAudioPlaybackCoordinator } from 'src/app/providers/tts-audio-playback-coordinator.service';
 import { TiledeskAuthService } from 'src/chat21-core/providers/tiledesk/tiledesk-auth.service';
@@ -43,6 +46,8 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
   @Input() showEmojiFooterButton: boolean;
   @Input() showAudioRecorderFooterButton: boolean;
   @Input() showAudioStreamFooterButton: boolean;
+  /** v2 voice mode: 'compact' (wave and transcript in the composer) or 'immersive' (the conversation shows the sphere) */
+  @Input() voiceLayout: VoiceLayout = 'compact';
   // @Input() showContinueConversationButton: boolean;
   @Input() closeChatInConversation: boolean;
   @Input() isConversationArchived: boolean;
@@ -125,14 +130,40 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
   /** Live transcript of the user utterance, shown in the voice panel until the utterance is sent (bot processing). */
   lastVoiceTranscript = '';
 
+  /** v2 voice: listening, thinking or speaking, from the VoiceService (see initVoice) */
+  voicePhase: VoicePhase = 'off';
+  /** v2 voice: the user has muted the microphone (the session stays on) */
+  micMuted = false;
+  private voicePhaseSub?: Subscription;
+  private micMutedSub?: Subscription;
+
   get voiceStatusLabel(): string {
-    if (this.isStreamAudioConnecting && !this.isStreamAudioActive) {
-      return this.translationMap?.get('VOICE_CONNECTING') || 'Connecting...';
+    // without a phase from the service, "blocked" stands for thinking, as before
+    const phase: VoicePhase = this.voicePhase !== 'off' ? this.voicePhase : (this.isBotSpeaking ? 'thinking' : 'listening');
+    return voiceStatusText(this.translationMap, {
+      connecting: this.isStreamAudioConnecting && !this.isStreamAudioActive,
+      phase,
+      muted: this.micMuted,
+    });
+  }
+
+  /** v2: the dark pill that ends the voice session */
+  get voiceEndLabel(): string {
+    return voiceLabel(this.translationMap, 'VOICE_END', translatedLabel(this.translationMap, 'CLOSE', 'End'));
+  }
+
+  get voiceMuteLabel(): string {
+    return this.micMuted
+      ? translatedLabel(this.translationMap, 'VOICE_UNMUTE', 'Unmute microphone')
+      : translatedLabel(this.translationMap, 'VOICE_MUTE', 'Mute microphone');
+  }
+
+  /** v2: mute or unmute the microphone without ending the session */
+  toggleMicMute(): void {
+    if (!this.isStreamAudioActive) {
+      return;
     }
-    if (this.isStreamAudioActive && this.isBotSpeaking) {
-      return this.translationMap?.get('VOICE_PROCESSING') || 'Processing...';
-    }
-    return this.translationMap?.get('VOICE_LISTENING') || 'Listening...';
+    this.voiceService.setMicMuted?.(!this.micMuted);
   }
 
   get maxAttachmentLabel(): string {
@@ -244,6 +275,10 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
         this.lastVoiceTranscript = '';
       }
     });
+    this.voicePhaseSub?.unsubscribe();
+    this.micMutedSub?.unsubscribe();
+    this.voicePhaseSub = this.voiceService.voicePhase$?.subscribe((phase) => { this.voicePhase = phase; });
+    this.micMutedSub = this.voiceService.micMuted$?.subscribe((muted) => { this.micMuted = muted; });
     await this.voiceService.startSession(voiceIngress ? { voiceIngressStream: voiceIngress } : {});
   }
 
@@ -351,6 +386,13 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
     this.botSpeakingSub?.unsubscribe();
     this.botSpeakingSub = undefined;
     this.isBotSpeaking = false;
+
+    this.voicePhaseSub?.unsubscribe();
+    this.voicePhaseSub = undefined;
+    this.micMutedSub?.unsubscribe();
+    this.micMutedSub = undefined;
+    this.voicePhase = 'off';
+    this.micMuted = false;
 
     await this.voiceService.stopSession(options);
     if (this.translationMap && this.project) {

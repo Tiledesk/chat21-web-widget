@@ -1,4 +1,4 @@
-// Pre-chat form (mockup 18/12/2026): the page bar, "Prima di iniziare" with a line of help, the fields
+// Pre-chat form (v2, specs 3.7 and mockup 05-form-iniziale): the page bar in the customer color, "Prima di iniziare" with a line of help, the fields
 // (styled by their own components, src/app/component/form/inputs), the submit button and a note on
 // how the data are used. Shared page look in src/app/sass/_page.scss; values from the tokens only.
 @use 'src/app/sass/page' as page;
@@ -24,15 +24,15 @@
     .td-page-subtitle {
         @include page.subtitle;
     }
-    // "Useremo i tuoi dati solo per risponderti.": under the button, small and centered
+    // "Usiamo questi dati solo per risponderti.": a line under the button, 12px, on the left (v2, 3.7)
     .td-prechat-note {
-        margin: 12px 0 0;
+        margin: 16px 0 0;
         padding: 0;
         font-family: var(--td-font-body);
-        font-size: var(--td-text-xs);
-        line-height: 16px;
+        font-size: var(--td-text-sm, 12px);
+        line-height: 17px;
         color: var(--td-text-muted);
-        text-align: center;
+        text-align: left;
     }
     .td-page-powered {
         @include page.powered;
