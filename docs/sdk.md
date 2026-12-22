@@ -67,6 +67,8 @@ You can customize the widget passing these parameters to  window.tiledeskSetting
 
 * **fullscreenMode**: if it is true, the chat window is open in fullscreen mode. Permitted values: true, false. Default value : false
 
+* **embed**: for a widget inside a page area or an iframe (URL parameter `tiledesk_embed=true`). The widget opens straight into a conversation, without the conversation header and without "Powered by", full size and always open: it turns on `singleConversation`, `hideHeaderConversation`, `fullscreenMode` and `onPageChangeVisibilityDesktop`/`onPageChangeVisibilityMobile` = `open`, and empties `poweredBy`. Permitted values: true, false. Default value : false
+
 * **themeColor**: allows you to change the main widget's color (color of the header, color of the launcher button, other minor elements). Permitted values: Hex color codes, e.g. #87BC65 and RGB color codes, e.g. rgb(135,188,101)
 
 * **themeForegroundColor**: allows you to change text and icons' color. Permitted values: Hex color codes, e.g. #425635 and RGB color codes, e.g. rgb(66,86,53)

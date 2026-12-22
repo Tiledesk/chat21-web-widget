@@ -72,6 +72,17 @@ describe('PrechatFormComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('shows the "Powered by" row without embed', () => {
+    expect(fixture.nativeElement.querySelector('.td-page-powered')).not.toBeNull();
+  });
+
+  it('embed: no "Powered by" row (no empty band at the bottom)', () => {
+    g.embed = true;
+    const f = TestBed.createComponent(PrechatFormComponent);
+    f.detectChanges();
+    expect(f.nativeElement.querySelector('.td-page-powered')).toBeNull();
+  });
+
   it('onSubmitForm should persist attributes, merge preChatForm, and emit onCloseForm', () => {
     spyOn(component.onCloseForm, 'emit');
     const form = { userFullname: 'Jane Doe', userEmail: 'jane@example.com' };

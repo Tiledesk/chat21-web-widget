@@ -4,6 +4,8 @@
     --iframeMinHeight: 704px; /*696px;*/
     --iframeMaxWidth: 688px;
     --iframeMaxHeight: 786px;
+    /* open panel on desktop: as tall as the window, 30px free at the top, marginY at the bottom
+       (--tiledesk-margin-y is set on #tiledeskdiv by the widget from marginY; default 20px) */
 
 }
 
@@ -48,7 +50,7 @@
     min-width: 416px;
     max-height: 640px; */
     width: var(--iframeMinWidth);
-    height: var(--iframeMinHeight);
+    height: calc(100% - var(--tiledesk-margin-y, 20px) - 30px);
     /* min-width: var(--iframeMinWidth); 
     max-width: var(--iframeMaxWidth);  376px;
     max-height: 620px; */
@@ -56,7 +58,7 @@
     bottom: 0px;
     display: block;
     position: fixed;
-    max-height: calc(100% - 50px);
+    max-height: calc(100% - var(--tiledesk-margin-y, 20px) - 30px);
     border-radius: 20px; /* --td-radius-panel (this file is served to the host page: no tokens here) */
 }
 
@@ -177,14 +179,14 @@
 #tiledesk-container.open #tiledeskdiv.min-size {
     /* transition: width 200ms, height 200ms, max-height 200ms, transform 300ms cubic-bezier(0, 1.2, 1, 1), opacity 83ms ease-out; */
     width: var(--iframeMinWidth);
-    height: var(--iframeMinHeight);
+    height: calc(100% - var(--tiledesk-margin-y, 20px) - 30px);
 }
 
 #tiledesk-container.open #tiledeskdiv.max-size {
     /* transition: width 1s, height 1s; */
     /* transition: width 200ms, height 200ms, max-height 200ms, transform 300ms cubic-bezier(0, 1.2, 1, 1), opacity 83ms ease-out; */
     width: var(--iframeMaxWidth);
-    height: var(--iframeMaxHeight);
+    height: calc(100% - var(--tiledesk-margin-y, 20px) - 30px);
 }
 
 #tiledeskiframe .full-screen-mode {

@@ -175,6 +175,7 @@ export class Globals {
   isLogEnabled: boolean;
   openExternalLinkButton: boolean;
   hideHeaderConversation: boolean
+  embed: boolean;
   hideHeaderCloseButton: boolean;
   hideHeaderConversationOptionsMenu: boolean;
   hideCloseConversationOptionMenu: boolean;
@@ -361,6 +362,12 @@ export class Globals {
     /** Hide the header conversation Permitted values: true,
     false. The default value is false. */
     this.hideHeaderConversation= false;
+    /** Embed mode, for a widget inside a page area or an iframe: opens straight into a conversation,
+    without the conversation header and without "Powered by", full size. It turns on singleConversation,
+    hideHeaderConversation, fullscreenMode, onPageChangeVisibilityDesktop/Mobile = 'open' and empties
+    poweredBy. Permitted values: true, false.
+    The default value is false. */
+    this.embed = false;
     /** Hide the close button in the widget header. Permitted values: true,
     false. The default value is false. */
     this.hideHeaderCloseButton = false;
@@ -558,6 +565,7 @@ export class Globals {
       'filterByRequester': this.filterByRequester,
       'hideHeaderConversationOptionsMenu': this.hideHeaderConversationOptionsMenu, 'hideHeaderCloseButton': this.hideHeaderCloseButton,
       'hideCloseConversationOptionMenu': this.hideCloseConversationOptionMenu, 'hideHeaderConversation': this.hideHeaderConversation,
+      'embed': this.embed,
       'hideSettings': this.hideSettings,
       'isLogEnabled': this.isLogEnabled,
       'isOpen': this.isOpen, 'isShown': this.isShown,

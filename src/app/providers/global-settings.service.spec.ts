@@ -1033,4 +1033,134 @@ describe('GlobalSettingsService', () => {
       expect(g.logLevel).toBe(before);
     });
   });
+
+  describe('embed (widget inside a page area or an iframe)', () => {
+    const service = () => TestBed.inject(GlobalSettingsService);
+    const fakeEl = (attrs: Record<string, string>) => ({ nativeElement: { getAttribute: (n: string) => (n in attrs ? attrs[n] : null) } }) as any;
+
+    it('default false', () => {
+      const g = newGlobalsWithContext(fakeWindowUrlOnly('https://host.example/page'));
+      expect(g.embed).toBe(false);
+    });
+
+    it('from tiledeskSettings', () => {
+      const g = newGlobalsWithContext(fakeWindowWithSettings({ embed: true }));
+      service().setVariablesFromSettings(g);
+      expect(g.embed).toBe(true);
+      const g2 = newGlobalsWithContext(fakeWindowWithSettings({ embed: 'yes' }));
+      service().setVariablesFromSettings(g2);
+      expect(g2.embed).toBe(false);
+    });
+
+    it('from URL tiledesk_embed (true, bare, false, other text)', () => {
+      const cases: Array<[string, boolean]> = [
+        ['https://host.example/p?tiledesk_embed=true', true],
+        ['https://host.example/p?tiledesk_embed', true],
+        ['https://host.example/p?tiledesk_embed=false', false],
+        ['https://host.example/p?tiledesk_embed=abc', false],
+      ];
+      for (const [href, expected] of cases) {
+        const g = newGlobalsWithContext(fakeWindowUrlOnly(href));
+        service().setVariablesFromUrlParameters(g);
+        expect(g.embed).withContext(href).toBe(expected);
+      }
+    });
+
+    it('from the embed attribute of the element', () => {
+      const svc = service();
+      const g = newGlobalsWithContext(fakeWindowUrlOnly('https://host.example/page'));
+      (svc as any).globals = g;
+      svc.setVariablesFromAttributeHtml(g, fakeEl({ embed: 'true' }));
+      expect(g.embed).toBe(true);
+      svc.setVariablesFromAttributeHtml(g, fakeEl({ embed: 'false' }));
+      expect(g.embed).toBe(false);
+    });
+
+    it('applyEmbed with embed: conversation directly, no header, no powered by, full size, always open', () => {
+      const g = newGlobalsWithContext(fakeWindowUrlOnly('https://host.example/page'));
+      g.embed = true;
+      g.poweredBy = '<a href="https://tiledesk.com">Powered by Tiledesk</a>';
+      service().applyEmbed(g);
+      expect(g.poweredBy).toBe('');
+      expect(g.singleConversation).toBe(true);
+      expect(g.hideHeaderConversation).toBe(true);
+      expect(g.fullscreenMode).toBe(true);
+      expect(g.onPageChangeVisibilityDesktop).toBe('open');
+      expect(g.onPageChangeVisibilityMobile).toBe('open');
+    });
+
+    it('applyEmbed without embed: no setting changes (defaults and custom values)', () => {
+      const g = newGlobalsWithContext(fakeWindowUrlOnly('https://host.example/page'));
+      const before = JSON.stringify(g.default_settings ?? {});
+      const snapshot = {
+        singleConversation: g.singleConversation,
+        hideHeaderConversation: g.hideHeaderConversation,
+        fullscreenMode: g.fullscreenMode,
+        onPageChangeVisibilityDesktop: g.onPageChangeVisibilityDesktop,
+        onPageChangeVisibilityMobile: g.onPageChangeVisibilityMobile,
+        isOpen: g.isOpen,
+        poweredBy: g.poweredBy,
+      };
+      service().applyEmbed(g);
+      expect({
+        singleConversation: g.singleConversation,
+        hideHeaderConversation: g.hideHeaderConversation,
+        fullscreenMode: g.fullscreenMode,
+        onPageChangeVisibilityDesktop: g.onPageChangeVisibilityDesktop,
+        onPageChangeVisibilityMobile: g.onPageChangeVisibilityMobile,
+        isOpen: g.isOpen,
+        poweredBy: g.poweredBy,
+      }).toEqual(snapshot);
+      expect(g.poweredBy).toBeTruthy();
+      expect(JSON.stringify(g.default_settings ?? {})).toBe(before);
+
+      const custom = newGlobalsWithContext(fakeWindowUrlOnly('https://host.example/page'));
+      custom.onPageChangeVisibilityDesktop = 'last';
+      custom.hideHeaderConversation = false;
+      service().applyEmbed(custom);
+      expect(custom.onPageChangeVisibilityDesktop).toBe('last');
+      expect(custom.hideHeaderConversation).toBe(false);
+    });
+  });
+
+  describe('setCssIframe: --tiledesk-margin-y for the open panel height', () => {
+    let div: HTMLElement;
+    const run = (marginY: any, isMobile = false, mobileMarginY: any = '0px') => {
+      const svc = TestBed.inject(GlobalSettingsService);
+      const ua = isMobile ? 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Mobile' : 'Mozilla/5.0 (Macintosh)';
+      const g = newGlobalsWithContext({ document, navigator: { userAgent: ua }, location: { href: 'https://host.example/page' } });
+      g.marginY = marginY;
+      g.mobileMarginY = mobileMarginY;
+      (svc as any).globals = g;
+      svc.setCssIframe();
+      return div.style.getPropertyValue('--tiledesk-margin-y');
+    };
+
+    beforeEach(() => {
+      div = document.createElement('div');
+      div.id = 'tiledeskdiv';
+      document.body.appendChild(div);
+    });
+    afterEach(() => div.remove());
+
+    it('valid px value is written (same value as bottom)', () => {
+      expect(run('50px')).toBe('50px');
+      expect(div.style.bottom).toBe('50px');
+    });
+
+    it('default 20px is written', () => {
+      expect(run('20px')).toBe('20px');
+    });
+
+    it('not a px value: not written, the CSS default applies; bottom unchanged as before', () => {
+      expect(run('3em')).toBe('');
+      expect(div.style.bottom).toBe('3em');
+      expect(run(true)).toBe('');
+      expect(run(undefined)).toBe('');
+    });
+
+    it('on mobile it follows mobileMarginY', () => {
+      expect(run('50px', true, '0px')).toBe('0px');
+    });
+  });
 });
