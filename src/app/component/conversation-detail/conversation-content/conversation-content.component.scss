@@ -408,8 +408,8 @@
     to   { opacity: 1; transform: none; }
 }
 
-// operator typing (v2, 3.4): the three dots in a grey bubble, the avatar beside it; the dots rise in turn
-// (4.3: 1.2s cycle, 160ms apart). The chatbot's thinking dots stay plain (no bubble for the AI)
+// operator typing (v2, 3.4): the three dots in a grey bubble, the avatar beside it.
+// The chatbot's thinking dots stay plain (no bubble for the AI)
 .td-typing-bubble {
     display: inline-flex;
     align-items: center;
@@ -417,23 +417,7 @@
     padding: 12px 14px;
     border-radius: var(--td-bubble-radius) var(--td-bubble-radius) var(--td-bubble-radius) var(--td-bubble-radius-tail);
     background: var(--td-bubble-received-bg);
-    ::ng-deep .spinner {
-        margin: 0;
-        width: auto;
-        min-height: 0;
-        display: flex;
-        gap: 4px;
-    }
-    ::ng-deep .spinner > div {
-        width: 6px;
-        height: 6px;
-        opacity: 1;
-        background-color: var(--td-text-muted);
-        animation: td-typing-dot 1.2s var(--td-ease-in-out) infinite both;
-    }
-    ::ng-deep .spinner .bounce1 { animation-delay: 0ms; }
-    ::ng-deep .spinner .bounce2 { animation-delay: 160ms; }
-    ::ng-deep .spinner .bounce3 { animation-delay: 320ms; }
+    // the dots themselves: user-typing.component.scss (:host-context(.td-typing-bubble))
 }
 // the margin of `:host .userTypingNowExist > div.spinner` (no avatar) is for the dots alone: none in the bubble
 :host .td-typing-bubble .userTypingNowExist ::ng-deep > div.spinner {
@@ -446,13 +430,6 @@
         --avatar-width: 28px;
         --avatar-height: 28px;
     }
-}
-@keyframes td-typing-dot {
-    0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }
-    30%           { transform: translateY(-3px); opacity: 1; }
-}
-@media (prefers-reduced-motion: reduce) {
-    .td-typing-bubble ::ng-deep .spinner > div { animation: none; opacity: 0.7; }
 }
 
 @keyframes thinking-dot {

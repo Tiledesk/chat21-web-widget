@@ -1,0 +1,86 @@
+// Home v2 (specs 3.1, 4.3): suggested questions, grey full blocks (radius 12) with an arrow;
+// they rise in by 8px one after the other (340ms, 70ms apart), then stay still.
+:host {
+    display: block;
+}
+.td-suggested {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    font-family: var(--td-font-body);
+}
+.td-suggested__list {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.td-suggested__item {
+    animation: td-suggested-in var(--td-duration-slow, 340ms) var(--td-ease-out, ease-out) both;
+    animation-delay: calc(var(--td-i, 0) * 70ms);
+}
+.td-suggested__question {
+    width: 100%;
+    min-height: var(--td-control-height, 44px);
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+    padding: 12px 12px 12px 16px;
+    border: none;
+    border-radius: var(--td-radius-md, 12px);
+    background: var(--td-surface-2);
+    color: var(--td-ink);
+    font: inherit;
+    font-size: var(--td-text-message);
+    line-height: 20px;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color var(--td-duration-fast, 120ms) var(--td-ease-out, ease-out);
+
+    &:hover {
+        background: color-mix(in srgb, var(--td-ink) 6%, var(--td-surface-2));
+    }
+}
+.td-suggested__text {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.td-suggested__arrow {
+    flex-shrink: 0;
+    color: var(--td-text-muted);
+    --chat-icon-size: 16px;
+}
+// "Altre domande": a link with the reload icon, in the color made readable on white
+.td-suggested__more {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    padding: 4px;
+    border: none;
+    border-radius: var(--td-radius-sm, 8px);
+    background: transparent;
+    color: var(--td-accent-ink);
+    font: inherit;
+    font-size: var(--td-text-row, 13px);
+    font-weight: 600;
+    line-height: 18px;
+    cursor: pointer;
+    --chat-icon-size: 14px;
+
+    &:hover span {
+        text-decoration: underline;
+    }
+}
+
+@keyframes td-suggested-in {
+    from { opacity: 0; transform: translateY(var(--td-enter-distance, 8px)); }
+    to   { opacity: 1; transform: none; }
+}

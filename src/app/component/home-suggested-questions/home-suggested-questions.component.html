@@ -1,0 +1,21 @@
+@if (visible.length > 0) {
+  <section class="td-suggested" [attr.aria-label]="labelTitle">
+    <!-- aria-live: after "Altre domande" the new questions are read out (focus stays on the button) -->
+    <ul class="td-suggested__list" aria-live="polite">
+      @for (q of visible; track q.key; let i = $index) {
+        <li class="td-suggested__item" [style.--td-i]="i">
+          <button type="button" class="td-suggested__question" (click)="select(q.text)">
+            <span class="td-suggested__text">{{ q.text }}</span>
+            <chat-icon name="chevron-right" class="td-suggested__arrow"></chat-icon>
+          </button>
+        </li>
+      }
+    </ul>
+    @if (hasMore) {
+      <button type="button" class="td-suggested__more" (click)="showMore()">
+        <chat-icon name="rotate-cw"></chat-icon>
+        <span>{{ labelMore }}</span>
+      </button>
+    }
+  </section>
+}

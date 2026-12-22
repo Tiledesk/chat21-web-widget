@@ -69,6 +69,10 @@ You can customize the widget passing these parameters to  window.tiledeskSetting
 
 * **embed**: for a widget inside a page area or an iframe (URL parameter `tiledesk_embed=true`). The widget opens straight into a conversation, without the conversation header and without "Powered by", full size and always open: it turns on `singleConversation`, `hideHeaderConversation`, `fullscreenMode` and `onPageChangeVisibilityDesktop`/`onPageChangeVisibilityMobile` = `open`, and empties `poweredBy`. Permitted values: true, false. Default value : false
 
+* **showSuggestedQuestions**: shows suggested questions in the home, under "New conversation" (URL parameter `tiledesk_showSuggestedQuestions=true`, also from the widget configuration of the project). Two questions when the home shows conversations, three when it does not; "More questions" brings the next ones. A question picked starts a new conversation and is sent as the user's first message. Shown only when there are questions. Permitted values: true, false. Default value : false
+
+* **suggestedQuestions**: the questions for `showSuggestedQuestions`, as an array of strings (tiledeskSettings only, at most 12; empty or repeated texts are left out). Provisional: where the questions come from is still to be decided. Value type : array of strings. Default value : []
+
 * **themeColor**: allows you to change the main widget's color (color of the header, color of the launcher button, other minor elements). Permitted values: Hex color codes, e.g. #87BC65 and RGB color codes, e.g. rgb(135,188,101)
 
 * **themeForegroundColor**: allows you to change text and icons' color. Permitted values: Hex color codes, e.g. #425635 and RGB color codes, e.g. rgb(66,86,53)

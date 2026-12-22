@@ -139,5 +139,7 @@
   "SEARCH_CONVERSATIONS": "Search conversations",
   "CONVERSATIONS_OPEN": "Open",
   "CONVERSATIONS_CLOSED": "Closed",
-  "NO_CONVERSATIONS_FOUND": "No conversations found"
+  "NO_CONVERSATIONS_FOUND": "No conversations found",
+  "SUGGESTED_QUESTIONS": "Suggested questions",
+  "SUGGESTED_QUESTIONS_MORE": "More questions"
 }

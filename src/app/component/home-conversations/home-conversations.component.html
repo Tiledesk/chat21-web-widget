@@ -23,18 +23,7 @@
       </div>
     }
 
-    <!-- the button was in two places before (with one agent, or in every other case): it always showed -->
-    <div class="c21-new-conversation">
-      <button type="button" aflistconv #aflistconv class="c21-button-primary td-home-new"
-        [attr.aria-label]="g.LABEL_START_NW_CONV"
-        (click)="openNewConversation()">
-        <span class="v-align-center c21-label-button">{{g.LABEL_START_NW_CONV}}</span>
-        <span class="v-align-center td-home-new__send" aria-hidden="true">
-          <chat-icon name="arrow-up"></chat-icon>
-        </span>
-      </button>
-    </div>
-
+    <!-- reply time, with the green dot: above the button (v2, 3.1), on the colored block -->
     @if (g.showWaitTime === true) {
       <div class="c21-footer">
         <div class="c21-waiting-time">
@@ -54,25 +43,34 @@
         </div>
       </div>
     }
+
+    <!-- the button was in two places before (with one agent, or in every other case): it always showed -->
+    <div class="c21-new-conversation">
+      <button type="button" aflistconv #aflistconv class="c21-button-primary td-home-new"
+        [attr.aria-label]="g.LABEL_START_NW_CONV"
+        (click)="openNewConversation()">
+        <span class="v-align-center c21-label-button">{{g.LABEL_START_NW_CONV}}</span>
+        <span class="v-align-center td-home-new__send" aria-hidden="true">
+          <chat-icon name="arrow-right"></chat-icon>
+        </span>
+      </button>
+    </div>
+
   </div>
 
-  <!-- RECENT CONVERSATIONS: simple rows, at most 3, one "see all" link -->
+  <!-- SUGGESTED QUESTIONS (v2): chat-home-suggested-questions, given by the home, between the start block
+       and the conversations -->
+  <ng-content select="chat-home-suggested-questions"></ng-content>
+
+  <!-- RECENT CONVERSATIONS (v2): a white card with a border, rows of 56px, "see all" as its last row -->
   <div class="td-home-recent" [class.td-home-recent--empty]="!checkShowAllConversation()">
     <!-- .c21-header / .c21-title: the classes of before, for the customers' stylesheets;
          .td-header keeps the old full-width header rules (app.component.scss) away from it -->
+    <!-- the title stays for screen readers only: the card says where the conversations are (v2, "il
+         contenitore sostituisce l'etichetta"); "no conversation" is still shown -->
     <div class="c21-header td-header">
       @if (checkShowAllConversation()) {
         <div class="c21-title">{{g.PREV_CONVERSATIONS}}</div>
-        @if (g.showAllConversations == true) {
-          <button
-            type="button"
-            class="c21-button c21-button-clean td-home-see-all"
-            [attr.aria-label]="g.SHOW_ALL_CONV"
-            (click)="returnOpenAllConversation()">
-            <span>{{g.SHOW_ALL_CONV}}</span>
-            <chat-icon name="chevron-right" class="icon-sm"></chat-icon>
-          </button>
-        }
       } @else {
         <div class="c21-title">{{g.NO_CONVERSATION}}</div>
       }
@@ -90,6 +88,16 @@
           (onConversationLoaded)="onConversationLoadedFN($event)">
         </chat-list-conversations>
       </div>
+    }
+
+    @if (checkShowAllConversation() && g.showAllConversations == true) {
+      <button
+        type="button"
+        class="c21-button c21-button-clean td-home-see-all"
+        [attr.aria-label]="g.SHOW_ALL_CONV"
+        (click)="returnOpenAllConversation()">
+        <span>{{g.SHOW_ALL_CONV}}</span>
+      </button>
     }
   </div>
 

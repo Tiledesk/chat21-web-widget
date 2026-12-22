@@ -2029,6 +2029,23 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
 
+    /** "Nuova conversazione" in the home: a question picked before (and not sent) is dropped */
+    onNewConversationFromHome() {
+        this.g.pendingFirstMessage = null;
+        this.onNewConversation();
+    }
+
+    /**
+     * v2 home: a suggested question picked. A new conversation starts as with "Nuova conversazione"
+     * (pre-chat form and department choice included) and the conversation sends the question as the
+     * user's first message (ConversationComponent.sendFirstMessagePreChatForm), as if typed.
+     */
+    onSuggestedQuestion(text: string) {
+        if (!text) return;
+        this.g.pendingFirstMessage = text;
+        this.onNewConversation();
+    }
+
     onNewConversationWithMessage(recipientId: string, text: string, subType: string = 'info'){
         this.logger.log('[APP-COMP] onNewConversationWithMessage in APP COMPONENT', text);
 

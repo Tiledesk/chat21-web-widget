@@ -1135,6 +1135,21 @@
             window.Tiledesk('restart')
         }
 
+        // v2 home: suggested questions; with "True" a sample list is used (where they come from is still to decide)
+        function onClickShowSuggestedQuestions(){
+            let status = document.querySelector('input[name="showSuggestedQuestions"]:checked').value
+            window.tiledeskSettings['showSuggestedQuestions'] = stringToBoolean(status)
+            window.tiledeskSettings['suggestedQuestions'] = stringToBoolean(status) ? [
+                'Quanto costa il piano Growth?',
+                'Come collego WhatsApp?',
+                'Avete una prova gratuita?',
+                'Posso parlare con una persona?',
+                'Dove trovo le fatture?'
+            ] : []
+            console.log('onClickShowSuggestedQuestions:', window.tiledeskSettings)
+            window.Tiledesk('restart')
+        }
+
         function onClickLauncherWidth(){
             let text = document.getElementById('launcherWidth').value
             text === ""? text= 60 : text //set default value if user not write a value
@@ -2153,6 +2168,16 @@
                             </div>
                             <div class="col-md-2">
                                 <button class="btn btn-light" onclick="onClickShowAllConversations()">Test this setting <i class="fa fa-magic" aria-hidden="true"></i></button>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-5 formElement"><span><em><strong>showSuggestedQuestions</strong></em></span></div>
+                            <div class="col-md-5">
+                                <input class="form-check-input" type="radio" name="showSuggestedQuestions" value="true"><label>True</label>
+                                <input class="form-check-input" type="radio" name="showSuggestedQuestions" value="false" checked><label>False</label>
+                            </div>
+                            <div class="col-md-2">
+                                <button class="btn btn-light" onclick="onClickShowSuggestedQuestions()">Test this setting <i class="fa fa-magic" aria-hidden="true"></i></button>
                             </div>
                         </div>
                         <div class="row">

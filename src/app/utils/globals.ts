@@ -190,6 +190,12 @@ export class Globals {
 
   customAttributes: any;
   showAllConversations: boolean;
+  /** v2 home: suggested questions under "Nuova conversazione" (off by default) */
+  showSuggestedQuestions: boolean;
+  /** the questions to suggest; for now only from tiledeskSettings (where they come from is still to decide) */
+  suggestedQuestions: string[];
+  /** a suggested question picked in the home: sent as the first message of the new conversation (not a setting) */
+  pendingFirstMessage: string;
   //  privacyField: string;
   jwt: string;
 
@@ -446,6 +452,9 @@ export class Globals {
 
     this.isOpenNewMessage = false;
     this.showAllConversations = true;
+    this.showSuggestedQuestions = false;
+    this.suggestedQuestions = [];
+    this.pendingFirstMessage = null;
 
     //WIDGET VISIBILITY - desktop
     this.displayOnDesktop = true
@@ -584,6 +593,7 @@ export class Globals {
       'recipientId': this.recipientId,
       'restartConversation': this.restartConversation,
       'showAllConversations': this.showAllConversations, 'showAvailableAgents': this.showAvailableAgents,
+      'showSuggestedQuestions': this.showSuggestedQuestions,
       'showAttachmentFooterButton': this.showAttachmentFooterButton, 'showEmojiFooterButton': this.showEmojiFooterButton, 
       'showInfoMessage': this.showInfoMessage, 'showWaitTime': this.showWaitTime, 
       'showLogoutOption': this.showLogoutOption,

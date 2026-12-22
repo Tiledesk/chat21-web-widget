@@ -740,7 +740,13 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
           const firstMessage = this.g.attributes.preChatForm.firstMessage
           this.conversationFooter.sendMessage(firstMessage, TYPE_MSG_TEXT, this.g.attributes) 
         }
+        // v2 home: the suggested question picked, sent as the user's message (as if typed)
+        if (this.g.pendingFirstMessage) {
+          this.conversationFooter.sendMessage(this.g.pendingFirstMessage, TYPE_MSG_TEXT)
+        }
       }
+      // sent or not (the conversation already had messages), it belongs to this conversation only
+      this.g.pendingFirstMessage = null
     }, 1000);
   }
 

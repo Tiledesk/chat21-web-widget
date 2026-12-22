@@ -455,6 +455,27 @@ describe('ConversationComponent', () => {
     });
   });
 
+  describe('first message of a suggested question (v2 home)', () => {
+    it('sends the picked question as the user message of a new conversation, once', fakeAsync(() => {
+      component.messages = [];
+      globals.attributes = {} as any;
+      globals.pendingFirstMessage = 'Quanto costa?';
+      component.sendFirstMessagePreChatForm();
+      tick(1000);
+      expect(component.conversationFooter.sendMessage).toHaveBeenCalledOnceWith('Quanto costa?', 'text');
+      expect(globals.pendingFirstMessage).toBeNull();
+    }));
+
+    it('does not send it in a conversation that already has messages, and drops it', fakeAsync(() => {
+      component.messages = [{ uid: 'm1' } as any];
+      globals.pendingFirstMessage = 'Quanto costa?';
+      component.sendFirstMessagePreChatForm();
+      tick(1000);
+      expect(component.conversationFooter.sendMessage).not.toHaveBeenCalled();
+      expect(globals.pendingFirstMessage).toBeNull();
+    }));
+  });
+
   describe('onAttachmentButtonClicked', () => {
     beforeEach(() => {
       component.conversationFooter = {
