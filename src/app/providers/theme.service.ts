@@ -9,11 +9,11 @@ import { convertColorToRGBA, normalizeColorToHex } from '../../chat21-core/utils
  * not save a color equal to its default). Hex, lower case.
  */
 const NOT_CUSTOMIZED_COLORS: Record<string, string[]> = {
-  themeColor: ['#1359bd', '#2b50e8', '#2a6ac1'],
+  themeColor: ['#0056ba', '#1359bd', '#2b50e8', '#2a6ac1'],
   themeForegroundColor: ['#ffffff'],
-  bubbleSentBackground: ['#1359bd', '#2b50e8', '#2a6ac1'],
+  bubbleSentBackground: ['#0056ba', '#1359bd', '#2b50e8', '#2a6ac1'],
   bubbleReceivedBackground: ['#f4f6fa', '#f5f5f5'],
-  bubbleReceivedTextColor: ['#1a2234', '#06132b'],
+  bubbleReceivedTextColor: ['#292929', '#1a2234', '#06132b'],
 };
 /**
  * The defaults the widget had before the redesign (up to 5.4) and the new ones that
@@ -23,11 +23,14 @@ const NOT_CUSTOMIZED_COLORS: Record<string, string[]> = {
  * old colors. Hex, lower case.
  */
 const LEGACY_DEFAULT_COLORS: Array<{ keys: string[]; old: string; current: string }> = [
-  { keys: ['themeColor', 'bubbleSentBackground', 'buttonTextColor', 'buttonHoverBackgroundColor'], old: '#2a6ac1', current: '#1359BD' },
+  { keys: ['themeColor', 'bubbleSentBackground', 'buttonTextColor', 'buttonHoverBackgroundColor'], old: '#2a6ac1', current: '#0056BA' },
   // the first accent of the redesign (never released): a project saved with it gets the current one
-  { keys: ['themeColor', 'bubbleSentBackground', 'buttonTextColor', 'buttonHoverBackgroundColor'], old: '#2b50e8', current: '#1359BD' },
+  { keys: ['themeColor', 'bubbleSentBackground', 'buttonTextColor', 'buttonHoverBackgroundColor'], old: '#2b50e8', current: '#0056BA' },
+  // the accent of the v1 redesign (5.5.0-rc only): the v2 one
+  { keys: ['themeColor', 'bubbleSentBackground', 'buttonTextColor', 'buttonHoverBackgroundColor'], old: '#1359bd', current: '#0056BA' },
   { keys: ['bubbleReceivedBackground'], old: '#f5f5f5', current: '#F4F6FA' },
-  { keys: ['bubbleReceivedTextColor'], old: '#06132b', current: '#1A2234' },
+  { keys: ['bubbleReceivedTextColor'], old: '#06132b', current: '#292929' },
+  { keys: ['bubbleReceivedTextColor'], old: '#1a2234', current: '#292929' },
 ];
 
 /**
@@ -47,6 +50,69 @@ export function replaceLegacyDefaultColors(g: Globals): void {
       }
     });
   });
+}
+
+/** Text and icons on a light customer color (v2 specs: "testo quasi nero"). */
+export const ON_LIGHT_ACCENT = '#0E1525';
+
+/**
+ * A CSS color (#rgb, #rrggbb, #rrggbbaa, rgb(), rgba()) as opaque r, g, b composited on white:
+ * a color with alpha looks lighter than its code, so it is measured as it appears.
+ * null if it cannot be read (a color name, a gradient, a CSS variable).
+ */
+export function opaqueOnWhite(color: string): [number, number, number] | null {
+  if (typeof color !== 'string') { return null; }
+  const text = color.trim();
+  let r: number, g: number, b: number, a = 1;
+  const hex = text.match(/^#([0-9a-f]{3,8})$/i);
+  const rgb = text.match(/^rgba?\s*\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+%?))?\s*\)$/i);
+  if (hex) {
+    let h = hex[1];
+    if (h.length === 3 || h.length === 4) { h = h.split('').map((c) => c + c).join(''); }
+    if (h.length !== 6 && h.length !== 8) { return null; }
+    [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+    if (h.length === 8) { a = parseInt(h.slice(6, 8), 16) / 255; }
+  } else if (rgb) {
+    [r, g, b] = [rgb[1], rgb[2], rgb[3]].map(Number);
+    if (rgb[4] !== undefined) {
+      a = rgb[4].endsWith('%') ? parseFloat(rgb[4]) / 100 : parseFloat(rgb[4]);
+    }
+  } else {
+    return null;
+  }
+  if ([r, g, b, a].some((v) => isNaN(v))) { return null; }
+  a = Math.min(1, Math.max(0, a));
+  const mix = (c: number) => Math.round(Math.min(255, Math.max(0, c)) * a + 255 * (1 - a));
+  return [mix(r), mix(g), mix(b)];
+}
+
+/** Relative luminance (WCAG) of an opaque r, g, b. */
+export function relativeLuminanceRgb([r, g, b]: [number, number, number]): number {
+  const lin = (c: number) => { const v = c / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+/**
+ * The foreground on the customer's color (v2 specs, "La luminosità decide il primo piano"): white on a
+ * dark color, almost black on a light one (luminance over 0.4, measured composited on white).
+ * null if the color cannot be read: the CSS default (white) applies.
+ */
+export function foregroundOnAccent(color: string): string | null {
+  const rgb = opaqueOnWhite(color);
+  if (!rgb) { return null; }
+  return relativeLuminanceRgb(rgb) > 0.4 ? ON_LIGHT_ACCENT : '#FFFFFF';
+}
+
+/**
+ * The customer's color used on white, for links and filled controls (v2 specs): made opaque, and
+ * darkened by 50% when its luminance is over 0.2, else a pastel gives unreadable text.
+ * null if the color cannot be read: the CSS default (the accent itself) applies.
+ */
+export function accentOnWhite(color: string): string | null {
+  const rgb = opaqueOnWhite(color);
+  if (!rgb) { return null; }
+  const [r, g, b] = relativeLuminanceRgb(rgb) > 0.2 ? rgb.map((c) => Math.round(c * 0.5)) : rgb;
+  return '#' + [r, g, b].map((c) => c.toString(16).padStart(2, '0')).join('');
 }
 
 const DEFAULT_THEME_COLOR_OPACITY = 100;
@@ -199,9 +265,19 @@ export class ThemeService {
 
   /** Token name -> value. null removes the override, so the CSS default applies. */
   resolveTokens(g: Globals, custom: ThemeCustomization = this.customization(g)): Record<string, string | null> {
+    // foreground on the accent: the customer's when set (themeForegroundColor), else from the luminance
+    // of the accent, so a light customer color gets dark text and buttons (v2)
+    const customForeground = this.isCustomColor('themeForegroundColor', g.themeForegroundColor);
+    const onAccent = customForeground ? g.themeForegroundColor : (foregroundOnAccent(g.themeColor) ?? g.themeForegroundColor);
+    const accentInk = accentOnWhite(g.themeColor);
+    const lightAccent = onAccent === ON_LIGHT_ACCENT;
     return {
       '--td-accent': g.themeColor,
-      '--td-on-accent': g.themeForegroundColor,
+      '--td-on-accent': onAccent,
+      // links and filled controls on white
+      '--td-accent-ink': accentInk,
+      // button on an accent area: white with accent text on a dark color, dark with white text on a light one
+      '--td-on-accent-button-text': lightAccent ? '#FFFFFF' : accentInk,
       '--td-bubble-sent-bg': g.bubbleSentBackground,
       '--td-bubble-sent-text': g.bubbleSentTextColor,
       '--td-bubble-received-bg': g.bubbleReceivedBackground,

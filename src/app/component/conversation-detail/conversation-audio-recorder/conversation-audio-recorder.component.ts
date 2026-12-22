@@ -3,7 +3,7 @@ import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { ThemeService } from 'src/app/providers/theme.service';
 
 /** Waveform colour when the theme token cannot be read (a canvas cannot resolve var()). */
-const WAVE_COLOR_FALLBACK = '#1359BD';
+const WAVE_COLOR_FALLBACK = '#0056BA'; // --td-accent v2 (v1 #1359BD)
 
 @Component({
     selector: 'chat-audio-recorder',

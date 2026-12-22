@@ -235,7 +235,29 @@
             display: inline-block;
             height: 40px;
         }
-        
+
+        /* ?tiledesk_embed=true: the widget in embed mode inside an iframe of the page (embed.html) */
+        body.twp-embed {
+            overflow: auto;
+        }
+        body.twp-embed #main {
+            padding-bottom: 0;
+        }
+        body.twp-embed footer#footer {
+            position: static;
+        }
+        #twp-embed-frame {
+            display: block;
+            width: 100%;
+            max-width: 420px;
+            height: calc(100vh - 360px);
+            min-height: 480px;
+            max-height: 720px;
+            margin-top: 30px;
+            border: 1px solid var(--gray-light-02);
+            border-radius: 16px;
+            background: #fff;
+        }
 
     </style>
 
@@ -254,6 +276,9 @@
 
 
     <script type="application/javascript">
+        /* ?tiledesk_embed=true: no floating widget on this page, the widget opens in embed mode in an iframe (embed.html) */
+        var twpEmbedInIframe = new URLSearchParams(window.location.search).get('tiledesk_embed') === 'true';
+
         window.tiledeskSettings = {
             marginX: "100px",
             marginY: "50px",
@@ -274,9 +299,10 @@
                 i.q.push(args);
             };
             w.Tiledesk=i;
+            if (twpEmbedInIframe) return; // the widget is loaded by the iframe
             var js, fjs = d.getElementsByTagName(s)[0];
             if (d.getElementById(id)) return;
-            js = d.createElement(s); 
+            js = d.createElement(s);
             js.id = id; js.async = true; js.src = "../../launch.js";
             fjs.parentNode.insertBefore(js, fjs);
         }(document, 'script', 'tiledesk-jssdk'));
@@ -423,7 +449,8 @@
                         document.getElementsByClassName('docs')[0].style.display = 'none'
                         brandJson['COMMON'].DOCS? null: document.getElementById('share').style.display = 'none'
                         /** IFRAME TITLE**/
-                        brandJson['COMMON'].COMPANY_LOGO? document.getElementById('tiledeskiframe').title = brandJson['COMMON'].COMPANY_NAME + ' Widget' : null;
+                        brandJson['COMMON'].COMPANY_LOGO && document.getElementById('tiledeskiframe')? document.getElementById('tiledeskiframe').title = brandJson['COMMON'].COMPANY_NAME + ' Widget' : null;
+                        brandJson['COMMON'].COMPANY_NAME && document.getElementById('twp-embed-frame')? document.getElementById('twp-embed-frame').title = brandJson['COMMON'].COMPANY_NAME + ' Widget' : null;
                         /** META sharing ELEMENTS */
                         if(brandJson['WIDGET'].META_SHARE_INFO && Object.keys(brandJson['WIDGET'].META_SHARE_INFO).length > 0){
                             Object.keys(brandJson['WIDGET'].META_SHARE_INFO).forEach(key => {
@@ -455,7 +482,37 @@
             if(role !== 'agent'){
                 document.getElementById("testPageButton").style.display = 'block'
             }
+            if (twpEmbedInIframe) {
+                showEmbeddedWidget();
+            }
         }
+
+        /** ?tiledesk_embed=true: the widget in embed mode in an iframe (embed.html, same URL parameters) */
+        function showEmbeddedWidget() {
+            document.body.classList.add('twp-embed');
+            var frame = document.createElement('iframe');
+            frame.id = 'twp-embed-frame';
+            frame.title = 'Widget';
+            frame.setAttribute('allow', 'microphone; autoplay; clipboard-write');
+            frame.src = 'embed.html' + window.location.search;
+            frame.addEventListener('load', function() {
+                /* fallback: normally the preloader goes away when the widget in the iframe starts */
+                setTimeout(function() { document.getElementById("preloader").style.display = "none"; }, 1000);
+            });
+            document.querySelector('#main .row').appendChild(frame);
+        }
+
+        /** called by embed.html (same origin) when the widget in the iframe starts: brand of the project */
+        window.twpOnEmbeddedWidgetBeforeInit = function(event_data) {
+            if (event_data && event_data.detail && event_data.detail.appConfigs) {
+                var appConfigs = event_data.detail.appConfigs;
+                if (appConfigs.brandSrc) {
+                    getBrandResources(appConfigs.brandSrc);
+                }
+                baseUrlConsole = appConfigs.dashboardUrl ? appConfigs.dashboardUrl : baseUrlConsole;
+            }
+            setTimeout(function() { document.getElementById("preloader").style.display = "none"; }, 1000);
+        };
 
         // window.tileDeskAsyncInit = function() {
         //     window.tiledesk.on('onLoadParams', function(event_data) {

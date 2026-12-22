@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
-import { ThemeService, replaceLegacyDefaultColors } from './theme.service';
+import { ThemeService, replaceLegacyDefaultColors, opaqueOnWhite, foregroundOnAccent, accentOnWhite, ON_LIGHT_ACCENT } from './theme.service';
 import { Globals } from '../utils/globals';
 
 describe('ThemeService', () => {
@@ -94,7 +94,8 @@ describe('ThemeService', () => {
       } as Partial<Globals>), host);
       expect(root.classList.contains('td-custom-theme')).toBeTrue();
       expect(token('--td-brand-gradient-180')).toContain('232,93,43');
-      expect(token('--td-on-accent')).toBe('rgba(255,255,255,1)');
+      // white on the dark orange, from its luminance (v2): the same white as the default foreground
+      expect(token('--td-on-accent')).toBe('#FFFFFF');
 
       // back to the default: the class goes away
       service.apply(settings(), host);
@@ -214,12 +215,25 @@ describe('ThemeService', () => {
         bubbleReceivedTextColor: '#06132b',
       } as unknown as Globals;
       replaceLegacyDefaultColors(g);
-      expect(g.themeColor).toBe('rgba(19,89,189,1)');
-      expect(g.bubbleSentBackground).toBe('rgba(19,89,189,1)');
-      expect(g.buttonTextColor).toBe('rgba(19,89,189,1)');
-      expect(g.buttonHoverBackgroundColor).toBe('rgba(19,89,189,1)');
+      expect(g.themeColor).toBe('rgba(0,86,186,1)');
+      expect(g.bubbleSentBackground).toBe('rgba(0,86,186,1)');
+      expect(g.buttonTextColor).toBe('rgba(0,86,186,1)');
+      expect(g.buttonHoverBackgroundColor).toBe('rgba(0,86,186,1)');
       expect(g.bubbleReceivedBackground).toBe('rgba(244,246,250,1)');
-      expect(g.bubbleReceivedTextColor).toBe('rgba(26,34,52,1)');
+      expect(g.bubbleReceivedTextColor).toBe('rgba(41,41,41,1)');
+    });
+
+    it('turns the v1 defaults (5.5.0-rc) into the v2 ones', () => {
+      const g = {
+        themeColor: 'rgba(19,89,189,1)', bubbleSentBackground: '#1359BD', buttonTextColor: '#1359bd',
+        buttonHoverBackgroundColor: 'rgb(19, 89, 189)', bubbleReceivedTextColor: 'rgba(26,34,52,1)',
+      } as unknown as Globals;
+      replaceLegacyDefaultColors(g);
+      expect(g.themeColor).toBe('rgba(0,86,186,1)');
+      expect(g.bubbleSentBackground).toBe('rgba(0,86,186,1)');
+      expect(g.buttonTextColor).toBe('rgba(0,86,186,1)');
+      expect(g.buttonHoverBackgroundColor).toBe('rgba(0,86,186,1)');
+      expect(g.bubbleReceivedTextColor).toBe('rgba(41,41,41,1)');
     });
 
     it('keeps every customized color, gradients and transparent variants as they are', () => {
@@ -232,6 +246,57 @@ describe('ThemeService', () => {
       expect(g.bubbleSentBackground).toBe('linear-gradient(#2a6ac1, #2a6ac1)');
       expect(g.buttonTextColor).toBe('rgba(42,106,193,0.5)');
       expect(g.bubbleReceivedBackground).toBe('#FFEECC');
+    });
+  });
+
+  describe('luminance of the customer color (v2)', () => {
+
+    it('reads a color as it appears on white, alpha included', () => {
+      expect(opaqueOnWhite('#0056BA')).toEqual([0, 86, 186]);
+      expect(opaqueOnWhite('#fff')).toEqual([255, 255, 255]);
+      expect(opaqueOnWhite('rgba(0,0,0,0.5)')).toEqual([128, 128, 128]);
+      expect(opaqueOnWhite('#00000080')).toEqual([127, 127, 127]);   // 0x80 = 128/255, a bit over half
+      expect(opaqueOnWhite('red')).toBeNull();
+      expect(opaqueOnWhite('linear-gradient(#000, #fff)')).toBeNull();
+    });
+
+    it('puts white on a dark color and almost black on a light one', () => {
+      expect(foregroundOnAccent('#0056BA')).toBe('#FFFFFF');
+      expect(foregroundOnAccent('rgba(232,93,43,1)')).toBe('#FFFFFF');
+      expect(foregroundOnAccent('#FFD400')).toBe(ON_LIGHT_ACCENT);
+      expect(foregroundOnAccent('#A7F3D0')).toBe(ON_LIGHT_ACCENT);
+      // a dark blue at 20%: it appears light, so dark text
+      expect(foregroundOnAccent('rgba(0,86,186,0.2)')).toBe(ON_LIGHT_ACCENT);
+      expect(foregroundOnAccent('not a color')).toBeNull();
+    });
+
+    it('uses the color as it is on white when dark, halved when light', () => {
+      expect(accentOnWhite('#0056BA')).toBe('#0056ba');
+      expect(accentOnWhite('#FFD400')).toBe('#806a00');
+      expect(accentOnWhite('nope')).toBeNull();
+    });
+
+    it('writes the foreground from the luminance, unless the customer set themeForegroundColor', () => {
+      const tokenOf = (name: string) => {
+        const css = document.getElementById(ThemeService.STYLE_ID).textContent;
+        const m = css.match(new RegExp(name + ': ([^;]+);'));
+        return m ? m[1] : null;
+      };
+      // default blue: white text, white button with blue text
+      service.apply(settings({ themeColor: 'rgba(0,86,186,1)' }), host);
+      expect(tokenOf('--td-on-accent')).toBe('#FFFFFF');
+      expect(tokenOf('--td-accent-ink')).toBe('#0056ba');
+      expect(tokenOf('--td-on-accent-button-text')).toBe('#0056ba');
+
+      // light customer color, default foreground: dark text, dark button with white text
+      service.apply(settings({ themeColor: '#FFD400' }), host);
+      expect(tokenOf('--td-on-accent')).toBe(ON_LIGHT_ACCENT);
+      expect(tokenOf('--td-accent-ink')).toBe('#806a00');
+      expect(tokenOf('--td-on-accent-button-text')).toBe('#FFFFFF');
+
+      // the customer's foreground wins
+      service.apply(settings({ themeColor: '#FFD400', themeForegroundColor: 'rgba(200,0,0,1)' }), host);
+      expect(tokenOf('--td-on-accent')).toBe('rgba(200,0,0,1)');
     });
   });
 });

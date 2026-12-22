@@ -9,19 +9,34 @@
 // stylesheet (cssSource), which would otherwise lose to these defaults.
 :where(:root){
     /** color */
-    --td-accent: #1359BD;               // actions (send, voice, buttons), launcher (was #2B50E8)
-    --td-accent-hover: color-mix(in srgb, var(--td-accent) 78%, #000);   // #0F4694 with the default accent
+    // v2 (docs/widget-tiledesk-restyling, 1. Fondamenta): one color only, the customer's; the rest is neutral
+    --td-accent: #0056BA;               // passage headers, buttons, bot avatar, badges (v1 #1359BD, before #2B50E8)
+    --td-accent-hover: color-mix(in srgb, var(--td-accent) 78%, #000);   // pressed / hover state of a filled control
     --td-accent-soft: color-mix(in srgb, var(--td-accent) 9%, #fff);     // tinted backgrounds (announcements, chips)
-    --td-on-accent: #FFFFFF;            // text and icons on accent
-    --td-ai: #7B5BF0;                   // AI agent presence (avatar, voice orb)
-    --td-ink: #0E1525;                  // strongest text, dark surfaces
-    --td-text: #1A2234;                 // body text
-    --td-text-muted: #5A677D;           // secondary text, timestamps, labels
+    --td-accent-tint: color-mix(in srgb, var(--td-accent) 14%, #fff);    // user bubble: the brand color at 14%
+    --td-on-accent: #FFFFFF;            // text and icons on accent (ThemeService: dark on a light customer color)
+    // on white: links and filled controls use the accent made opaque, darkened on a light color (ThemeService)
+    --td-accent-ink: var(--td-accent);
+    // button on an accent area (home "Nuova conversazione"): white with accent text on a dark color,
+    // dark with white text on a light one (ThemeService)
+    --td-on-accent-button-bg: var(--td-on-accent);
+    --td-on-accent-button-text: var(--td-accent-ink);
+    --td-ai: var(--td-accent);          // AI agent presence (avatar, voice): the brand color, no second hue (v1 #7B5BF0)
+    --td-ink: #0E1525;                  // titles, names, row text, strongest text
+    --td-text: #292929;                 // message text: neutral grey, not the blue-black (v1 #1A2234)
+    --td-text-muted: #5B6475;           // previews, states, labels (v1 #5A677D)
+    --td-muted: var(--td-text-muted);   // name of the specs
+    --td-placeholder: #8A93A3;          // placeholders of the fields
     --td-text-on-ink: #A8B3C7;          // secondary text on --td-ink
     --td-surface: #FFFFFF;              // panel background
-    --td-surface-2: #F4F6FA;            // agent bubble, home background
-    --td-border: #E3E8EF;
-    --td-divider: #EDF1F6;
+    --td-surface-2: #F4F6FA;            // neutral surface: suggestions, operator bubbles, search
+    --td-border: #E3E7EE;               // border of the cards (v1 #E3E8EF)
+    --td-divider: #EFF1F5;              // rules inside a list or a card (v1 #EDF1F6)
+    --td-line: var(--td-divider);       // name of the specs
+    --td-field: #D6DBE4;                // border of the writing fields (composer, form)
+    --td-field-active: #4F5868;         // border of the active field (never the customer's color)
+    --td-success: #0F8A50;              // online dot on light
+    --td-success-on-dark: #3DDC8A;      // online dot on a dark / accent area
     --td-danger: #C2283B;
 
     /** bubbles */
@@ -33,22 +48,29 @@
     /** typography */
     --td-font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     --td-font-display: 'Space Grotesk', var(--td-font-body);
+    // six sizes (v2): 32 greeting, 16 agent name / bar titles / primary button, 15 messages / suggestions / fields,
+    // 13 row title / links / field labels, 12 previews / states / small caps labels, 10 times
+    --td-text-display: 32px;
+    --td-text-display-line: 38px;
+    --td-text-title: 16px;
+    --td-text-row: 13px;
+    --td-text-2xs: 10px;
     --td-text-xs: 11px;
     --td-text-sm: 12px;
     --td-text-md: 14px;
-    --td-text-lg: 15px;                 // home cards
-    --td-text-message: 14px;            // message text, user and AI, and the prompt field (reference: langchain.com chat)
+    --td-text-lg: 15px;                 // suggestions, fields, home cards
+    --td-text-message: 15px;            // message text, user and AI, and the prompt field: 15/22 (v1 14px)
     // reply buttons: 1px under the message text (13px, 15px on touch screens), also when the
     // customer changes the message size; a customized buttonFontSize is written over it (ThemeService)
     --td-button-font-size: calc(var(--td-ai-font-size, max(var(--td-text-message), var(--font-size-bubble-message, 14px))) - 1px);
     --td-line-height: 1.5;
-    --td-line-height-message: 1.57;     // 22px lines at 14px (reference: langchain.com chat)
-    // AI agent answer, text or voice (tts): light weight, 23px lines at 14px, words 6px apart,
-    // the look of the voice conversations (chat-audio-sync), the reference for every bot message
-    --td-ai-font-weight: 300;
-    --td-ai-line-height: 1.65;
-    --td-ai-word-spacing: 0.15em;
-    --td-message-text: #0D0D0D;         // message text (AI answer, prompt field), as in ChatGPT
+    --td-line-height-message: 1.4667;   // 22px lines at 15px (v1 1.57 at 14px)
+    // AI agent answer, text or voice (tts): Inter 15/22 regular, as every message (v1: light 300,
+    // 23px lines, words 6px apart)
+    --td-ai-font-weight: 400;
+    --td-ai-line-height: var(--td-line-height-message);
+    --td-ai-word-spacing: normal;
+    --td-message-text: var(--td-text);  // message text (AI answer, prompt field) (v1 #0D0D0D)
     --td-paragraph-gap: 0.75em;         // space between paragraphs, lists and headings in a message
 
     /** shape */
@@ -57,20 +79,53 @@
     --td-radius-md: 12px;
     --td-radius-sm: 8px;
     --td-radius-pill: 999px;
-    --td-bubble-radius: 14px;
-    --td-bubble-radius-tail: 4px;
-    --td-user-message-radius: 18px;     // user bubble: fully rounded, no tail (ChatGPT / Claude)
+    // four radii (v2): 20 panel / home header / composer, 16 cards and bubbles (tail 6), 12 controls / fields /
+    // suggestions, 999 chips / avatars / badges / round buttons. --td-radius-sm (8) only for the small hover
+    // backgrounds of icons, until each screen is redone
+    --td-bubble-radius: 16px;           // v1 14px
+    --td-bubble-radius-tail: 6px;       // v1 4px
+    --td-user-message-radius: 16px;     // v1 18px
 
     /** size */
     --td-touch-target: 44px;
+    --td-bar-height: 56px;              // inner bar of the passage screens
+    --td-conversation-header-height: 64px;
+    --td-row-height: 56px;              // list rows
+    --td-control-height: 44px;          // fields and buttons
+    --td-avatar-list: 32px;
+    --td-avatar-message: 28px;
+    --td-avatar-join: 48px;             // operator joining card
+    --td-gutter: 16px;
 
-    /** elevation */
-    --td-shadow-card: 0 1px 3px rgba(14, 21, 37, 0.07);
+    /** spacing (v2): measured between text and text */
+    --td-space-group: 22px;             // between rows of a group, and from a section label to its first row
+    --td-space-section: 39px;           // between sections
+    --td-space-turn-inner: 8px;         // conversation: inside the same turn
+    --td-space-turn: 20px;              // conversation: between turns
+
+    /** motion (v2, 4.4): three durations, two curves; only transform and opacity */
+    --td-duration-fast: 120ms;          // state change of a control
+    --td-duration-base: 220ms;          // an element appears
+    --td-duration-slow: 340ms;          // entries in sequence
+    --td-ease-out: cubic-bezier(0.22, 1, 0.36, 1);   // what enters
+    --td-ease-in: cubic-bezier(0.55, 0, 1, 0.45);    // what leaves
+    --td-ease-in-out: ease-in-out;                   // continuous cycles (breathing, pulse)
+    --td-enter-distance: 8px;           // entries rise this much (0 with reduced motion: a plain fade)
+    --td-message-enter-distance: 6px;
+
+    /** elevation: no shadows (v2), the containers have a border; only the active halo */
+    --td-shadow-card: none;             // v1 0 1px 3px rgba(14, 21, 37, 0.07)
+    --td-field-halo: 0 0 0 4px rgba(14, 21, 37, 0.07);   // active composer / field: transparent black, also in a dark theme
     --td-shadow-launcher: 0 6px 20px color-mix(in srgb, var(--td-accent) 32%, transparent);
     --td-focus-ring: 0 0 0 3px color-mix(in srgb, var(--td-accent) 35%, transparent);
 
     /** areas that follow the customer's colors only when customized (see below) */
-    // header of home, conversation and conversations list: white
+    // header of the passage screens (home, all conversations, pre-chat form, department choice): the brand
+    // color, flat (v2: "l'header è colorato solo sulle schermate di passaggio"); a customized theme keeps its
+    // gradient (td-custom-theme below)
+    --td-passage-bg: var(--td-accent);
+    --td-passage-text: var(--td-on-accent);
+    // header of the conversation: white (v2), in the theme color when customized
     --td-header-bg: var(--td-surface);
     --td-header-text: var(--td-text);
     --td-header-text-muted: var(--td-text-muted);   // icons, "is typing"
@@ -82,9 +137,9 @@
     --td-header-avatar-ai-text: #FFFFFF;
     // voice: AI color
     --td-voice-accent: var(--td-ai);
-    // user message: light blue with dark navy text, as in ChatGPT
-    --td-user-message-bg: #E4F1FE;
-    --td-user-message-text: #092241;
+    // user message: the brand color at 14% with dark text (v2; v1 #E4F1FE / #092241)
+    --td-user-message-bg: var(--td-accent-tint);
+    --td-user-message-text: var(--td-text);
     // AI agent answer: plain text, no bubble
     --td-ai-message-bg: transparent;
     --td-ai-message-text: var(--td-message-text);
@@ -100,6 +155,14 @@
     }
 }
 
+// reduced motion (v2, 4.4): entries become plain fades; the components stop their cycles
+@media (prefers-reduced-motion: reduce) {
+    :where(:root) {
+        --td-enter-distance: 0px;
+        --td-message-enter-distance: 0px;
+    }
+}
+
 // =========== CUSTOMER COLORS =============== //
 // ThemeService adds these classes to the root only when the customer changed the
 // setting (a value different from the default): a customized widget keeps the
@@ -111,6 +174,7 @@
 // theme color (gradient) with text and icons in the foreground color, as before.
 :where(:root.td-custom-theme) {
     --td-header-bg: var(--td-brand-gradient-180, var(--td-accent));
+    --td-passage-bg: var(--td-brand-gradient-180, var(--td-accent));
     --td-header-text: var(--td-on-accent);
     --td-header-text-muted: var(--td-on-accent);
     --td-header-border: transparent;
