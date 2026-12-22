@@ -54,5 +54,8 @@
     </div>
 
     <!-- FOOTER -->
-    <div class="td-page-powered c21-powered-by" [innerHTML]="g.poweredBy" (click)="openPoweredByLink($event)"></div>
+    <!-- embed: no "Powered by" row (its text is empty there), so no empty band at the bottom -->
+    @if (!g.embed) {
+      <div class="td-page-powered c21-powered-by" [innerHTML]="g.poweredBy" (click)="openPoweredByLink($event)"></div>
+    }
 </div>

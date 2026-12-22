@@ -332,6 +332,8 @@ export class GlobalSettingsService {
         this.setVariablesFromSettings(this.globals);
         this.setVariablesFromAttributeHtml(this.globals, this.el);
         this.setVariablesFromUrlParameters(this.globals);
+        /** embed: turns on existing settings, after every source (storage, settings, attributes, url) */
+        this.applyEmbed(this.globals);
         
         this.setDepartmentFromExternal();
         /** old default colors (before the redesign) still sent by some projects -> the new defaults */
@@ -355,6 +357,24 @@ export class GlobalSettingsService {
             this.globals.buttonTextColor = ensureAccessibleTextColor(buttonBackgroundColor, bubbleSentBackground);    
             this.globals.buttonHoverTextColor = ensureAccessibleTextColor(bubbleSentBackground, buttonBackgroundColor);    
         
+    }
+
+    /**
+     * Embed mode (widget inside a page area or an iframe): opens straight into a conversation, without the
+     * conversation header and without "Powered by", full size, always open. Only existing settings are
+     * changed; with embed off nothing changes.
+     * poweredBy is set only by the project/brand (setVariablesFromService), before this method.
+     */
+    applyEmbed(globals: Globals) {
+        if (globals.embed !== true) {
+            return;
+        }
+        globals.singleConversation = true;
+        globals.hideHeaderConversation = true;
+        globals.fullscreenMode = true;
+        globals.onPageChangeVisibilityDesktop = 'open';
+        globals.onPageChangeVisibilityMobile = 'open';
+        globals.poweredBy = '';
     }
 
     /**
@@ -383,6 +403,14 @@ export class GlobalSettingsService {
             divTiledeskiframe.style.bottom =  this.globals.mobileMarginY
         } else {
             divTiledeskiframe.style.bottom =  this.globals.marginY;
+        }
+        // bottom margin for the open panel height in iframe-style.css (window height - margin - 30px):
+        // only a valid px value, otherwise the CSS default (20px)
+        const marginY = this.globals.isMobile ? this.globals.mobileMarginY : this.globals.marginY;
+        if (typeof marginY === 'string' && /^\d+(\.\d+)?px$/.test(marginY.trim())) {
+            divTiledeskiframe.style.setProperty('--tiledesk-margin-y', marginY.trim());
+        } else {
+            divTiledeskiframe.style.removeProperty('--tiledesk-margin-y');
         }
         // console.log('this.globals.fullscreenMode' + this.globals.fullscreenMode);
         if (this.globals.fullscreenMode === true) {
@@ -835,6 +863,10 @@ export class GlobalSettingsService {
         if (TEMP !== undefined) {
             globals.hideHeaderConversation = (TEMP === true) ? true : false;
             // globals.setParameter('hideHeaderCloseButton', TEMP);
+        }
+        TEMP = tiledeskSettings['embed'];
+        if (TEMP !== undefined) {
+            globals.embed = (TEMP === true) ? true : false;
         }
         TEMP = tiledeskSettings['themeColor'];
         // this.logger.debug('[GLOBAL-SET] setVariablesFromSettings > themeColor:: ', TEMP);
@@ -1416,6 +1448,10 @@ export class GlobalSettingsService {
         if (TEMP !== null) {
             this.globals.buttonHoverTextColor = TEMP;
         }
+        TEMP = el.nativeElement.getAttribute('embed');
+        if (TEMP !== null) {
+            this.globals.embed = (stringToBoolean(TEMP) === true) ? true : false;
+        }
         TEMP = el.nativeElement.getAttribute('singleConversation');
         if (TEMP !== null) {
             this.globals.singleConversation = (TEMP === true) ? true : false;
@@ -1612,6 +1648,11 @@ export class GlobalSettingsService {
         TEMP = getParameterByName(windowContext, 'tiledesk_hideHeaderConversation');
         if (TEMP) {
             globals.hideHeaderConversation = stringToBoolean(TEMP);
+        }
+
+        TEMP = getParameterByName(windowContext, 'tiledesk_embed');
+        if (TEMP) {
+            globals.embed = (stringToBoolean(TEMP) === true) ? true : false;
         }
 
         TEMP = getParameterByName(windowContext, 'tiledesk_themeColor');

@@ -79,6 +79,17 @@ describe('SelectionDepartmentComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('shows the "Powered by" row without embed', () => {
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.td-page-powered')).not.toBeNull();
+  });
+
+  it('embed: no "Powered by" row (no empty band at the bottom)', () => {
+    globals.embed = true;
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.td-page-powered')).toBeNull();
+  });
+
   it('should render dialog with topic label and one list row per department', () => {
     fixture.detectChanges();
     const dialog = fixture.nativeElement.querySelector('#chat21-selection-department') as HTMLElement;

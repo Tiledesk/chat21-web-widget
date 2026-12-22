@@ -6,6 +6,10 @@
 ### **Copyrigth**: 
 *Tiledesk SRL*
 
+# features-2612/generative-ui-v1 22/12/2026
+- **changed** (features-2612/generative-ui-v1): the open panel on desktop is as tall as the browser window (30px from the top, marginY from the bottom), no more 704px / 786px limit
+- **added** (features-2612/generative-ui-v1): new embed setting (tiledesk_embed / tiledeskSettings.embed) for a widget inside a page area or an iframe: opens straight into a conversation, without header and without "Powered by" (also no empty "Powered by" row in the pre-chat form, department choice and all conversations), full size, always open
+
 # features-2612/generative-ui-v1 18/12/2026
 - **changed** (features-2612/generative-ui-v1): the reply buttons (text, action, link, carousel, html) are 1px under the message text: 13px with 14px messages, 15px on touch screens, and they follow a customized message size; a customized buttonFontSize is still used as it is
 - **bug-fixed** (features-2612/generative-ui-v1): attachments allowed when the project has no extensions set in the Dashboard (Widget > allowedUploadExtentions): .jpg, .jpeg, .png, .gif, .pdf, .txt as in tiledesk-server; the widget offered also other images, .mp3, .xls and .xlsx that the server then refused
