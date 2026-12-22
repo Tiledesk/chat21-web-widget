@@ -21,6 +21,10 @@
 - **added** (features-2612/generative-ui-v2): translation keys SUGGESTED_QUESTIONS and SUGGESTED_QUESTIONS_MORE (it, en, es, fr)
 - **bug-fixed** (features-2612/generative-ui-v2): home conversations card: rows no longer cut on the right; suggested questions at the mockup size (15px, «Altre domande» 13px)
 - **changed** (features-2612/generative-ui-v2): all conversations: thin rule under the search while the list is scrolled
+- **changed** (features-2612/generative-ui-v2): all conversations: 56px bar in the customer color (a customized theme keeps its gradient), title in Space Grotesk 16, close as an X; search and rows 16px from the panel
+- **added** (features-2612/generative-ui-v2): all conversations: "Conversazioni chiuse" row stuck at the bottom while the open ones scroll, a click shows the closed ones; closed rows with a grey avatar and a check (new input closedStyle of chat-list-conversations, off by default)
+- **changed** (features-2612/generative-ui-v2): all conversations: "Nuova conversazione" 44px with a plus
+- **added** (features-2612/generative-ui-v2): translation key CLOSED_CONVERSATIONS (it, en, es, fr)
 
 # 5.5.0-rc11
 - **changed** (features-2612/generative-ui-v2): v2 design tokens: default accent #0056BA, message text #292929 at 15/22 regular, new grey, border and field tokens, radii 16 with a 6px tail for bubbles, no card shadows, antialiased text

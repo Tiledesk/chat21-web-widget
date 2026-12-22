@@ -228,3 +228,20 @@
     }
 
 }
+
+// v2, all conversations (closedStyle): closed rows with a grey avatar, lighter text and a check
+// instead of the clock (specs 3.2). !important only against the inline color of the avatar
+#c21-app-list-conversations.td-conv-list--closed {
+    .c21-ball {
+        background: var(--td-surface-2) !important;
+        .c21-ball-label {
+            color: var(--td-text-muted);
+        }
+        .c21-avatar-image {
+            filter: grayscale(1);
+        }
+    }
+    .c21-item-conversation .c21-body-conv .c21-right-conv .c21-name {
+        font-weight: 400;
+    }
+}

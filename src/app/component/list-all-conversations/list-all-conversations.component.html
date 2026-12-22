@@ -2,8 +2,8 @@
     role="region"
     [attr.aria-label]="label('PREV_CONVERSATIONS', g?.project?.widgetTitle || 'Conversations history')">
 
-  <!-- HEADER: back, "Le tue conversazioni", close the panel (mockup 18/12/2026).
-       Colors from the --td-header-* tokens (white, or the theme gradient when customized).
+  <!-- HEADER: back, "Le tue conversazioni", close the panel (v2, specs 3.2: a 56px bar in the
+       customer color, a page "of passage"; the theme gradient when customized, as before).
        .c21-header / .c21-title / .titleText: the classes of before, for the customers' stylesheets;
        .td-header keeps the old header rules of app.component.scss away from it -->
   <div class="c21-header td-header td-light-header td-allconv-header">
@@ -26,7 +26,7 @@
         [attr.aria-label]="g.BUTTON_CLOSE_TO_ICON || 'Close panel'"
         class="td-allconv-btn c21-header-button c21-close-button-body c21-button-clean"
         (click)="closePanel()">
-        <chat-icon name="chevron-down" class="icon-lg"></chat-icon>
+        <chat-icon name="close" class="icon-lg"></chat-icon>
       </button>
     }
   </div>
@@ -44,15 +44,16 @@
       (keydown.escape)="onSearchEscape($event)">
   </div>
 
-  <!-- CONTENT: open conversations, then the closed ones -->
+  <!-- CONTENT: open conversations, then the "Conversazioni chiuse" row and the closed ones (v2) -->
   <!-- td-allconv-body--scrolled: a rule under the search while the list is scrolled, so the rows
        visibly go under an edge instead of looking cut -->
-  <div class="c21-body"
+  <div class="c21-body" #listBody
     [class.td-allconv-body--scrolled]="isListScrolled"
     (scroll)="onListScroll($any($event.target))">
     <div class="td-allconv-list">
       @if (openConversations.length > 0) {
-        <h3 class="td-allconv-section">{{label('CONVERSATIONS_OPEN', 'Open')}}</h3>
+        <!-- v2: no title over the open ones, the list says it; kept for screen readers -->
+        <h3 class="td-allconv-section td-allconv-section--sr">{{label('CONVERSATIONS_OPEN', 'Open')}}</h3>
         <chat-list-conversations
           [listConversations]="openConversations"
           [stylesMap]="stylesMap"
@@ -63,13 +64,25 @@
         </chat-list-conversations>
       }
       @if (closedConversations.length > 0) {
-        <h3 class="td-allconv-section">{{label('CONVERSATIONS_CLOSED', 'Closed')}}</h3>
-        <!-- the section already says they are closed: no clock on the rows -->
+        <!-- "Conversazioni chiuse" (v2, specs 3.2): a row of the list, not a title; it stays stuck at the
+             bottom while the open ones scroll, so it is reachable with many open conversations; a click
+             brings the closed ones into view -->
+        <h3 class="td-allconv-closed">
+          <button type="button" class="td-allconv-closed__row" (click)="showClosedConversations()">
+            <span class="td-allconv-closed__icon" aria-hidden="true"><chat-icon name="archive"></chat-icon></span>
+            <span class="td-allconv-closed__title">{{closedRowLabel()}}</span>
+            <span class="td-allconv-closed__count">{{closedConversations.length}}</span>
+            <span class="td-allconv-closed__arrow" aria-hidden="true"><chat-icon name="chevron-right"></chat-icon></span>
+          </button>
+        </h3>
+        <!-- closed rows: grey avatar, lighter text, a check instead of the unread count -->
         <chat-list-conversations
+          #closedList
+          class="td-allconv-closed-list"
           [listConversations]="closedConversations"
           [stylesMap]="stylesMap"
           [translationMap]="translationMapConversation"
-          [showClosedIcon]="false"
+          [closedStyle]="true"
           (onConversationSelected)=onConversationSelectedFN($event)
           (onImageLoaded)="onImageLoadedFN($event)"
           (onConversationLoaded)="onConversationLoadedFN($event)">
@@ -84,6 +97,7 @@
   <!-- FOOTER: new conversation, then powered by -->
   <div class="td-allconv-footer">
     <button type="button" class="c21-button-primary td-allconv-new" (click)="newConversation()">
+      <chat-icon name="plus" aria-hidden="true"></chat-icon>
       <span class="c21-label-button">{{g.LABEL_START_NW_CONV}}</span>
     </button>
     <!-- embed: no "Powered by" row (its text is empty there), so no empty band at the bottom -->

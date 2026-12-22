@@ -60,6 +60,17 @@
     }
 }
 
+// v2 (specs, "l'header è colorato solo sulle schermate di passaggio"): the bar of a page of passage in
+// the customer color (a customized theme keeps its gradient), text and icons readable on it.
+// Include it after the header mixin, on the same element: it only sets the --td-header-* tokens
+@mixin passage-header {
+    --td-header-bg: var(--td-passage-bg);
+    --td-header-text: var(--td-passage-text);
+    --td-header-text-muted: var(--td-passage-text);
+    --td-header-border: transparent;
+    --td-header-btn-hover: color-mix(in srgb, var(--td-passage-text) 15%, transparent);
+}
+
 // the 32px buttons of the bar (back, close the panel)
 @mixin header-btn {
     flex-shrink: 0;

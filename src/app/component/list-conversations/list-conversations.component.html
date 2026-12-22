@@ -1,4 +1,4 @@
-<div id='c21-app-list-conversations' role="list">
+<div id='c21-app-list-conversations' role="list" [class.td-conv-list--closed]="closedStyle">
   @for (conversation of listConversations | slice:0:limit; track conversation) {
     <div role="listitem">
       <button type="button"
@@ -40,7 +40,7 @@
           @if (conversation.archived && showClosedIcon) {
             <div class="c21-icon-archived-chat">
               <span class="c21-header-button c21-right c21-close" [attr.aria-label]="translationMap.get('CLOSED')" role="img">
-                <chat-icon name="history"></chat-icon>
+                <chat-icon [name]="closedStyle ? 'circle-check' : 'history'"></chat-icon>
               </span>
             </div>
           }

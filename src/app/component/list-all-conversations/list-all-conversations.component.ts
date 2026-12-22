@@ -22,6 +22,8 @@ import { ConversationModel } from 'src/chat21-core/models/conversation';
 
 export class ListAllConversationsComponent implements OnInit, OnDestroy, AfterViewInit {
   @ViewChild('afallconv') private afallconv: ElementRef;
+  @ViewChild('listBody') private listBody: ElementRef<HTMLElement>;
+  @ViewChild('closedList', { read: ElementRef }) private closedList: ElementRef<HTMLElement>;
   // ========= begin:: Input/Output values ============//
   @Input() listConversations: Array<ConversationModel>;
   @Input() archivedConversations: Array<ConversationModel>;
@@ -91,7 +93,7 @@ export class ListAllConversationsComponent implements OnInit, OnDestroy, AfterVi
   public initTranslations() {
     const keysConversation = ['CLOSED', 'UNREAD_MESSAGES'];
     this.translationMapConversation = this.customTranslateService.translateLanguage(keysConversation);
-    this.translationMap = this.customTranslateService.translateLanguage(['PREV_CONVERSATIONS', 'SEARCH_CONVERSATIONS', 'CONVERSATIONS_OPEN', 'CONVERSATIONS_CLOSED', 'NO_CONVERSATIONS_FOUND']);
+    this.translationMap = this.customTranslateService.translateLanguage(['PREV_CONVERSATIONS', 'SEARCH_CONVERSATIONS', 'CONVERSATIONS_OPEN', 'CONVERSATIONS_CLOSED', 'CLOSED_CONVERSATIONS', 'NO_CONVERSATIONS_FOUND']);
   }
 
   initialize() {
@@ -158,7 +160,33 @@ export class ListAllConversationsComponent implements OnInit, OnDestroy, AfterVi
     this.closedConversations = rows.filter(conv => conv.archived);
   }
 
+  /** title of the "Conversazioni chiuse" row (v2); the short "Chiuse" of before if the key is missing */
+  closedRowLabel(): string {
+    return this.label('CLOSED_CONVERSATIONS', this.label('CONVERSATIONS_CLOSED', 'Closed conversations'));
+  }
+
   // ========= begin:: ACTIONS ============//
+  /**
+   * The "Conversazioni chiuse" row: scrolls the list so the row and the closed conversations under it
+   * come to the top. Only the list scrolls (no scrollIntoView: it would move the page around the widget
+   * too); without animation when the user asks for reduced motion.
+   */
+  showClosedConversations() {
+    const body = this.listBody?.nativeElement;
+    const closed = this.closedList?.nativeElement;
+    if (!body || !closed) { return; }
+    const row = closed.previousElementSibling as HTMLElement | null;
+    const rowHeight = row ? row.getBoundingClientRect().height : 0;
+    const top = body.scrollTop + closed.getBoundingClientRect().top - body.getBoundingClientRect().top - rowHeight;
+    const reduce = typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const target = Math.max(0, top);
+    if (typeof body.scrollTo === 'function') {
+      body.scrollTo({ top: target, behavior: reduce ? 'auto' : 'smooth' });
+    } else {
+      body.scrollTop = target;
+    }
+  }
+
   onListScroll(el: HTMLElement) {
     const scrolled = !!el && el.scrollTop > 0;
     if (scrolled !== this.isListScrolled) {
