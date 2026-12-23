@@ -35,7 +35,6 @@
     // transparent black, made with a box-shadow so the card does not move by a pixel; never the customer's
     // color (a composer is not a brand element: with a yellow or a red it would be unreadable or look like an error)
     &:focus-within {
-        border-color: var(--td-field-active);
         box-shadow: var(--td-field-halo);
     }
 

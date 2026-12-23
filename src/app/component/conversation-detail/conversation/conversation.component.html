@@ -157,6 +157,7 @@
     [showAudioRecorderFooterButton]="$safeNavigationMigration(g?.showAudioRecorderFooterButton)"
     [showAudioStreamFooterButton]="$safeNavigationMigration(g?.showAudioStreamFooterButton)"
     [voiceLayout]="$safeNavigationMigration(g?.voiceLayout)"
+    [voiceAutoStart]="voiceAutoStartOn"
     [hideTextAreaContent]="(g?.singleConversation && hideTextAreaContent) || (isConversationArchived && !g?.allowReopen)"
     [isConversationArchived]="isConversationArchived"
     [hideTextReply]="hideFooterTextReply"

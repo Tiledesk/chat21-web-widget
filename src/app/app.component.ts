@@ -1,6 +1,6 @@
 import { ScriptService } from './../chat21-core/providers/scripts/script.service';
 /** ANGULAR MODULES */
-import { AfterViewInit, Component, ElementRef, HostListener, NgZone, OnDestroy, OnInit, ViewChild, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, HostListener, NgZone, OnDestroy, OnInit, ViewChild, ViewEncapsulation, ChangeDetectionStrategy, inject } from '@angular/core';
 import { environment } from 'src/environments/environment';
 import { Subscription } from 'rxjs/internal/Subscription';
 import { v4 as uuidv4 } from 'uuid';
@@ -43,7 +43,8 @@ import { MessageModel } from 'src/chat21-core/models/message';
 import { AUTH_STATE_CLOSE, AUTH_STATE_OFFLINE, AUTH_STATE_ONLINE, CHANNEL_TYPE, TYPE_MSG_FILE, TYPE_MSG_IMAGE, URL_SOUND_LIST_CONVERSATION } from 'src/chat21-core/utils/constants';
 import { supports_html5_storage } from 'src/chat21-core/utils/utils';
 import { UID_SUPPORT_GROUP_MESSAGES } from './utils/constants';
-import { Globals } from './utils/globals';
+import { Globals, isVoiceAutoStartOn } from './utils/globals';
+import { VoiceAutoStartService } from './providers/voice/voice-auto-start.service';
 import { Rules } from './utils/rules';
 import { isInfo, isUserBanned } from 'src/chat21-core/utils/utils-message';
 import { clearStoredRecipientId, getStoredRecipientId, setStoredRecipientId } from 'src/chat21-core/utils/recipient-id-storage';
@@ -156,6 +157,9 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
     public uploadService: UploadService,
     private themeService: ThemeService
   ){}
+
+  /** voiceAutoStart: the first message of a new single conversation waits for the voice session */
+  private readonly voiceAutoStart = inject(VoiceAutoStartService);
 
 
 
@@ -878,7 +882,13 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
             this.g.pendingFirstMessageRecipient = newConvId;
         }
 
-        this.triggerNewConversationEvent(newConvId);
+        if (isVoiceAutoStartOn(this.g) && !this.g.hiddenMessage) {
+            // voiceAutoStart: the first message (from which the bot sends its welcome) leaves once the composer
+            // has opened the voice session, so the welcome is spoken; at most VOICE_AUTO_START_WAIT_MS later
+            this.voiceAutoStart.whenSettled(newConvId).then(() => this.triggerNewConversationEvent(newConvId));
+        } else {
+            this.triggerNewConversationEvent(newConvId);
+        }
     }
 
     private setAttributesFromStorageService(): any {
@@ -932,7 +942,8 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         if (widgetVersion) {
             attributes['widgetVer'] = widgetVersion;
         }
-        attributes['voice_mode'] = false;
+        // voiceAutoStart: the single conversation is a voice one from its first message, so the bot answers by voice
+        attributes['voice_mode'] = isVoiceAutoStartOn(this.g);
         try {
             // attributes['payload'] = this.g.customAttributes.payload;
             attributes['payload'] = []

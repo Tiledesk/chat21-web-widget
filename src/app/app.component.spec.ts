@@ -22,6 +22,8 @@ import { UploadService } from 'src/chat21-core/providers/abstract/upload.service
 import { AppConfigService } from './providers/app-config.service';
 import { ChatManager } from 'src/chat21-core/providers/chat-manager';
 import { Globals } from './utils/globals';
+import { VoiceAutoStartService } from './providers/voice/voice-auto-start.service';
+import { fakeAsync, tick } from '@angular/core/testing';
 
 
 import { CustomLogger } from 'src/chat21-core/providers/logger/customLogger';
@@ -90,6 +92,50 @@ describe('AppComponent', () => {
 
   it('should create the app', () => {
     expect(component).toBeTruthy();
+  });
+
+  describe('voiceAutoStart: first message of the single conversation (v2)', () => {
+    let trigger: jasmine.Spy;
+    beforeEach(() => {
+      spyOn(component as any, 'setStoredRecipientId').and.stub();
+      trigger = spyOn(component as any, 'triggerNewConversationEvent').and.stub();
+      component.g.hiddenMessage = null;
+      const storage = TestBed.inject(AppStorageService) as any;
+      storage.getItem = () => null;
+      storage.setItem = () => undefined;
+    });
+    const turnOn = (on: boolean) => {
+      component.g.voiceAutoStart = on;
+      component.g.singleConversation = true;
+      component.g.showAudioStreamFooterButton = true;
+    };
+
+    it('off: the first message leaves at once, with voice_mode false', () => {
+      turnOn(false);
+      (component as any).startNewConversation();
+      expect(trigger).toHaveBeenCalledTimes(1);
+      expect((component as any).setAttributesFromStorageService()['voice_mode']).toBe(false);
+    });
+
+    it('on: the first message carries voice_mode true and leaves once the voice session has been tried', fakeAsync(() => {
+      turnOn(true);
+      expect((component as any).setAttributesFromStorageService()['voice_mode']).toBe(true);
+      (component as any).startNewConversation();
+      tick();
+      expect(trigger).not.toHaveBeenCalled();
+      TestBed.inject(VoiceAutoStartService).settle(component.g.recipientId);
+      tick();
+      expect(trigger).toHaveBeenCalledWith(component.g.recipientId);
+    }));
+
+    it('on: the first message never waits more than 15 seconds', fakeAsync(() => {
+      turnOn(true);
+      (component as any).startNewConversation();
+      tick(14999);
+      expect(trigger).not.toHaveBeenCalled();
+      tick(1);
+      expect(trigger).toHaveBeenCalledTimes(1);
+    }));
   });
 
   describe('suggested question picked in the home (v2)', () => {

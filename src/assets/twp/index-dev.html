@@ -1167,6 +1167,19 @@
             window.Tiledesk('restart')
         }
 
+        // v2 voiceAutoStart: the single conversation opens already in voice mode, first message included;
+        // needs singleConversation and the voice button (showAudioStreamFooterButton), turned on here too
+        function onClickVoiceAutoStart(){
+            let status = stringToBoolean(document.querySelector('input[name="voiceAutoStart"]:checked').value)
+            window.tiledeskSettings['voiceAutoStart'] = status
+            if (status) {
+                window.tiledeskSettings['singleConversation'] = true
+                window.tiledeskSettings['showAudioStreamFooterButton'] = true
+            }
+            console.log('onClickVoiceAutoStart:', window.tiledeskSettings)
+            window.Tiledesk('restart')
+        }
+
         function onClickLauncherWidth(){
             let text = document.getElementById('launcherWidth').value
             text === ""? text= 60 : text //set default value if user not write a value
@@ -2207,6 +2220,17 @@
                             </div>
                             <div class="col-md-2">
                                 <button class="btn btn-light" onclick="onClickVoiceLayout()">Test this setting <i class="fa fa-magic" aria-hidden="true"></i></button>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-5 formElement"><span><em><strong>voiceAutoStart</strong></em></span></div>
+                            <div class="col-md-5">
+                                <input class="form-check-input" type="radio" name="voiceAutoStart" value="true" id="voiceAutoStartTrue"><label>True</label>
+                                <input class="form-check-input" type="radio" name="voiceAutoStart" value="false" checked><label>False</label>
+                                <script>if (window.tiledeskSettings.voiceAutoStart === true) { document.getElementById('voiceAutoStartTrue').checked = true; }</script>
+                            </div>
+                            <div class="col-md-2">
+                                <button class="btn btn-light" onclick="onClickVoiceAutoStart()">Test this setting <i class="fa fa-magic" aria-hidden="true"></i></button>
                             </div>
                         </div>
                         <div class="row">

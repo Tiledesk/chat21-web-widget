@@ -14,6 +14,7 @@ import { NGXLogger } from 'ngx-logger';
 import { TYPE_MSG_TEXT } from 'src/chat21-core/utils/constants';
 import { ConversationHandlerService } from 'src/chat21-core/providers/abstract/conversation-handler.service';
 import { VoiceService } from 'src/app/providers/voice/voice.service';
+import { VoiceAutoStartService } from 'src/app/providers/voice/voice-auto-start.service';
 import { TtsAudioPlaybackCoordinator } from 'src/app/providers/tts-audio-playback-coordinator.service';
 import { TiledeskAuthService } from 'src/chat21-core/providers/tiledesk/tiledesk-auth.service';
 import { Globals } from 'src/app/utils/globals';
@@ -279,6 +280,64 @@ describe('ConversationFooterComponent', () => {
       });
       tick();
       expect(component.textInputTextArea).toBe('');
+    }));
+  });
+
+  describe('voiceAutoStart (the conversation opens in voice mode)', () => {
+    const open = (id: string) => component.ngOnChanges({ conversationWith: new SimpleChange(undefined, id, true) });
+    let autoStart: VoiceAutoStartService;
+    beforeEach(() => {
+      autoStart = TestBed.inject(VoiceAutoStartService);
+      spyOn(autoStart, 'settle').and.callThrough();
+    });
+
+    it('starts the voice session as the voice button does, then settles the conversation', fakeAsync(() => {
+      const init = spyOn(component, 'initVoice').and.returnValue(Promise.resolve());
+      component.voiceAutoStart = true;
+      component.showAudioStreamFooterButton = true;
+      component.conversationWith = 'support-group-new';
+      open('support-group-new');
+      tick();
+      expect(init).toHaveBeenCalledTimes(1);
+      expect(component.isStreamAudioActive).toBe(true);
+      expect(autoStart.settle).toHaveBeenCalledWith('support-group-new');
+    }));
+
+    it('settles the conversation also when the voice session fails (the first message must not wait)', fakeAsync(() => {
+      spyOn(component, 'initVoice').and.returnValue(Promise.reject(new Error('mic denied')));
+      component.voiceAutoStart = true;
+      component.showAudioStreamFooterButton = true;
+      component.conversationWith = 'support-group-new';
+      open('support-group-new');
+      tick();
+      expect(component.isStreamAudioActive).toBe(false);
+      expect(autoStart.settle).toHaveBeenCalledWith('support-group-new');
+    }));
+
+    it('does not start without the voice button, or in a closed conversation', fakeAsync(() => {
+      const init = spyOn(component, 'initVoice').and.returnValue(Promise.resolve());
+      component.voiceAutoStart = true;
+      component.conversationWith = 'support-group-new';
+      component.showAudioStreamFooterButton = false;
+      open('support-group-new');
+      tick();
+      component.showAudioStreamFooterButton = true;
+      component.isConversationArchived = true;
+      open('support-group-new');
+      tick();
+      expect(init).not.toHaveBeenCalled();
+      expect(autoStart.settle).toHaveBeenCalledTimes(2);
+    }));
+
+    it('off (the default): nothing starts, nothing settles', fakeAsync(() => {
+      const init = spyOn(component, 'initVoice').and.returnValue(Promise.resolve());
+      component.showAudioStreamFooterButton = true;
+      component.conversationWith = 'support-group-new';
+      open('support-group-new');
+      tick();
+      expect(component.voiceAutoStart).toBe(false);
+      expect(init).not.toHaveBeenCalled();
+      expect(autoStart.settle).not.toHaveBeenCalled();
     }));
   });
 
