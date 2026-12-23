@@ -6,6 +6,13 @@
 ### **Copyrigth**: 
 *Tiledesk SRL*
 
+# 5.5.0-rc15
+- **bug-fixed** (features-2612/generative-ui-v2): voice answers with the words stuck together: word gap back to 0em, as before
+- **bug-fixed** (features-2612/generative-ui-v2): text heavier than in the design on macOS: antialiased text now also in the widget stylesheet
+- **added** (features-2612/generative-ui-v2): new setting voiceAutoStart (default false; widget configuration, tiledeskSettings, attribute, URL tiledesk_voiceAutoStart): with singleConversation and the voice button the conversation opens already in voice mode; the first message goes to the bot with voice_mode true once the voice session is open (at most 15 s), so the welcome is spoken
+- **added** (features-2612/generative-ui-v2): new test page assets/twp/index-dev2.html with every configurable parameter (101, from assets/twp/widget-params.json), presets, snippet, methods and events log; links between index-dev.html and index-dev2.html
+- **bug-fixed** (features-2612/generative-ui-v2): index-dev2.html no longer freezes the page with the voice on (events log written once per frame, last 300 lines, render events only on request)
+
 # 5.5.0-rc14
 - **bug-fixed** (master-pre): production build broken by an unresolved merge conflict in the translation keys of the conversation (the 5.5.0-rc13 image was never published); keeps both the accessibility keys and VOICE_TRANSCRIBED
 
