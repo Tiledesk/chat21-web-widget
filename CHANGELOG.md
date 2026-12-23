@@ -39,6 +39,8 @@
 - **added** (features-2612/generative-ui-v2): mute in a voice session: the microphone sends silence, the session stays on
 - **added** (features-2612/generative-ui-v2): "Trascritto dalla voce" under a message the user said in a voice session
 - **added** (features-2612/generative-ui-v2): translation keys VOICE_SPEAKING, VOICE_END, VOICE_MUTE, VOICE_UNMUTE, VOICE_MUTED, VOICE_WRITE_INSTEAD, VOICE_TRANSCRIBED, VOICE_CONVERSATION (it, en, es, fr); voiceLayout in index-dev.html and docs/sdk.md
+- **bug-fixed** (features-2612/generative-ui-v2): voice answers with the words stuck together ("Ciao!Comepossoaiutartioggi?"): the v2 word spacing token (normal) broke the gap between the words of the voice answer; now 0em, the same look as before
+- **bug-fixed** (features-2612/generative-ui-v2): text heavier than in the design on macOS: the antialiased text rendering of the v2 specs was only in the stylesheet of the unit tests, now also in the one of the widget
 
 # features-2612/generative-ui-v1 22/12/2026
 - **changed** (features-2612/generative-ui-v1): the open panel on desktop is as tall as the browser window (30px from the top, marginY from the bottom), no more 704px / 786px limit
