@@ -119,14 +119,30 @@
         -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 22px);
         mask-image: linear-gradient(to bottom, transparent 0, #000 22px);
     }
+    // the agent's answer while spoken: from its first lines, then up one line at a time
+    &--reading {
+        justify-content: flex-start;
+    }
 }
 
 .td-voice-immersive__line {
+    position: relative;
     flex: 0 0 auto;
     margin: 0;
     color: var(--td-ink, #0E1525);
     font-size: var(--td-text-message, 15px);
     line-height: 22px;
+    &--scrolled {
+        transition: transform 280ms var(--td-ease-out, ease-out);
+    }
+}
+
+// the words still to say, lighter than the ones said
+.td-voice-immersive__word {
+    transition: opacity var(--td-duration-fast, 120ms) var(--td-ease-out, ease-out);
+    &--future {
+        opacity: 0.35;
+    }
 }
 
 .td-voice-immersive__bottom {
@@ -239,6 +255,11 @@
     .td-voice-immersive__dot,
     .td-voice-immersive__dot::after {
         animation: none !important;
+    }
+    // the answer moves up one line at a time, without sliding
+    .td-voice-immersive__line--scrolled,
+    .td-voice-immersive__word {
+        transition: none;
     }
     // something is happening: a still halo instead of the movement
     .td-voice-immersive__dot--listening::after,

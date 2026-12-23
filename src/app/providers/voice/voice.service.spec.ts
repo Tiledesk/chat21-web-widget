@@ -6,7 +6,7 @@ import { VoiceService } from './voice.service';
 import { VadService } from './vad.service';
 import { VoiceStreamingService } from './voice-streaming.service';
 import { TtsAudioPlaybackCoordinator } from '../tts-audio-playback-coordinator.service';
-import { VoiceWsControlMessage } from './voice-streaming.types';
+import { VoiceTtsKaraokeFrame, VoiceWsControlMessage } from './voice-streaming.types';
 import { LoggerInstance } from 'src/chat21-core/providers/logger/loggerInstance';
 import { CustomLogger } from 'src/chat21-core/providers/logger/customLogger';
 
@@ -664,6 +664,99 @@ describe('VoiceService', () => {
       expect(running.resume).not.toHaveBeenCalled();
       expect((service as any)._ttsAudioBlocked).toBe(false);
       expect((service as any)._audioUnlockCleanup).toBeUndefined();
+    });
+  });
+
+  describe('karaoke of the answer, on the audio actually played', () => {
+    let ctx: any;
+    let frames: VoiceTtsKaraokeFrame[];
+    let rafSpy: jasmine.Spy;
+
+    /** One decoded chunk of `seconds`, scheduled as the real playback does */
+    const queue = (seconds: number) => {
+      const s = service as any;
+      s._ttsDecodedPending.set(s._ttsScheduledSeq, { duration: seconds });
+      s._drainTtsDecodedBuffers();
+    };
+    /** One animation frame of the karaoke at the time `now` of the audio clock */
+    const at = (now: number) => {
+      ctx.currentTime = now;
+      (service as any)._rafKaraokeLoop();
+      return frames[frames.length - 1];
+    };
+    const states = (f: VoiceTtsKaraokeFrame) => f.words.map((w) => w.state);
+
+    beforeEach(() => {
+      ctx = {
+        currentTime: 0,
+        destination: {},
+        createBufferSource: () => ({ connect: () => undefined, start: () => undefined, buffer: null, onended: null }),
+      };
+      (service as any).ttsPlayContext = ctx;
+      (service as any).ttsNextPlayTime = 0;
+      frames = [];
+      service.voiceTtsKaraoke$.subscribe((f) => frames.push(f));
+      rafSpy = spyOn(window, 'requestAnimationFrame').and.returnValue(1);
+      spyOn(window, 'cancelAnimationFrame');
+    });
+
+    afterEach(() => { (service as any)._stopTtsKaraoke(false); });
+
+    it('no word is said before the first sound, however long the wait', () => {
+      (service as any)._startTtsKaraoke('Ciao come posso aiutarti oggi');
+      expect(frames.length).toBe(1);
+      expect(frames[0].activeIndex).toBe(-1);
+      expect(states(frames[0]).every((s) => s === 'future')).toBeTrue();
+      at(5);
+      expect(states(frames[frames.length - 1]).every((s) => s === 'future')).toBeTrue();
+      expect(rafSpy).toHaveBeenCalled(); // still waiting for the audio
+    });
+
+    it('starts with the first chunk played, not with the speaking event', () => {
+      (service as any)._startTtsKaraoke('uno due tre quattro');
+      ctx.currentTime = 3;
+      queue(2);
+      expect(at(3.01).activeIndex).toBe(0);
+      expect(at(3.9).activeIndex).toBeGreaterThan(0);
+    });
+
+    it('once the audio is all in, the words follow its real length', () => {
+      const text = 'uno due tre quattro cinque sei sette otto nove dieci'; // estimate 4.3 s
+      (service as any)._startTtsKaraoke(text);
+      queue(1);
+      queue(1);
+      // before 'done' the estimate holds: at 1.9 s the voice is not yet at the end
+      expect(at(1.9).activeIndex).toBeLessThan(9);
+      (service as any)._kAudioDone = true;
+      expect(at(1.95).activeIndex).toBe(9);
+      rafSpy.calls.reset();
+      const last = at(2.01);
+      expect(states(last).every((s) => s === 'past')).toBeTrue();
+      expect(rafSpy).not.toHaveBeenCalled(); // the audio is over: the karaoke stops
+    });
+
+    it('audio queued longer than the estimate stretches the words before the end', () => {
+      (service as any)._startTtsKaraoke('uno due tre'); // estimate 1.29 s
+      queue(6);
+      expect(at(1.5).activeIndex).toBe(0);
+    });
+
+    it('a long word lasts longer than a short one', () => {
+      (service as any)._startTtsKaraoke('a precipitevolissimevolmente b');
+      const words = (service as any)._kWords;
+      expect(words[1].end - words[1].start).toBeGreaterThan(5 * (words[0].end - words[0].start));
+      expect(words[2].end).toBeCloseTo((service as any)._kDuration, 5);
+    });
+
+    it('at the end (or a barge-in) every word is said', () => {
+      (service as any)._startTtsKaraoke('uno due tre');
+      queue(1);
+      at(0.1);
+      (service as any)._stopTtsKaraoke(true);
+      const last = frames[frames.length - 1];
+      expect(last.text).toBe('uno due tre');
+      expect(last.activeIndex).toBe(-1);
+      expect(states(last)).toEqual(['past', 'past', 'past']);
     });
   });
 

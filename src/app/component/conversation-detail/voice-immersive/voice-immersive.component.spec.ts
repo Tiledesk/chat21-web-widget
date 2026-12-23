@@ -1,6 +1,7 @@
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { BehaviorSubject, Subject } from 'rxjs';
+import { VoiceTtsKaraokeFrame } from 'src/app/providers/voice/voice-streaming.types';
 import { VoicePhase, VoiceService } from 'src/app/providers/voice/voice.service';
 import { VoiceOrbComponent } from '../voice-orb/voice-orb.component';
 import { VoiceImmersiveComponent } from './voice-immersive.component';
@@ -12,6 +13,7 @@ describe('VoiceImmersiveComponent (v2 immersive voice mode)', () => {
   let muted$: BehaviorSubject<boolean>;
   let transcript$: Subject<{ text: string; isFinal: boolean }>;
   let ttsText$: Subject<string>;
+  let karaoke$: Subject<VoiceTtsKaraokeFrame>;
   let voiceService: any;
 
   const labels = new Map<string, string>([
@@ -33,6 +35,7 @@ describe('VoiceImmersiveComponent (v2 immersive voice mode)', () => {
     muted$ = new BehaviorSubject<boolean>(false);
     transcript$ = new Subject();
     ttsText$ = new Subject();
+    karaoke$ = new Subject();
     voiceService = {
       voicePhase: 'listening',
       isMicMuted: false,
@@ -40,6 +43,7 @@ describe('VoiceImmersiveComponent (v2 immersive voice mode)', () => {
       micMuted$: muted$.asObservable(),
       voiceTranscript$: transcript$.asObservable(),
       voiceTtsText$: ttsText$.asObservable(),
+      voiceTtsKaraoke$: karaoke$.asObservable(),
       setMicMuted: jasmine.createSpy('setMicMuted').and.callFake((m: boolean) => muted$.next(m)),
       getInputLevel: () => 0,
       getOutputLevel: () => 0,
@@ -135,6 +139,104 @@ describe('VoiceImmersiveComponent (v2 immersive voice mode)', () => {
     // the end of the text is the part in view: its bottom edge is the bottom of the box
     const line = el('.td-voice-immersive__line').getBoundingClientRect();
     expect(Math.abs(line.bottom - box.getBoundingClientRect().bottom)).toBeLessThan(1);
+  });
+
+  describe('the agent\'s answer while spoken (karaoke)', () => {
+    const answer = 'Tiledesk offre una piattaforma no-code per creare chatbot AI e integrare agenti umani, '.repeat(6) + 'fine.';
+    const words = answer.trim().split(/\s+/);
+    /** A frame of the voice service: the words up to `active` said, the others to say */
+    const frame = (active: number, text = answer): VoiceTtsKaraokeFrame => ({
+      text,
+      words: words.map((w, i) => ({ text: w, state: i < active ? 'past' : i === active ? 'active' : 'future' })),
+      activeIndex: active,
+    });
+    const spans = () => Array.from(fixture.nativeElement.querySelectorAll('.td-voice-immersive__word')) as HTMLElement[];
+    const lineOf = (i: number) => Math.floor((spans()[i].offsetTop + 1) / 22);
+    const speak = (active: number) => {
+      karaoke$.next(frame(active));
+      fixture.detectChanges();
+      component.updateReadingScroll();
+      fixture.detectChanges();
+    };
+
+    beforeEach(() => {
+      fixture.detectChanges();
+      phase$.next('speaking');
+      ttsText$.next(answer);
+      fixture.detectChanges();
+    });
+
+    it('starts from the first lines, every word still to say lighter', () => {
+      speak(-1);
+      const box = el('.td-voice-immersive__line-box');
+      expect(box.classList).toContain('td-voice-immersive__line-box--reading');
+      expect(spans().length).toBe(words.length);
+      expect(spans().every((s) => s.classList.contains('td-voice-immersive__word--future'))).toBeTrue();
+      expect(getComputedStyle(spans()[0]).opacity).toBe('0.35');
+      expect(component.scrollOffset).toBe(0);
+      expect(box.classList).not.toContain('td-voice-immersive__line-box--overflow');
+      // the beginning is in view: the top of the text is the top of the box
+      const line = el('.td-voice-immersive__line').getBoundingClientRect();
+      expect(Math.abs(line.top - box.getBoundingClientRect().top)).toBeLessThan(1);
+      expect(el('.td-voice-immersive__line').textContent.replace(/\s+/g, ' ').trim()).toBe(answer.trim());
+    });
+
+    it('the words said turn full, the others stay lighter', () => {
+      speak(3);
+      expect(spans()[2].classList).not.toContain('td-voice-immersive__word--future');
+      expect(spans()[3].classList).not.toContain('td-voice-immersive__word--future');
+      expect(spans()[4].classList).toContain('td-voice-immersive__word--future');
+    });
+
+    it('stays still while the voice is in the first four lines, then moves up one line at a time', () => {
+      const lastOf = (line: number) => words.map((_, i) => i).filter((i) => lineOf(i) === line).pop();
+      speak(-1);
+      expect(lineOf(words.length - 1)).toBeGreaterThan(5); // the answer is longer than six lines
+      speak(lastOf(3));
+      expect(component.scrollOffset).toBe(0);
+      speak(lastOf(3) + 1); // first word of the fifth line
+      expect(component.scrollOffset).toBe(22);
+      expect(el('.td-voice-immersive__line-box').classList).toContain('td-voice-immersive__line-box--overflow');
+      expect(el('.td-voice-immersive__line').style.transform).toBe('translateY(-22px)');
+      speak(lastOf(5) + 1); // the seventh line
+      expect(component.scrollOffset).toBe(66);
+      // the word being said is on the last line in view
+      const box = el('.td-voice-immersive__line-box').getBoundingClientRect();
+      const lineEl = el('.td-voice-immersive__line');
+      lineEl.style.transition = 'none';
+      const word = spans()[lastOf(5) + 1].getBoundingClientRect();
+      expect(word.top).toBeGreaterThanOrEqual(box.top + 66 - 1);
+      expect(word.bottom).toBeLessThanOrEqual(box.bottom + 1);
+      // at the end every word is said and the text stays on the last lines read
+      karaoke$.next({ ...frame(-1), words: words.map((w) => ({ text: w, state: 'past' as const })) });
+      fixture.detectChanges();
+      component.updateReadingScroll();
+      expect(component.scrollOffset).toBe(Math.max(0, lineOf(words.length - 1) - 3) * 22);
+      expect(spans().some((s) => s.classList.contains('td-voice-immersive__word--future'))).toBeFalse();
+    });
+
+    it('ignores the karaoke of another text', () => {
+      karaoke$.next(frame(2, 'un altro testo'));
+      fixture.detectChanges();
+      expect(component.karaokeWords).toBeNull();
+      expect(spans().length).toBe(0);
+    });
+
+    it('the user\'s words bring the text back to the bottom', () => {
+      speak(words.length - 1);
+      expect(component.scrollOffset).toBeGreaterThan(0);
+      transcript$.next({ text: 'Grazie', isFinal: false });
+      fixture.detectChanges();
+      expect(component.karaokeWords).toBeNull();
+      expect(component.scrollOffset).toBe(0);
+      expect(spans().length).toBe(0);
+      const box = el('.td-voice-immersive__line-box');
+      expect(box.classList).not.toContain('td-voice-immersive__line-box--reading');
+      expect(el('.td-voice-immersive__line').style.transform).toBe('');
+      expect(el('.td-voice-immersive__line').textContent.trim()).toBe('Grazie');
+      const line = el('.td-voice-immersive__line').getBoundingClientRect();
+      expect(Math.abs(line.bottom - box.getBoundingClientRect().bottom)).toBeLessThan(1);
+    });
   });
 
   it('the microphone button mutes and unmutes (aria-pressed, label)', () => {
