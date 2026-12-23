@@ -1,6 +1,6 @@
 import { ScriptService } from './../chat21-core/providers/scripts/script.service';
 /** ANGULAR MODULES */
-import { AfterViewInit, Component, ElementRef, HostListener, NgZone, OnDestroy, OnInit, ViewChild, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, HostListener, NgZone, OnDestroy, OnInit, ViewChild, ViewEncapsulation, ChangeDetectionStrategy, inject } from '@angular/core';
 import { environment } from 'src/environments/environment';
 import { Subscription } from 'rxjs/internal/Subscription';
 import { v4 as uuidv4 } from 'uuid';
@@ -34,14 +34,17 @@ import { Triggerhandler } from 'src/chat21-core/utils/triggerHandler';
 /** OTHERS */
 import { AppConfigService } from './providers/app-config.service';
 import { GlobalSettingsService } from './providers/global-settings.service';
+import { ThemeService } from './providers/theme.service';
 import { TranslatorService } from './providers/translator.service';
 // UTILS
 import * as dayjs from 'dayjs';
+import { setDateAgoLanguage } from './pipe/date-ago.pipe';
 import { MessageModel } from 'src/chat21-core/models/message';
 import { AUTH_STATE_CLOSE, AUTH_STATE_OFFLINE, AUTH_STATE_ONLINE, CHANNEL_TYPE, TYPE_MSG_FILE, TYPE_MSG_IMAGE, URL_SOUND_LIST_CONVERSATION } from 'src/chat21-core/utils/constants';
 import { supports_html5_storage } from 'src/chat21-core/utils/utils';
 import { UID_SUPPORT_GROUP_MESSAGES } from './utils/constants';
-import { Globals } from './utils/globals';
+import { Globals, isVoiceAutoStartOn } from './utils/globals';
+import { VoiceAutoStartService } from './providers/voice/voice-auto-start.service';
 import { Rules } from './utils/rules';
 import { isInfo, isUserBanned } from 'src/chat21-core/utils/utils-message';
 import { clearStoredRecipientId, getStoredRecipientId, setStoredRecipientId } from 'src/chat21-core/utils/recipient-id-storage';
@@ -151,8 +154,12 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
     public imageRepoService: ImageRepoService,
     public typingService: TypingService,
     public presenceService: PresenceService,
-    public uploadService: UploadService
+    public uploadService: UploadService,
+    private themeService: ThemeService
   ){}
+
+  /** voiceAutoStart: the first message of a new single conversation waits for the voice session */
+  private readonly voiceAutoStart = inject(VoiceAutoStartService);
 
 
 
@@ -371,7 +378,11 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
                     const browserLang = this.translatorService.getLanguage();
                     // moment.locale(browserLang)
                     dayjs.locale(browserLang)
+                    setDateAgoLanguage(browserLang) // "2 minuti fa" in the widget language (dayjs had no locale files)
                     this.translatorService.translate(this.g);
+                    // built again now that the labels are loaded: in ngAfterViewInit they are not yet,
+                    // and MAXIMIZE, MINIMIZE, CENTER fell back to English ("Expand window") (WCAG 3.1.2)
+                    this.translationMap = this.translateService.translateLanguage(['MAXIMIZE', 'MINIMIZE', 'CENTER', 'BUTTON_CLOSE_TO_ICON', 'LABEL_LOADING']);
                 }).then(() => {
                     /** INIT  */
                     that.initAll();
@@ -502,7 +513,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
                 this.uploadService.initialize(this.g.projectid)
                 
                 /* If singleConversation mode is active wait to startUI: do it later in initConversationsHandler */
-                that.g.singleConversation? null: that.startUI();
+                that.g.singleConversation? that.holdViewUntilStartUI(): that.startUI();
                 that.triggerOnAuthStateChanged(that.stateLoggedUser);
                 that.logger.debug('[APP-COMP]  1 - IMPOSTO STATO CONNESSO UTENTE ', autoStart);
                 
@@ -519,7 +530,11 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
                 // this.initConversationsHandler(this.g.tenant, that.g.senderId);
                 /* If singleConversation mode is active wait to showWidget: do it later in initConversationsHandler */
                 const hasBotsRules = Array.isArray(this.g.botsRules) && this.g.botsRules.length > 0;
-                if ((autoStart || hasBotsRules) && !that.g.singleConversation) { 
+                const botRulesEnabled = this.g.project.profile?.customization?.rules;
+                this.logger.log('botRulesEnabled ----------------->', botRulesEnabled);
+                this.logger.log('hasBotsRules ----------------->', hasBotsRules);
+                this.logger.log('autoStart ----------------->', autoStart);
+                if ((autoStart || (hasBotsRules && botRulesEnabled)) && !that.g.singleConversation) { 
                     that.showWidget();
                 }
 
@@ -547,10 +562,17 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
                 // that.hideWidget();
                 // that.g.setParameter('isShown', false, true);
                 that.triggerOnAuthStateChanged(that.stateLoggedUser);
+                /**
+                 * Auto-authenticate if:
+                 * - autoStart is true
+                 * - onPageChangeVisibilityDesktop is open
+                 * - onPageChangeVisibilityMobile is open
+                 * - botsRules is enabled and not empty
+                 */
                 const shouldAutoAuthenticate = autoStart ||
                     this.g.onPageChangeVisibilityDesktop === 'open' ||
                     this.g.onPageChangeVisibilityMobile === 'open' ||
-                    (Array.isArray(this.g.botsRules) && this.g.botsRules.length > 0)
+                    (Array.isArray(this.g.botsRules) && this.g.botsRules.length > 0 && this.g.project.profile?.customization?.rules)
                     // || this.g.hasCalloutInWidgetConfig;
                 if (shouldAutoAuthenticate) {
                     that.authenticate();
@@ -734,6 +756,19 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
     }
     // ========= end:: AUTHENTICATION ============//
 
+    /**
+     * singleConversation: startUI() comes only after initConversationsHandler() and the call for the
+     * last conversation. Until then the open panel shows the loading overlay, not the home nor any
+     * other page; startUI() decides the view and hides the overlay.
+     */
+    private holdViewUntilStartUI() {
+        this.isOpenHome = false;
+        this.g.setParameter('isOpenPrechatForm', false);
+        if (this.g.isOpen) {
+            this.loading = true;
+        }
+    }
+
     // ========= begin:: START UI ============//
     private startUI() {
         this.logger.debug('[APP-COMP]  ============ startUI ===============');
@@ -871,8 +906,18 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         if(this.g.hiddenMessage){
             this.onNewConversationWithMessage(newConvId, this.g.hiddenMessage)
         }
+        /** v2: a picked suggested question belongs to this new conversation only */
+        if (this.g.pendingFirstMessage) {
+            this.g.pendingFirstMessageRecipient = newConvId;
+        }
 
-        this.triggerNewConversationEvent(newConvId);
+        if (isVoiceAutoStartOn(this.g) && !this.g.hiddenMessage) {
+            // voiceAutoStart: the first message (from which the bot sends its welcome) leaves once the composer
+            // has opened the voice session, so the welcome is spoken; at most VOICE_AUTO_START_WAIT_MS later
+            this.voiceAutoStart.whenSettled(newConvId).then(() => this.triggerNewConversationEvent(newConvId));
+        } else {
+            this.triggerNewConversationEvent(newConvId);
+        }
     }
 
     private setAttributesFromStorageService(): any {
@@ -926,7 +971,8 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         if (widgetVersion) {
             attributes['widgetVer'] = widgetVersion;
         }
-        attributes['voice_mode'] = false;
+        // voiceAutoStart: the single conversation is a voice one from its first message, so the bot answers by voice
+        attributes['voice_mode'] = isVoiceAutoStartOn(this.g);
         try {
             // attributes['payload'] = this.g.customAttributes.payload;
             attributes['payload'] = []
@@ -1380,7 +1426,11 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
 
     /** close popup conversation */
     private f21_close() {
+        const focusWasInside = this.isFocusInsidePanel();
         this.g.setIsOpen(false);
+        if (focusWasInside) {
+            this.focusLauncherSoon();
+        }
         this.g.isOpenNewMessage = false;
         this.appStorageService.setItem(LOCALSTORAGE_KEYS.IS_OPEN, 'false');
         // this.g.setShadow(this.g.isOpen)
@@ -1799,6 +1849,49 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
 
+    /** the keyboard focus is inside the open panel (not on the host page) */
+    private isFocusInsidePanel(): boolean {
+        const panel = document.getElementById('chat21-conversations');
+        return !!panel && document.hasFocus() && panel.contains(document.activeElement);
+    }
+
+    /** focus on the panel itself: the screen reader reads its name, Tab goes to the first control.
+     * The panel, not the text field: on mobile a focused field would open the keyboard */
+    private focusPanelSoon() {
+        setTimeout(() => {
+            const panel = document.getElementById('chat21-conversations');
+            if (panel && this.g.isOpen && !panel.contains(document.activeElement)) {
+                panel.focus({ preventScroll: true });
+            }
+        }, 50);
+    }
+
+    /** focus back on the launcher, re-created when the widget closes */
+    private focusLauncherSoon() {
+        setTimeout(() => {
+            const launcher = document.getElementById('c21-launcher-button');
+            if (launcher && !this.g.isOpen) {
+                launcher.focus({ preventScroll: true });
+            }
+        }, 50);
+    }
+
+    /** Esc closes the widget (WCAG 2.1.2), unless a window inside it (preview, emoji, rating, menus) handles it */
+    onPanelEscape(event: KeyboardEvent) {
+        if (!this.g.isOpen || event.defaultPrevented) {
+            return;
+        }
+        const target = event.target as HTMLElement;
+        if (target && target.closest && target.closest('[aria-modal="true"], dialog, [role="menu"], [role="listbox"], .emoji-mart')) {
+            return;
+        }
+        if (target && target.closest && target.closest('[aria-expanded="true"]')) {
+            return;
+        }
+        event.preventDefault();
+        this.onCloseWidget();
+    }
+
     /** DDP reload widget */
     async reloadWidget() { 
         this.openCloseWidget();
@@ -1849,6 +1942,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
                 if(this.g.singleConversation){
                     this.isOpenHome = false;
                     this.g.setParameter('isOpenPrechatForm', false)
+                    this.loading = true; // until startUI(), at the end of initConversationsHandler()
                     this.initConversationsHandler(this.g.tenant, this.g.senderId)
                     // this.manageWidgetSingleConversation()
                 } else if (this.g.startFromHome) {
@@ -1864,7 +1958,13 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
                 // In singleConversation mode, validate the stored recipientId against Tiledesk
                 // before reopening it (it may have been deleted by DB retention)
                 this.isOpenHome = false;
+                this.loading = true; // until the check ends
                 this.isRequestActiveOnTiledesk(recipientId).then((isActive) => {
+                    this.loading = false;
+                    // closed meanwhile (the next opening checks again), or already replaced by a previous check
+                    if (!this.g.isOpen || this.getStoredRecipientId() !== recipientId) {
+                        return;
+                    }
                     if (isActive) {
                         this.isOpenConversation = true;
                         this.startUI();
@@ -1884,7 +1984,15 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
             this.triggerOnCloseEvent();
         }
         //change status to the widget
+        const focusWasInside = this.isFocusInsidePanel();
         this.g.setIsOpen(!this.g.isOpen);
+        // keyboard and screen readers (WCAG 2.4.3): opened from the launcher, the focus goes into the panel;
+        // closed from inside, it goes back to the launcher. Never when the call comes from the host page.
+        if (this.g.isOpen === true && document.hasFocus()) {
+            this.focusPanelSoon();
+        } else if (this.g.isOpen === false && focusWasInside) {
+            this.focusLauncherSoon();
+        }
         this.appStorageService.setItem(LOCALSTORAGE_KEYS.IS_OPEN, this.g.isOpen);
         //show loading if widget is open and user is not logged
         if(this.g.isOpen === true && !this.g.isLogged){
@@ -2024,8 +2132,12 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
      * carico conversazione - stack 1
      * home - stack 0
      */
-    onNewConversation(text?: string) {
+    onNewConversation(text?: string, firstMessage?: string) {
         this.logger.debug('[APP-COMP] returnNewConversation in APP COMPONENT');
+        // v2 suggested questions: every new conversation starts without a pending question, except the one
+        // started by picking a question (a question left behind, e.g. pre-chat form abandoned, is dropped)
+        this.g.pendingFirstMessage = firstMessage || null;
+        this.g.pendingFirstMessageRecipient = null;
         if(text) this.g.setParameter('hiddenMessage', text);
         this.g.newConversationStart = true;
         // controllo i dipartimenti se sono 1 o 2 seleziono dipartimento e nascondo modale dipartimento
@@ -2063,6 +2175,16 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         }
     }
 
+
+    /**
+     * v2 home: a suggested question picked. A new conversation starts as with "Nuova conversazione"
+     * (pre-chat form and department choice included) and the conversation sends the question as the
+     * user's first message (ConversationComponent.sendFirstMessagePreChatForm), as if typed.
+     */
+    onSuggestedQuestion(text: string) {
+        if (!text) return;
+        this.onNewConversation(undefined, text);
+    }
 
     onNewConversationWithMessage(recipientId: string, text: string, subType: string = 'info'){
         this.logger.log('[APP-COMP] onNewConversationWithMessage in APP COMPONENT', text);
@@ -2189,6 +2311,14 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
      * MODAL ALL CONVERSATION:
      * close all-conversation
      */
+    /** "Nuova conversazione" at the bottom of all conversations: the page closes, then the usual flow
+     *  (department choice and pre-chat form when they apply) */
+    onNewConversationFromAllConversations() {
+        this.logger.debug('[APP-COMP] new conversation from all conversations');
+        this.isOpenAllConversation = false;
+        this.onNewConversation();
+    }
+
     onCloseAllConversation() {
         this.logger.debug('[APP-COMP] Close all conversation');
         const isOpenHomeTEMP = this.isOpenHome;
@@ -2447,20 +2577,21 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         this.styleMapConversation.set('bubbleReceivedTextColor', this.g.bubbleReceivedTextColor)
         this.styleMapConversation.set('fontSize', this.g.fontSize)
         this.styleMapConversation.set('fontFamily', this.g.fontFamily)
-        this.styleMapConversation.set('buttonFontSize', this.g.buttonFontSize)
+        // reply buttons: only a customized size goes inline; the default is 1px under the
+        // message text (--td-button-font-size, sass/_variables.scss)
+        if (this.themeService.customization(this.g).buttonFontSize) {
+            this.styleMapConversation.set('buttonFontSize', this.g.buttonFontSize)
+        } else {
+            this.styleMapConversation.delete('buttonFontSize')
+        }
         this.styleMapConversation.set('buttonBackgroundColor', this.g.buttonBackgroundColor)
         this.styleMapConversation.set('buttonTextColor', this.g.buttonTextColor)
         this.styleMapConversation.set('buttonHoverBackgroundColor',this.g.buttonHoverBackgroundColor)
         this.styleMapConversation.set('buttonHoverTextColor', this.g.buttonHoverTextColor)
         this.styleMapConversation.set('iconColor', '#5f6368')
 
-        this.el.nativeElement.style.setProperty('--button-in-msg-background-color', this.g.bubbleSentBackground)
-        this.el.nativeElement.style.setProperty('--button-in-msg-font-size', this.g.buttonFontSize)
-        this.el.nativeElement.style.setProperty('--button-in-msg-font-family', this.g.fontFamily)
-        this.el.nativeElement.style.setProperty('--chat-header-height', this.g.hideHeaderConversation? '0px': null)
-        this.el.nativeElement.style.setProperty('--font-size-bubble-message', this.g.fontSize)
-        this.el.nativeElement.style.setProperty('--font-family-bubble-message', this.g.fontFamily)
-        this.el.nativeElement.style.setProperty('--chat-footer-close-button-height', this.g.closeChatInConversation? '30px': '0px')
+        // design tokens and legacy CSS variables, written in one place
+        this.themeService.apply(this.g, this.el.nativeElement)
 
     }
 

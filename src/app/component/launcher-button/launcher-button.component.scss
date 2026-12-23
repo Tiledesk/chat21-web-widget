@@ -1,14 +1,29 @@
 #c21-launcher-button {
-    // border-radius: 50%; //--> now retrived from settings
+    // border-radius, width and height come from the settings (baloonShape, launcherWidth/Height)
     position: fixed;
     bottom: 0px;
-    // width: 60px; //--> now retrived from settings
-    // height: 60px; //--> now retrived from settings
     cursor: pointer;
     display: block;
     margin: 20px;
     z-index: 1;
-    box-shadow: rgba(0, 18, 46, 0.16) 0px 0px 16px 0px; /* NEW GAB */
+    border: none;
+    background: var(--td-accent);
+    color: var(--td-on-accent);
+    box-shadow: var(--td-shadow-launcher);
+    transition: transform 150ms ease-out, box-shadow 150ms ease-out;
+
+    &:hover {
+        transform: scale(1.05);
+    }
+    &:focus-visible {
+        outline: none;
+        box-shadow: var(--td-shadow-launcher), var(--td-focus-ring);
+    }
+    // custom image (baloonImage): no colored disc behind it
+    &.has-image {
+        background: transparent;
+        box-shadow: none;
+    }
 
     .launcher-button{
         width:100%; 
@@ -20,22 +35,31 @@
         justify-content: center;
     }
 }
-.c21-divBudge {
+
+// unread conversations, top-right of the launcher
+.c21-launcher-badge {
     position: absolute;
-    top: 0;
-    width: 16px;
-    height: 16px;
-    min-width: 12px;
-    font-size: 1.2em;
+    top: -3px;
+    right: -3px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    box-sizing: border-box;
+    border-radius: var(--td-radius-pill);
+    border: 2px solid var(--td-surface);
+    background: var(--td-ink);
+    color: var(--td-surface);
+    font-family: var(--td-font-body);
+    font-size: var(--td-text-xs);
+    font-weight: 600;
     line-height: 16px;
-    border-radius: 50%;
-    background-color: red;
-    color: white;
-    font-weight: bold;
-    padding: 5px 5px;
     text-align: center;
-    margin-top: -10px;
-    display: inline-block;
+    pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #c21-launcher-button { transition: none; }
+    #c21-launcher-button:hover { transform: none; }
 }
 
 @media (max-width: 451px) {
@@ -57,12 +81,6 @@
 .td-leave-bubble {
     animation: td-leave-bubble 200ms ease-in both;
 }
-.td-enter-close {
-    animation: td-enter-close 450ms ease-out both;
-}
-.td-leave-close {
-    animation: td-leave-close 200ms ease-in both;
-}
 @keyframes td-enter-bubble {
     from { transform: scale(0.5); opacity: 0; }
     to { transform: scale(1); opacity: 1; }
@@ -71,11 +89,4 @@
     from { transform: scale(1); opacity: 1; }
     to { transform: scale(0.5); opacity: 0; }
 }
-@keyframes td-enter-close {
-    from { transform: rotate(-90deg); opacity: 1; }
-    to { transform: rotate(0deg); opacity: 1; }
-}
-@keyframes td-leave-close {
-    from { transform: scale(1); opacity: 1; }
-    to { transform: scale(0.5); opacity: 0; }
-}
+

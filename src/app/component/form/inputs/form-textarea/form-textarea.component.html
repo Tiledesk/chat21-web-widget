@@ -4,21 +4,24 @@
     <label class="control-label" [attr.for]="fieldBaseId">
       {{element?.text}}
     </label>
-    <textarea
-      [id]="fieldBaseId"
-      [formControlName]="$safeNavigationMigration(element?.name)"
-      [rows]="rows"
-      [tabIndex]="$safeNavigationMigration(element?.tabIndex)"
-      type="text"
-      class="form-control"
-      [attr.aria-required]="element?.mandatory ? 'true' : null"
-      [attr.aria-invalid]="ariaInvalid"
-      [attr.aria-describedby]="ariaDescribedByErrors"
-      (keydown)="onkeydown($event)"
-      (keydown.enter)="onEnterPressed($event)"
-      (focus)="onFocus()"
-      (focusout)="onFocusOut()">
-    </textarea>
+    <!-- the box of the field, as the message box of the composer (a box around it: the global
+         textarea rules of app.component.scss remove borders and shadows with !important) -->
+    <div class="td-field">
+      <textarea
+        [id]="fieldBaseId"
+        [formControlName]="$safeNavigationMigration(element?.name)"
+        [rows]="rows"
+        type="text"
+        class="form-control"
+        [attr.aria-required]="element?.mandatory ? 'true' : null"
+        [attr.aria-invalid]="ariaInvalid"
+        [attr.aria-describedby]="ariaDescribedByErrors"
+        (keydown)="onkeydown($event)"
+        (keydown.enter)="onEnterPressed($event)"
+        (focus)="onFocus()"
+        (focusout)="onFocusOut()">
+      </textarea>
+    </div>
   </div>
   @if (hasSubmitted && form?.controls[element.name]?.errors) {
     <div [id]="errorsId" class="text-danger" role="alert">

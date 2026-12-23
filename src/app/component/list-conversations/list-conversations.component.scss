@@ -20,19 +20,22 @@
         cursor: pointer;
         -webkit-appearance: initial;
         border: none;
-        background-color: #ffffff;
+        // white rows with a divider; the home turns them into rounded rows without divider
+        // through these custom properties (home-conversations.component.scss)
+        border-radius: var(--td-conv-row-radius, 0);
+        background-color: var(--td-surface);
     
         .c21-body-conv{
             position: relative;
-            border-bottom: 1px solid #eee;
+            border-bottom: var(--td-conv-row-divider, 1px solid var(--td-divider));
             // width: calc(100% - 48px);
             width: auto;
             text-align: left;
-            padding: 0px 15px; //0px 20px;
+            padding: 0 var(--td-conv-row-pad-x, 14px);
             position: relative;
             display: flex;
             align-items: center;
-            height: 60px; //80px;
+            height: var(--td-conv-row-height, 64px);
     
             .c21-left-conv {
                 width: auto;
@@ -81,45 +84,51 @@
                 }
             }
     
+            // name and time on the first line, the message on the second; the unread count or the
+            // clock of a closed conversation sit at the right of the message, under the time
             .c21-right-conv {
-                width: calc( 100% - 65px); //calc( 100% - 70px);
-                margin-left: 15px;
+                width: calc(100% - 44px);   // avatar 32 + gap 12
+                margin-left: 12px;
                 height: auto;
                 float: left;
-                padding: 17px 0;
+                padding: 0;
                 text-align: left;
                 .c21-last-time {
-                    font-size: 0.8em;
-                    color: var(--gray);
+                    font-size: 1.0em;
+                    line-height: 19.5px;    // the line of the name: same baseline
+                    color: var(--td-text-muted);
                     float: right;
                     display: block;
                     padding: 0;
-                    margin: 0;
+                    margin: 0 0 0 12px;     // space from a truncated name
                     width: auto;
                     height: auto;
                 }
                 .c21-name {
-                    font-weight: 300; //700;
-                    color: #8b8ea6; // #3a3c4c;
+                    font-weight: 600;
+                    color: var(--td-text);
                     font-size: 1.3em;
-                    line-height: 1.7;
-                    min-height: 20px;
+                    line-height: 1.5;
+                    min-height: 19.5px;
                 }
                 .c21-msg {
                     font-weight: 400; //200;
-                    color: #3a3c4c;
-                    font-size: 1.3em;
-                    line-height: 1.7;
-                    max-height: 21px;
-                    
+                    color: var(--td-text-muted);
+                    font-size: 1.2em;
+                    line-height: 1.5;
+                    max-height: 18px;
+                    padding-right: 28px;    // room for the unread count / the closed clock
                 }
+                // unread and closed: the count and the clock side by side
+                .c21-msg.c21-msg--two-marks {
+                    padding-right: 52px;
+                }
+                // unread: the count says it (mockup 18/12/2026), the message keeps its weight
                 .not-read.c21-msg {
-                    font-weight: 500;
+                    font-weight: 400;
+                    color: var(--td-text-muted);
                 }
 
-                .archived.c21-msg {
-                    margin-right: 20px;
-                }
             }
         }
     }
@@ -128,26 +137,29 @@
     .c21-item-conversation:focus,
     .c21-item-conversation:active {
         // outline-width: 0px;
-        background-color: #fafafa;
+        background-color: var(--td-surface-2);
     }
     
     .c21-ball {
         position: relative;
         // border: 2px solid #ffffff;
-        width: 40px; //52px;
-        height: 40px; //52px;
+        width: 32px;
+        height: 32px;
         border-radius: 50%;
         margin: 0;
         display: inline-flex;
         align-items: center;
         text-align: center;
-        margin-left: -10px;
         .c21-ball-label {
             color: #ffffff;
             margin: auto;
-            font-size: 20px;
+            // up to 2 initials: 13px keeps "MW" inside the 32px circle
+            font-size: 13px;
+            line-height: 1;
+            letter-spacing: 0.02em;
+            white-space: nowrap;
             user-select: none;
-            font-weight: 500;
+            font-weight: 600;
         }
         .c21-avatar-image {
             position: absolute;
@@ -163,42 +175,73 @@
         }
     }
     
+    // unread: count in an accent pill (the theme color, as before the restyle)
     .c21-divBudge {
         position: absolute;
-        top: 45px; //40px;
-        left: inherit;
-        right: 10px; //0px;
-        width: 10px;
-        height: 10px;
-        min-width: 10px;
-        font-size: 1.2em;
-        line-height: 10px;
-        border-radius: 50%;
-        background-color: var(--blue);
-        color: white;
-        font-weight: bold;
-        padding: 0px;
+        top: calc(50% + 2px);       // on the line of the message, under the time
+        left: auto;
+        margin: 0;                  // the global .c21-divBudge (app.component.scss) pulls it up 10px
+        right: var(--td-conv-row-pad-x, 14px);
+        box-sizing: border-box;
+        min-width: 16px;
+        height: 16px;
+        padding: 0 4px;
+        font-family: var(--td-font-body);
+        font-size: var(--td-text-xs);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        line-height: 16px;
+        border-radius: var(--td-radius-pill);
+        background-color: var(--td-accent);
+        color: var(--td-on-accent);
         text-align: center;
-        margin-right: 0px;
         display: inline-block;
+        // no count available: just the dot
+        &:empty {
+            top: calc(50% + 6px);
+            min-width: 8px;
+            width: 8px;
+            height: 8px;
+            padding: 0;
+        }
+        // closed conversation too: the count moves left of the clock (14px + 6px gap), never on it
+        &.c21-divBudge--before-clock {
+            right: calc(var(--td-conv-row-pad-x, 14px) + 20px);
+        }
     }
 
+    // closed conversation: a small muted clock, centered at the right as the unread count
     .c21-icon-archived-chat{
-        // padding: 4px;
-        border-radius: 4px;
         position: absolute;
-        right: 0px;
-        bottom: 20px; //10px;
-        margin-right: -5px; //-10px;
-        color: #858585;
-        font-weight: 500;
+        top: calc(50% + 10px);      // on the line of the message, under the time
+        right: var(--td-conv-row-pad-x, 14px);
+        transform: translateY(-50%);
+        color: var(--td-text-muted);
+        --chat-icon-size: 14px;
     }
 
     .c21-header-button {
-        padding: 6px 10px 6px 10px;
+        padding: 0;
         display: flex;
         align-items: center;
-        color:#777777;
+        color: inherit;
     }
 
+}
+
+// v2, all conversations (closedStyle): closed rows with a grey avatar, lighter text and a check
+// instead of the clock (specs 3.2). !important only against the inline color of the avatar
+#c21-app-list-conversations.td-conv-list--closed {
+    .c21-ball {
+        background: var(--td-surface-2) !important;
+        .c21-ball-label {
+            color: var(--td-text-muted);
+        }
+        .c21-avatar-image {
+            filter: grayscale(1);
+        }
+    }
+    .c21-item-conversation .c21-body-conv .c21-right-conv .c21-name {
+        font-weight: 400;
+    }
 }

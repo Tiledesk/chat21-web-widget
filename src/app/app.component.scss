@@ -55,6 +55,24 @@ chat-root *:focus-visible {
     outline-offset: 2px;
 }
 
+/* The panel takes the focus when it opens (WCAG 2.4.3): it is not a control, no ring around it */
+chat-root #chat21-conversations:focus {
+    outline: none;
+}
+
+/* Text read by screen readers but not shown (WCAG 1.3.1, 4.1.2) */
+chat-root .visually-hidden {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+}
+
 ::-moz-focus-inner {
     border: 0;
 }
@@ -136,7 +154,7 @@ chat-root *:focus-visible {
 // }
 
 textarea::placeholder {
-    color: var(--gray);  
+    color: var(--td-text-muted, #5A677D);   // was --gray #aaa: 2.3:1 (WCAG 1.4.3)
     font-weight: 300;
   }
 
@@ -398,9 +416,11 @@ chat-root {
             opacity: 1;
             text-align: center;
             font-size: 1em;
-            border-radius: 40px;
-            background-color: var(--blue);
-            color: #ffffff;
+            font-family: var(--td-font-body);
+            font-weight: 600;
+            border-radius: 10px; // was 40px
+            background-color: var(--td-accent);
+            color: var(--td-on-accent);
             border: 0px;
 
             cursor: pointer;
@@ -414,7 +434,11 @@ chat-root {
         button.c21-button-primary:focus:not(:focus-visible),
         button.c21-button-primary:active {
             //outline-width: 0px;
-            opacity: 0.8;
+            background-color: var(--td-accent-hover);
+        }
+        button.c21-button-primary:focus-visible {
+            outline: none;
+            box-shadow: var(--td-focus-ring);
         }
 
         button.c21-button-link {
@@ -594,7 +618,12 @@ chat-root {
 
 
     // ========= BEGIN: CSS STANDARD PAGE ========= //
-    .c21-header {
+    // The redesigned headers (conversation, home: .td-header) also carry .c21-header, only
+    // so that the customers' stylesheets (cssSource) written for it keep working: they are
+    // left out of the old rules on the header itself and on its buttons (the inner rules
+    // below need .c21-header-container, which they do not have). :where() keeps the
+    // specificity unchanged, so every component rule that overrides these ones still does.
+    .c21-header:not(:where(.td-header)) {
         overflow: hidden;
         width: 100%;
         height: var(--chat-header-height);
@@ -615,7 +644,8 @@ chat-root {
             margin: 0px;
             border-radius: 10%;
         }
-
+    }
+    .c21-header {
         .c21-header-container{
             position: relative;
             height: 100%;

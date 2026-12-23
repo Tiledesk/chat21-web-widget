@@ -1,0 +1,206 @@
+// Shared look of the pages of the panel (department choice, pre-chat form, all conversations),
+// the pages "of passage" of the v2 specs: one 56px bar in the customer color (back on the left, title
+// in Space Grotesk 16, close the panel on the right, round buttons), page title in Space Grotesk 20,
+// subtitle 15px in grey, "Powered by" at the bottom of the page.
+// Values from the --td-* tokens (src/app/sass/_variables.scss).
+// Use: @use 'src/app/sass/page' as page;  and  @include page.header; inside the page root.
+//
+// The global .c21-body, .c21-body-container, .c21-body-header, .c21-body-content and
+// .c21-header (app.component.scss) are absolute boxes of the old pages: the mixins put them back in
+// the flow, so they must be included with at least the specificity of the page root id.
+
+@mixin root {
+    position: relative;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--td-surface);
+    font-family: var(--td-font-body);
+    color: var(--td-text);
+}
+
+// .c21-header.td-page-header: back (32px) at 12px, title at 56px, close at 10px from the right
+@mixin header {
+    flex-shrink: 0;
+    box-sizing: border-box;
+    width: 100%;
+    height: var(--chat-header-height);
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 10px 0 12px;
+    overflow: hidden;
+    background: var(--td-header-bg);
+    // the background starts under the border: with the theme gradient the border is transparent and
+    // must show the end of the gradient, not the start of the repeated image (a dark 1px line)
+    background-origin: border-box;
+    border-bottom: 1px solid var(--td-header-border);
+    color: var(--td-header-text);
+    @include passage-header;
+
+    .c21-title {
+        flex: 1 1 auto;
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+    }
+    .titleText {
+        margin: 0;
+        font-family: var(--td-font-display);
+        font-size: var(--td-text-title);
+        font-weight: 600;
+        line-height: 22px;
+        color: var(--td-header-text);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+}
+
+// v2 (specs, "l'header è colorato solo sulle schermate di passaggio"): the bar of a page of passage in
+// the customer color (a customized theme keeps its gradient), text and icons readable on it.
+// Included by the header mixin: it only sets the --td-header-* tokens
+@mixin passage-header {
+    --td-header-bg: var(--td-passage-bg);
+    --td-header-text: var(--td-passage-text);
+    --td-header-text-muted: var(--td-passage-text);
+    --td-header-border: transparent;
+    --td-header-btn-hover: color-mix(in srgb, var(--td-passage-text) 15%, transparent);
+}
+
+// the 32px buttons of the bar (back, close the panel)
+@mixin header-btn {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: var(--td-radius-pill);   // v2: round, as in the home
+    background: transparent;
+    color: var(--td-header-text-muted);
+    cursor: pointer;
+    position: relative;
+    --chat-icon-size: 22px;
+    transition: background-color 150ms ease-out, color 150ms ease-out;
+    // 44px touch target around the 32px button
+    &::after {
+        content: '';
+        position: absolute;
+        inset: -6px;
+    }
+    &:hover {
+        background: var(--td-header-btn-hover);
+        color: var(--td-header-text);
+    }
+    &:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 2px currentColor;
+    }
+}
+
+// .c21-body: the scrolling part of the page, under the bar
+@mixin body {
+    position: relative;
+    inset: auto;
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    box-shadow: none;
+}
+
+// the column of the page: 20px from the panel, readable width in the wide panel
+@mixin main {
+    position: relative;
+    inset: auto;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 24px 20px 20px;
+    display: flex;
+    flex-direction: column;
+
+    .c21-body-header,
+    .c21-body-content {
+        position: relative;
+        inset: auto;
+        width: auto;
+        height: auto;
+        margin: 0;
+        padding: 0;
+        z-index: auto;
+    }
+    .c21-body-header {
+        margin-bottom: 20px;
+    }
+}
+
+@mixin title {
+    margin: 0;
+    padding: 0;
+    font-family: var(--td-font-display);
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 26px;
+    letter-spacing: -0.01em;
+    color: var(--td-ink);
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+@mixin subtitle {
+    margin: 6px 0 0;
+    padding: 0;
+    font-family: var(--td-font-body);
+    font-size: var(--td-text-lg, 15px);
+    font-weight: 400;
+    line-height: 21px;
+    color: var(--td-text-muted);
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+// "Powered by": at the bottom of the page, as in the home (the HTML comes from g.poweredBy)
+@mixin powered {
+    flex-shrink: 0;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 16px;
+    // the link comes from [innerHTML]: without ::ng-deep the component styles do not reach it
+    ::ng-deep a {
+        display: inline-flex;
+        align-items: center;
+        color: var(--td-text-muted);   // 5.7:1 (WCAG 1.4.3); the lighter mix of the mockups was 3.4:1
+        font-family: var(--td-font-body);
+        font-size: var(--td-text-xs);
+        font-weight: 400;
+        line-height: 22px;
+        letter-spacing: 0.24px;
+        text-decoration: none;
+        cursor: pointer;
+        &:hover {
+            text-decoration: underline;
+        }
+    }
+    ::ng-deep img {
+        width: 20px;
+        height: auto;
+        max-height: 40px;
+        padding-right: 5px;
+        object-fit: contain;
+    }
+}

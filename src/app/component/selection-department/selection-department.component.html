@@ -6,48 +6,59 @@
   [cdkTrapFocusAutoCapture]="true"
   [attr.aria-label]="g.LABEL_SELECT_TOPIC">
 
-  <!-- HEADER -->
-  <div class="c21-header" [ngStyle]="{'color': g.themeForegroundColor, 'background-image': g.colorGradient180 }">
-    <div class="c21-header-container">
-
-      <!-- ICON CLOSE PANEL -->
-      <div class="c21-header-button">
-        <div class="c21-close-button c21-small">
-          <button type="button"
-            [attr.aria-label]="g.BUTTON_CLOSE_TO_ICON || 'Close panel'"
-            class="c21-close-button-body"
-            (click)="closePage()">
-            <chat-icon name="close" [color]="g.themeForegroundColor"></chat-icon>
-          </button>
-        </div>
-      </div>
-
-      <!-- CONTENT HEADER -->
-      <div class="c21-header-content">
-        <div class="c21-title" [ngStyle]="{'color': g.themeForegroundColor}">
-        </div>
-      </div>
-
+  <!-- HEADER: back on the left, the widget title, close the panel on the right (mockup 18/12/2026).
+       v2: the bar in the customer color (the theme gradient when customized), "Nuova conversazione"
+         as in the mockups (the widget title if the label is missing), close as an X.
+       .c21-header / .c21-title / .c21-close-button-body: the classes of before, for the customers'
+       stylesheets; .td-header keeps the old header rules of app.component.scss away from it -->
+  <div class="c21-header td-header td-light-header td-page-header">
+    <!-- with a single conversation there is no home to go back to: only the close button -->
+    @if (!g.singleConversation) {
+      <button type="button"
+        [attr.aria-label]="g.BACK || 'Back'"
+        class="td-page-btn c21-header-button c21-button-clean"
+        (click)="closePage()">
+        <chat-icon name="chevron-left" class="icon-lg"></chat-icon>
+      </button>
+    }
+    <div class="c21-title">
+      <h2 class="titleText">{{g.LABEL_START_NW_CONV || g.project?.widgetTitle}}</h2>
     </div>
+
+    <!-- ICON CLOSE PANEL -->
+    @if (!g.hideHeaderCloseButton) {
+      <button type="button"
+        [attr.aria-label]="g.BUTTON_CLOSE_TO_ICON || 'Close panel'"
+        class="td-page-btn c21-header-button c21-close-button-body c21-button-clean"
+        (click)="closeWidget()">
+        <chat-icon name="close" class="icon-lg"></chat-icon>
+      </button>
+    }
   </div>
 
-  <!-- CONTENT -->
+  <!-- CONTENT: the question, a line of help and one row per department -->
   <div class="c21-body">
-    <div class="c21-body-container">
+    <div class="c21-body-container td-page-main">
 
       <div class="c21-body-header">
-        <h2 start-focus-chat21-selection-department class="c21-message-field">{{g.LABEL_SELECT_TOPIC}}</h2>
+        <h2 start-focus-chat21-selection-department class="c21-message-field">{{label('DEPARTMENT_TITLE', g.LABEL_SELECT_TOPIC)}}</h2>
+        @if (label('DEPARTMENT_SUBTITLE')) {
+          <p class="td-page-subtitle">{{label('DEPARTMENT_SUBTITLE')}}</p>
+        }
       </div>
 
       <div class="c21-body-content">
         <ul class="chat21-content-modal-select">
-          @for (department of departments; track department; let i = $index) {
+          @for (department of departments; track department) {
             <li>
               <button type="button"
                 class="c21-button-department c21-button-clean"
                 (click)="onSelectDepartment(department)">
-                <span class="chat21-badge" aria-hidden="true">{{i+1}}</span>
+                <span class="chat21-badge" aria-hidden="true">
+                  <chat-icon name="message-square"></chat-icon>
+                </span>
                 <span class="chat21-name-list">{{department?.name}}</span>
+                <chat-icon name="chevron-right" class="td-dep-arrow" aria-hidden="true"></chat-icon>
               </button>
             </li>
           }
@@ -56,4 +67,10 @@
 
     </div>
   </div>
+
+  <!-- FOOTER -->
+  <!-- embed: no "Powered by" row (its text is empty there), so no empty band at the bottom -->
+  @if (!g.embed) {
+    <div class="td-page-powered c21-powered-by" [innerHTML]="g.poweredBy" (click)="openPoweredByLink($event)"></div>
+  }
 </div>

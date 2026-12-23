@@ -1,298 +1,282 @@
+// Home: start block (agents, reply time, "Nuova conversazione") on the colored block, then the
+// suggested questions (projected) and the recent conversations in a white card (v2, specs 3.1).
+// The layout (the colored block behind the hero and the start block, the column) is the home's:
+// home.component.scss. Values from the design tokens only (src/app/sass/_variables.scss).
 #c21-app-list-conversations{
     position: relative;
-    display: block;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
     width: 100%;
     height: auto;
-    font-size: 10px;
+    font-family: var(--td-font-body);
+    color: var(--td-text);
 
-
-    .c21-header{
-        color: var(--dark-gray);
-        height: auto;
-        position: relative;
-        min-height: 40px; //50px;
-        display: block;
-        font-weight: 300;
-        border-bottom: 1px solid rgb(241,241,241);
-        border-radius: 0px;
-
-        .c21-title{
-            font-size: 1.4em;
-            max-width: 230px;
-            line-height: normal;
-            padding: 14px 0px 10px 24px;
-            float:left;
-        }
-        .c21-button{
-            font-size: 1.4em;
-            margin: 0px;
-            line-height: normal;
-            // padding: 17px 24px 11px 5px;
-            padding: 0px 5px;
-            float: right;
-            fill: var(--blue);
-            color: var(--dark-gray);
-            font-weight: 300;
-            align-items: center;
-            button {
-                width: 40px;
-                height: 40px;
-                svg {
-                    fill: var(--icon-fill-color);
-                }
-            }
-            button:hover {
-                background: rgba(220, 220, 220, 0.4) !important;
-            }
-        }
+    /********* START BLOCK (on the colored block) *********/
+    .td-home-start {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;                      // reply time -> button (mockup 01-home)
     }
-    
-    .c21-body {
-        position: relative;
-        display: inline-block;
-        width: 100%;
-        height: auto;
-        top: 0px;
-        font-size: 1em;
-        -webkit-box-shadow: none;
-        box-shadow: none;
-        overflow: hidden;
-        margin: 0px 0px 0 0px;
 
-        .flex-container{
-            display: flex;
-            justify-content: center;
-            align-content: center;
-            margin: 20px;
-
-        }
-
-        .c21-item-conversation {
-            width: 100%;
-            min-width: 344px;
-            height: auto;
-            position: relative;
-            margin: auto;
-            padding: 0px 0px;
-            cursor: pointer;
-            -webkit-appearance: initial;
-            border: none;
-            background-color: #ffffff;
-
-            .c21-body-conv{
-                position: relative;
-                border-top: 1px solid #eee;
-                // width: calc(100% - 48px);
-                width: auto;
-                text-align: left;
-                margin: 0px 20px;
-                position: relative;
-                display: flex;
-                align-items: center;
-                height: 80px;
-  
-                .c21-left-conv {
-                    width: auto;
-                    height: 100%;
-                    float: left;
-                    display: flex;
-                    align-items: center;
-
-                    .c21-icon-avatar {
-                        position: relative;
-                        padding: 0;
-                        margin: 0;
-                        height: 40px;
-                        width: 40px;
-                        min-height: 40px;
-                        min-width: 40px;
-                        line-height: 40px;
-                        border-radius: 50%;
-                        overflow: hidden;
-                        background-color: #ffffff;
-                        .c21-avatar-placeholder {
-                            position: absolute;
-                            top: 0;
-                            left: 0;
-                            width: 100%;
-                            height: 100%;
-                            border-radius: 50%;
-                            text-align: center;
-                            font-size: 1.4em;
-                            color: #ffffff;
-                            font-weight: 500;
-                        }
-                        .c21-avatar-image {
-                            position: absolute;
-                            top: 0;
-                            left: 0;
-                            width: 100%;
-                            height: 100%;
-                            margin: 0;
-                            background-repeat: no-repeat;
-                            background-position: center;
-                            background-size: cover;
-                            border-radius: 50%;
-                        }
-                        
-                    }
-                }
-
-                .c21-right-conv {
-                    width: calc( 100% - 65px);
-                    margin-left: 15px;
-                    height: auto;
-                    float: left;
-                    padding: 17px 0;
-                    text-align: left;
-                    .c21-last-time {
-                        font-size: 0.8em;
-                        color: var(--gray);
-                        float: right;
-                        display: block;
-                        padding: 0;
-                        margin: 0;
-                        width: auto;
-                        height: auto;
-                    }
-                    .c21-name {
-                        font-weight: 700;
-                        color: #3a3c4c;
-                        font-size: 1.3em;
-                        line-height: 1.7;
-                        min-height: 20px;
-                    }
-                    .c21-msg {
-                        font-weight: 200;
-                        color: #3a3c4c;
-                        font-size: 1.3em;
-                        line-height: 1.7;
-                        max-height: 21px;
-                    }
-                    .not-read.c21-msg {
-                        font-weight: 500;
-                    }
-                }
-            }
-        }
-    
-        .c21-item-conversation:hover,
-        .c21-item-conversation:focus,
-        .c21-item-conversation:active {
-            // outline-width: 0px;
-            background-color: #fafafa;
-        }
-
-        .c21-pallozzo{
-            display: inline;
-
-            &.flex-inline-agent{
-                margin: auto 15px;
-            }
-        }
-
-        
-        .c21-ball {
-            position: relative;
-            // border: 2px solid #ffffff;
-            width: 52px;
-            height: 52px;
-            border-radius: 50%;
-            margin: 0;
-            display: inline-flex;
-            align-items: center;
-            text-align: center;
-            margin-left: -10px;
-            .c21-ball-label {
-                color: #ffffff;
-                margin: auto;
-                font-size: 20px;
-                user-select: none;
-                font-weight: 500;
-            }
-            .c21-avatar-image {
-                position: absolute;
-                top: 0;
-                left: 0;
-                width: 100%;
-                height: 100%;
-                margin: 0;
-                background-repeat: no-repeat;
-                background-position: center;
-                background-size: cover;
-                border-radius: 50%;
-            }
-        }
-        
+    // available agents: overlapping avatars, ringed in the block color
+    .td-home-agents {
+        display: flex;
+        justify-content: flex-start;
+        padding-left: 12px;         // the first avatar does not overlap anything
     }
-    .c21-new-conversation {
-        width: auto;
-        // margin: 0 20px;
-        height: auto;
+    .c21-pallozzo {
+        display: inline-flex;
+    }
+    .c21-ball {
         position: relative;
-        // padding: 10px 0 10px 0;
-        border-top: 0px solid var(--light-gray);
-        display: flex; //inline-block;
+        box-sizing: border-box;
+        width: 40px;
+        height: 40px;
+        margin-left: -12px;
+        border-radius: var(--td-radius-pill);
+        border: 2px solid var(--td-accent);
+        display: inline-flex;
         align-items: center;
         justify-content: center;
-        -webkit-box-shadow: none;
-        box-shadow: none;
-        vertical-align: top;
-
-        button.c21-button-primary{
-            margin: 20px 0px;
+        overflow: hidden;
+        .c21-ball-label {
+            // always white: the avatar color changes (one per agent), the letter never does
+            color: #FFFFFF;
+            margin: auto;
+            // one initial (see the template): 15px in the 36px inner circle
+            font-size: 15px;
+            line-height: 1;
+            letter-spacing: 0.02em;
+            white-space: nowrap;
+            font-weight: 600;
+            user-select: none;
+        }
+        .c21-avatar-image {
+            position: absolute;
+            inset: 0;
+            margin: 0;
+            background-repeat: no-repeat;
+            background-position: center;
+            background-size: cover;
+            border-radius: var(--td-radius-pill);
         }
     }
 
-    .c21-footer{
-        width: auto;
-        // margin: 0 20px;
-        height: auto;
-        position: relative;
-        // padding: 0 0 10px 0;
-        // border-top: 0px solid $light-gray;
-        display: flex; //inline-block;
-        align-items: center;
-        // justify-content: center;
-        // -webkit-box-shadow: none;
-        // box-shadow: none;
-        // vertical-align: top;
+    // "Nuova conversazione" (v2): full white on the color, label in the color, arrow to the right in a
+    // circle of the color, radius 12, no border and no shadow. On a light customer color the button turns
+    // dark with white text (--td-on-accent-button-*, ThemeService)
+    .c21-new-conversation {
+        display: flex;
+        width: 100%;
+        padding: 0;
+        border: none;
+        box-shadow: none;
+
+        button.c21-button-primary.td-home-new {
+            width: 100%;
+            height: 56px;
+            margin: 0;
+            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 0 12px 0 20px;
+            border: none;
+            border-radius: var(--td-radius-md);
+            background: var(--td-on-accent-button-bg);
+            color: var(--td-on-accent-button-text);
+            font-family: var(--td-font-body);
+            font-size: var(--td-text-title);
+            font-weight: 600;
+            line-height: normal;
+            text-align: left;
+            box-shadow: none;
+            cursor: pointer;
+
+            &:hover,
+            &:active,
+            &:focus {
+                outline: none;
+                border: none;
+                box-shadow: none;
+            }
+            &:hover .td-home-new__send {
+                transform: translateX(2px);
+            }
+            // on the colored block: a ring in the text color of the block (the accent ring would vanish)
+            &:focus-visible {
+                outline: 2px solid var(--td-passage-text);
+                outline-offset: 2px;
+                box-shadow: none;
+            }
+        }
+        // the global .c21-button-primary label rule (app.component.scss) adds a margin and 0.9em
+        .c21-label-button {
+            margin-left: 0;
+            font-size: inherit;
+            font-weight: inherit;
+            min-width: 0;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+        .td-home-new__send {
+            flex-shrink: 0;
+            width: 32px;
+            height: 32px;
+            border-radius: var(--td-radius-pill);
+            background: var(--td-on-accent-button-text);
+            color: var(--td-on-accent-button-bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            --chat-icon-size: 16px;
+            transition: transform var(--td-duration-fast) var(--td-ease-out);
+        }
+    }
+
+    // reply time: green dot + 12px text, on the block color, left aligned
+    .c21-footer {
+        display: flex;
+        justify-content: flex-start;
+        margin: 0;
 
         .c21-waiting-time {
-            font-size: 1.3em;
-            font-weight: 200;
-            padding: 0px 24px 10px 24px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            height: auto;               // the global rule gives it 36px
+            padding: 0;
+            font-size: var(--td-text-sm);
+            line-height: 16px;
+            font-weight: 400;
+            color: color-mix(in srgb, var(--td-passage-text) 85%, transparent);
+            text-align: left;
+
+            &::before {
+                content: '';
+                flex-shrink: 0;
+                width: 6px;
+                height: 6px;
+                border-radius: var(--td-radius-pill);
+                background: var(--td-success-on-dark);
+            }
         }
     }
 
-    .c21-divBudge {
+    /********* RECENT CONVERSATIONS: white card with a border *********/
+    .td-home-recent {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        border: 1px solid var(--td-border);
+        border-radius: var(--td-radius-lg);
+        background: var(--td-surface);
+
+        // rows of chat-list-conversations: 56px, separated by rules
+        // (custom properties read by list-conversations.component.scss)
+        --td-conv-row-height: var(--td-row-height);
+        --td-conv-row-pad-x: var(--td-gutter);
+        --td-conv-row-radius: 0;
+        --td-conv-row-divider: 1px solid var(--td-divider);
+    }
+    // no conversations at all: no card, only "Nessuna conversazione attiva", centered and light
+    .td-home-recent--empty {
+        border: none;
+        background: transparent;
+    }
+
+    .c21-header {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 0;
+        height: auto;
+        padding: 0;
+        border: none;
+        border-radius: 0;
+        color: var(--td-text-muted);
+
+        .c21-title {
+            min-width: 0;
+            font-size: var(--td-text-row);
+            font-weight: 400;
+            line-height: 20px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+    }
+    // with conversations the card is the label: the title stays for screen readers only
+    .td-home-recent:not(.td-home-recent--empty) .c21-title {
         position: absolute;
-        top: 40px;
-        left: inherit;
-        right: 10px; //0px;
-        width: 10px;
-        height: 10px;
-        min-width: 10px;
-        font-size: 1.2em;
-        line-height: 10px;
-        border-radius: 50%;
-        background-color: var(--blue);
-        color: white;
-        font-weight: bold;
-        padding: 0px;
-        text-align: center;
-        margin-right: 0px;
-        display: inline-block;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+        border: 0;
     }
 
-    .c21-label-button {
-        margin-left: 8px;
-        font-weight: 400;
-        font-size: 1.2em;
+    // the global "chat-root .c21-body" (app.component.scss) is the page body: absolute under the
+    // header, from top 56px to the bottom. Here it is only the box of the rows, in the flow: without
+    // this reset it covers the "Vedi tutte" row under it and takes its clicks
+    .c21-body {
+        position: relative;
+        inset: auto;
+        width: auto;
+        height: auto;
+        overflow: visible;
+    }
+    // the full width of the card: the global "chat-root .c21-body { margin: 0 auto }" would make it as
+    // wide as its longest line (names and messages do not wrap) and center it, cut on both sides.
+    // The rule under the last row goes under the card border (overflow hidden): no double line
+    .td-home-recent > .c21-body {
+        align-self: stretch;
+        min-width: 0;
+        margin: 0 0 -1px;
     }
 
+    // "Vedi tutte le conversazioni": the last row of the card, centered, in the readable color
+    .td-home-see-all {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        min-height: 48px;
+        margin: 0;
+        padding: 0 var(--td-gutter);
+        border: none;
+        border-top: 1px solid var(--td-divider);
+        border-radius: 0;
+        background: transparent;
+        color: var(--td-accent-ink);
+        font-family: var(--td-font-body);
+        font-size: var(--td-text-row);
+        font-weight: 600;
+        line-height: normal;
+        cursor: pointer;
+        transition: background-color var(--td-duration-fast) var(--td-ease-out);
 
-    
-      
+        span {
+            display: inline-block;
+            &::first-letter {
+                text-transform: uppercase;
+            }
+        }
+        &:hover {
+            background: var(--td-surface-2);
+        }
+        &:focus-visible {
+            outline-offset: -2px;
+        }
+    }
+    // only closed conversations: the row is alone in the card, no rule above it
+    .td-home-recent > .c21-header + .td-home-see-all {
+        border-top: none;
+    }
 }
-  

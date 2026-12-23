@@ -6,7 +6,9 @@
     aria-haspopup="true"
     (click)="f21_toggle_options()"
     (mouseover)="isHover=true"
-    (mouseleave)="isHover=false">
+    (mouseleave)="isHover=false"
+    (focus)="isHover=true"
+    (blur)="isHover=false">
     <chat-icon name="settings" class="icon-lg icon-menu" [style.display]="(isHover || g.isOpenMenuOptions) ? 'inline-flex' : 'none'"></chat-icon>
   </button>
   @if (g.isOpenMenuOptions) {

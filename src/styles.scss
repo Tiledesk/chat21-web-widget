@@ -4,3 +4,6 @@
 
 html, body { height: 100%; }
 body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }
+/* v2 (docs/widget-tiledesk-restyling, Resa del testo): without it, on the customers' sites the text
+   comes out heavier than in the design */
+html, body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }

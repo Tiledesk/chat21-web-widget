@@ -6,6 +6,7 @@ import { LoggerService } from 'src/chat21-core/providers/abstract/logger.service
 import { CustomTranslateService } from 'src/chat21-core/providers/custom-translate.service';
 import { LoggerInstance } from 'src/chat21-core/providers/logger/loggerInstance';
 import { validateRegex } from 'src/chat21-core/utils/utils';
+import { translatedLabel } from 'src/app/utils/utils';
 
 @Component({
     selector: 'chat-form-builder',
@@ -27,6 +28,7 @@ export class FormBuilderComponent implements OnInit {
   preChatFormStruct: Array<any>;
   translationErrorLabelMap: Map<string, string>;
   translationMap: Map<string, string>
+  label = (key: string, fallback = '') => translatedLabel(this.translationMap, key, fallback);
   submitted: boolean = false;
   lastTabIndex: number;
 
@@ -37,7 +39,7 @@ export class FormBuilderComponent implements OnInit {
 
   ngOnInit() {
     const key = [ 'LABEL_ERROR_FIELD_REQUIRED', 'PRECHAT_REQUIRED_ERROR' ]
-    const translationKey =[ 'LABEL_START_NW_CONV']
+    const translationKey =[ 'LABEL_START_NW_CONV', 'PRECHAT_SUBMIT']
     this.translationErrorLabelMap = this.customTranslateService.translateLanguage(key)
     this.translationMap = this.customTranslateService.translateLanguage(translationKey)
     this.logger.debug('[FORM-BUILDER] ngOnChanges: preChatFormJson ---->', this.formArray)

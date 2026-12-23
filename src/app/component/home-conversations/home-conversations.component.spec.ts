@@ -15,6 +15,7 @@ import { UserAgent } from 'src/models/userAgent';
 import { WaitingService } from 'src/app/providers/waiting.service';
 import { Globals } from '../../utils/globals';
 import { HomeConversationsComponent } from './home-conversations.component';
+import { IconComponent } from '../icon/icon.component';
 
 describe('HomeConversationsComponent', () => {
   let component: HomeConversationsComponent;
@@ -43,6 +44,8 @@ describe('HomeConversationsComponent', () => {
     LoggerInstance.setInstance(new CustomLogger(ngxlogger));
     TestBed.configureTestingModule({
       declarations: [HomeConversationsComponent],
+      // the real chat-icon (standalone), so the button icon is rendered as in the widget
+      imports: [IconComponent],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
         Globals,
@@ -138,6 +141,49 @@ describe('HomeConversationsComponent', () => {
       const footer = fixture.nativeElement.querySelector('.c21-footer .c21-waiting-time') as HTMLElement;
       expect(footer).toBeTruthy();
       expect(footer.textContent).toContain(component.humanWaitingTime);
+    }));
+  });
+
+  describe('conversations card (v2)', () => {
+    beforeEach(() => {
+      globals.SHOW_ALL_CONV = 'vedi tutte';
+      globals.PREV_CONVERSATIONS = 'Le tue conversazioni';
+    });
+
+    it('puts "see all" as the last row of the card, after the conversations', () => {
+      globals.showAllConversations = true;
+      component.archivedConversations = [{ uid: 'a1' } as ConversationModel];
+      fixture.detectChanges();
+      const card = fixture.nativeElement.querySelector('.td-home-recent') as HTMLElement;
+      const last = card.lastElementChild as HTMLElement;
+      expect(last.classList.contains('td-home-see-all')).toBeTrue();
+      expect(last.textContent.trim()).toBe('vedi tutte');
+      expect(card.classList.contains('td-home-recent--empty')).toBeFalse();
+    });
+
+    it('has no "see all" with showAllConversations off', () => {
+      globals.showAllConversations = false;
+      component.archivedConversations = [{ uid: 'a1' } as ConversationModel];
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.td-home-see-all')).toBeNull();
+    });
+
+    it('keeps the title in the page, for screen readers', () => {
+      component.archivedConversations = [{ uid: 'a1' } as ConversationModel];
+      fixture.detectChanges();
+      const title = fixture.nativeElement.querySelector('.td-home-recent .c21-title') as HTMLElement;
+      expect(title.textContent.trim()).toBe('Le tue conversazioni');
+    });
+
+    it('shows the reply time above "Nuova conversazione"', fakeAsync(() => {
+      globals.showWaitTime = true;
+      tick(0);
+      fixture.detectChanges();
+      const start = fixture.nativeElement.querySelector('.td-home-start') as HTMLElement;
+      const wait = start.querySelector('.c21-footer');
+      const button = start.querySelector('.c21-new-conversation');
+      expect(wait && button).toBeTruthy();
+      expect(wait.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     }));
   });
 

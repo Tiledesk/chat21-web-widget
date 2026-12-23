@@ -1,3 +1,4 @@
+@use './fonts';
 @use './variables';
 @use './mixins';
 @use './normalize';
@@ -6,3 +7,10 @@
 @use './hover.css';
 @use '@ctrl/ngx-emoji-mart/picker';
 
+
+// v2 (specs 1, "Resa del testo"): text rendered with grayscale antialiasing, as in the design; without it
+// macOS draws it heavier. It was only in src/styles.scss, which only the unit tests load.
+html, body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}

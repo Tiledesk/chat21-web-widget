@@ -1,7 +1,8 @@
-<div #actionButton class="button-in-msg action action-button"
+<button type="button" #actionButton class="button-in-msg action action-button"
   [ngClass]="{'disabled': isConversationArchived}"
+  [attr.aria-disabled]="isConversationArchived ? 'true' : null"
   (click)="actionButtonAction()"
   (mouseover)="onMouseOver($event)"
   (mouseout)="onMouseOut($event)">
     {{button?.value}}
-</div>
+</button>

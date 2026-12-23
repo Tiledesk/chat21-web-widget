@@ -6,7 +6,13 @@ import { LoggerService } from 'src/chat21-core/providers/abstract/logger.service
 import { UploadService } from 'src/chat21-core/providers/abstract/upload.service';
 import { LoggerInstance } from 'src/chat21-core/providers/logger/loggerInstance';
 import { MESSAGE_TYPE_INFO, MESSAGE_TYPE_MINE, MESSAGE_TYPE_OTHERS } from 'src/chat21-core/utils/constants';
+import { ThemeService } from 'src/app/providers/theme.service';
+import { chatbotIds, isHumanAgentMessage } from 'src/app/utils/human-agent-message';
+import { translatedLabel } from 'src/app/utils/utils';
 import { isCarousel, isEmojii, isFirstMessage, isFrame, isImage, isInfo, isLastMessage, isMine, isSameSender, messageType } from 'src/chat21-core/utils/utils-message';
+
+/** Same value as the --td-text default, used until the token can be read. */
+const AI_TEXT_COLOR_FALLBACK = '#0D0D0D';
 
 @Component({
     selector: 'chat-conversation-content',
@@ -85,9 +91,14 @@ export class ConversationContentComponent implements OnInit, OnDestroy {
   private streamAnimFrozenUids = new Set<string>();
   private streamAnimSessionActive = false;
 
+  /** Text color of the AI messages: the --td-ai-message-text token (--td-text, or the customer's received text color), as a real color for the sub-components that need one. */
+  aiTextColor: string = AI_TEXT_COLOR_FALLBACK;
+  /** Text color of the user's messages: the --td-user-message-text token (--td-text on the light tint, or the customer's sent text color). */
+  userTextColor: string = AI_TEXT_COLOR_FALLBACK;
+
   constructor(private cdref: ChangeDetectorRef,
-              private elementRef: ElementRef,
-              private uploadService: UploadService) { }
+              private uploadService: UploadService,
+              private themeService: ThemeService) { }
 
   ngOnInit() {
     this.listenToUploadFileProgress();
@@ -98,12 +109,19 @@ export class ConversationContentComponent implements OnInit, OnDestroy {
   }
 
   ngOnChanges(changes: SimpleChanges){
-    //decomment if element should have same color of themeColor and fregroundColor
-    if(this.stylesMap && this.stylesMap.get('bubbleSentTextColor')) this.elementRef.nativeElement.querySelector('.c21-body').style.setProperty('--textColorSent', this.stylesMap.get('bubbleSentTextColor'));
-    if(this.stylesMap && this.stylesMap.get('bubbleReceivedTextColor')) this.elementRef.nativeElement.querySelector('.c21-body').style.setProperty('--textColorReceive', this.stylesMap.get('bubbleReceivedTextColor'));
-
+    // text colors come from the design tokens (--td-bubble-*-text), written by ThemeService:
+    // nothing to write here any more. Re-read the AI text color in case the theme changed.
+    if (changes['stylesMap']) {
+      this.aiTextColor = this.themeService.readToken('--td-ai-message-text') || AI_TEXT_COLOR_FALLBACK;
+      this.userTextColor = this.themeService.readToken('--td-user-message-text') || this.stylesMap?.get('bubbleSentTextColor') || AI_TEXT_COLOR_FALLBACK;
+    }
   }
 
+  /**
+   * True when the message comes from an AI agent (bot): it is shown as plain text, without
+   * bubble (unless the customer customized the received bubble color) and, in the narrow
+   * panel, without avatar. Human operators keep bubble and avatar. Cached per message object: the template calls it often.
+   */
   /**
    *
    * @param message
@@ -238,6 +256,15 @@ export class ConversationContentComponent implements OnInit, OnDestroy {
    * True only for a bot message that arrived after the current stream-audio
    * session started, and only while it is still the last incoming bubble.
    */
+  /** v2 voice: a message of the user written by the voice session (the proxy sends it with voice_mode) */
+  isVoiceTranscribed(message: MessageModel): boolean {
+    return message?.attributes?.['voice_mode'] === true && !!message?.text;
+  }
+
+  get voiceTranscribedLabel(): string {
+    return translatedLabel(this.translationMap, 'VOICE_TRANSCRIBED', 'Transcribed from voice');
+  }
+
   canPlayIncomingStreamAnimation(message: MessageModel): boolean {
     this.syncStreamAnimSnapshot();
     if (!this.isStreamAudioActive || !message?.uid) {
@@ -263,6 +290,37 @@ export class ConversationContentComponent implements OnInit, OnDestroy {
           .filter((uid): uid is string => !!uid)
       );
     }
+  }
+
+  // ========== human agent messages: bubble, name above the first, avatar beside the last ========== //
+  private botIdsFor: MessageModel[] = null;
+  private botIdsLength = -1;
+  private botIds = new Set<string>();
+
+  /** A person (agent), not the chatbot: shown in a bubble with the avatar on the left (mockup conversazione). */
+  isHumanAgent(message: MessageModel): boolean {
+    if (this.botIdsFor !== this.messages || this.botIdsLength !== (this.messages?.length ?? 0)) {
+      this.botIds = chatbotIds(this.messages);
+      this.botIdsFor = this.messages;
+      this.botIdsLength = this.messages?.length ?? 0;
+    }
+    return isHumanAgentMessage(message, this.botIds);
+  }
+
+  /** The next message is not from the same sender: the agent's avatar goes beside this bubble. */
+  isLastOfSenderGroup(senderId: string, index: number): boolean {
+    const next = this.messages?.[index + 1];
+    return !(senderId && next && next.sender === senderId);
+  }
+
+  /** The agent's name without the spaces the server can leave ("Dariodepa75  "). */
+  senderName(message: MessageModel): string {
+    return (message?.sender_fullname || '').toString().trim();
+  }
+
+  /** a person (operator), not the chatbot, with a name: its name is shown above its first message (WCAG 1.3.1) */
+  isHumanSender(message: MessageModel): boolean {
+    return !!this.senderName(message) && this.isHumanAgent(message);
   }
 
   isSameSender(senderId, index):boolean{

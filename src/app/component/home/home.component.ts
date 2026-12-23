@@ -32,6 +32,8 @@ export class HomeComponent implements OnInit, AfterViewInit {
   @Input() isButtonsDisabled: boolean;
   @Input() translationMap: Map<string, string>;
   @Output() onNewConversation = new EventEmitter<string>();
+  /** a suggested question picked (v2): the app starts a conversation and sends it as the first message */
+  @Output() onSuggestedQuestion = new EventEmitter<string>();
   @Output() onConversationSelected = new EventEmitter<ConversationModel>();
   @Output() onOpenAllConvesations = new EventEmitter();
   @Output() onCloseWidget = new EventEmitter();
@@ -151,6 +153,18 @@ export class HomeComponent implements OnInit, AfterViewInit {
     // rimuovo classe animazione
     this.removeAnimation();
     this.onNewConversation.emit();
+  }
+
+  onSuggestedQuestionFN(text: string) {
+    if (!text) return;
+    this.removeAnimation();
+    this.onSuggestedQuestion.emit(text);
+  }
+
+  /** specs 3.1: two questions with the conversations on the home, three without */
+  suggestedQuestionsCount(): number {
+    const withConversations = (this.listConversations?.length || 0) > 0 || (this.archivedConversations?.length || 0) > 0;
+    return withConversations ? 2 : 3;
   }
 
   onOpenAllConversation() {

@@ -188,21 +188,24 @@ export function replaceBr(text) {
 }
 
 export function avatarPlaceholder(name: string) {
-  let initials = '';
-  if (name) {
-    const arrayName = name.split(' ');
-    arrayName.forEach(member => {
-      if (member.trim().length > 1 && initials.length < 3) {
-        initials += member.substring(0, 1).toUpperCase();
-      }
-    });
+  // at most 2 initials (first and last word): 3 letters, e.g. "DVD", did not fit in the circle.
+  // Only letters and digits count, so "Mario - Support" gives "MS" and not "M-".
+  const words = (name || '').trim().split(/\s+/)
+    .map(word => Array.from(word).find(ch => /[\p{L}\p{N}]/u.test(ch)))
+    .filter(Boolean) as string[];
+  if (words.length === 0) {
+    return '';
   }
-  return initials;
+  const first = words[0];
+  const last = words.length > 1 ? words[words.length - 1] : '';
+  return (first + last).toUpperCase();
 }
 
 
 export function setColorFromString(str: string) {
-  const arrayBckColor = ['#fba76f', '#80d066', '#73cdd0', '#ecd074', '#6fb1e4', '#f98bae'];
+  // same hues, darker: the white initials are at least 4.6:1 (WCAG 1.4.3); were 1.5-2.3:1
+  // (was '#fba76f', '#80d066', '#73cdd0', '#ecd074', '#6fb1e4', '#f98bae')
+  const arrayBckColor = ['#AF5F29', '#3F8428', '#2C8083', '#8A7220', '#2B79B6', '#D13B6B'];
   let num = 0;
   if (str) {
     const code = str.charCodeAt((str.length - 1));
@@ -488,3 +491,25 @@ export const BLOCKED_DOMAINS = [
  // DOMINI GENERICI PERICOLOSI
  'danger.com', 'unsafe.com', 'insecure.com', 'threat.com', 'risk.com',
 ]
+
+/**
+ * Click on the "Powered by" of a page (its HTML comes from g.poweredBy through [innerHTML], where
+ * the sanitizer can drop target="_blank"): open the link in a new tab, as the home does.
+ */
+export function openPoweredByLink(event: Event): void {
+  const link = (event.target as Element | null)?.closest?.('a[href]');
+  if (link) {
+    event.preventDefault();
+    event.stopPropagation();
+    window.open(link.getAttribute('href'), '_blank', 'noopener');
+  }
+}
+
+/**
+ * A text from a translation map with a fallback: the translate service gives back the key itself
+ * when a translation is missing (e.g. a key added to the widget but not yet to the server).
+ */
+export function translatedLabel(map: Map<string, string> | undefined, key: string, fallback = ''): string {
+  const value = map?.get(key);
+  return value && value !== key ? value : fallback;
+}

@@ -6,6 +6,7 @@ import { AppComponent } from './app.component';
 /** HOME COMPONENTS */
 import { HomeComponent } from './component/home/home.component';
 import { HomeConversationsComponent } from './component/home-conversations/home-conversations.component';
+import { HomeSuggestedQuestionsComponent } from './component/home-suggested-questions/home-suggested-questions.component';
 import { ListConversationsComponent } from './component/list-conversations/list-conversations.component';
 import { ListAllConversationsComponent } from './component/list-all-conversations/list-all-conversations.component';
 /** CONVERSATION COMPONENTS */
@@ -18,11 +19,15 @@ import { ConversationInternalFrameComponent } from './component/conversation-det
 import { ConversationPreviewComponent } from './component/conversation-detail/conversation-preview/conversation-preview.component';
 import { ConversationAudioRecorderComponent } from './component/conversation-detail/conversation-audio-recorder/conversation-audio-recorder.component';
 import { StreamAudioSpectrumComponent } from './component/conversation-detail/stream-audio-spectrum/stream-audio-spectrum.component';
+import { VoiceWaveComponent } from './component/conversation-detail/voice-wave/voice-wave.component';
+import { VoiceOrbComponent } from './component/conversation-detail/voice-orb/voice-orb.component';
+import { VoiceImmersiveComponent } from './component/conversation-detail/voice-immersive/voice-immersive.component';
 /** CONVERSATION-DETAIL COMPONENTS */
 import { BubbleMessageComponent } from './component/message/bubble-message/bubble-message.component';
 import { AvatarComponent } from './component/message/avatar/avatar.component';
 import { TextComponent } from './component/message/text/text.component';
 import { ImageComponent } from './component/message/image/image.component';
+import { AttachmentsComponent } from './component/message/attachments/attachments.component';
 import { InfoMessageComponent } from './component/message/info-message/info-message.component';
 import { HtmlComponent } from './component/message/html/html.component';
 import { FrameComponent } from './component/message/frame/frame.component';
@@ -273,6 +278,7 @@ export function uploadFactory(http: HttpClient, appConfig: AppConfigService, app
     LauncherButtonComponent,
     EyeeyeCatcherCardComponent,
     HomeConversationsComponent,
+    HomeSuggestedQuestionsComponent,
     HomeComponent,
     ListConversationsComponent,
     ListAllConversationsComponent,
@@ -300,11 +306,15 @@ export function uploadFactory(http: HttpClient, appConfig: AppConfigService, app
     ConversationInternalFrameComponent,
     ConversationAudioRecorderComponent,
     StreamAudioSpectrumComponent,
+    VoiceWaveComponent,
+    VoiceOrbComponent,
+    VoiceImmersiveComponent,
     BubbleMessageComponent,
     AvatarComponent,
     FrameComponent,
     HtmlComponent,
     ImageComponent,
+    AttachmentsComponent,
     InfoMessageComponent,
     ReturnReceiptComponent,
     TextComponent,

@@ -7,8 +7,9 @@
 }
 
 :host {
-    --textColorSent: #{var(--col-msg-sent)};
-    --textColorReceive: #{var(--black)};
+    // link colors in the bubbles: from the design tokens (written by ThemeService)
+    --textColorSent: var(--td-user-message-text);
+    --textColorReceive: var(--td-bubble-received-text);
 }
 
 :host .base_receive .msg_receive ::ng-deep > div > div > div > chat-text a {
@@ -28,7 +29,7 @@
 }
 
 :host .loading.fullSize ::ng-deep > div.spinner{
-    margin: 50px 0px !important;
+    margin: 15px 0px !important;
 }
 
 // ============= CSS c21-body ================= //
@@ -37,6 +38,9 @@
     // -moz-box-shadow: inset 0 10px 10px -10px rgba(0,0,0,0.4);
     // box-shadow: inset 0 10px 10px -10px rgba(0,0,0,0.4);
     position: fixed;
+    // under the conversation header (v2: 64px, 0 with hideHeaderConversation); the other pages keep
+    // the 56px bar of app.component.scss
+    top: var(--chat-conversation-header-height, var(--chat-header-height));
     .c21-body-container {
     
         .c21-body-content  {
@@ -48,7 +52,7 @@
                 top: 0;
                 right: 0;
                 left: 0;
-                bottom: calc(var(--chat-footer-logo-height) + var(--chat-footer-height) + var(--chat-footer-close-button-height));
+                bottom: calc(var(--chat-footer-logo-height) + var(--chat-footer-height));
                 overflow: hidden;
                 .time{
                     margin-bottom: 20px;
@@ -133,7 +137,7 @@
                 }
                 /* ====== SET MESSAGES ====== */
                 .messages {
-                    border-radius: var(--border-radius-bubble-message);
+                    border-radius: var(--td-bubble-radius);
                     padding: 0;
                     word-wrap: break-word;
                     // padding: 14px;
@@ -153,20 +157,31 @@
                     font-size: 0.85em;
                 }
                 
+                // rhythm (v2, 1. Spaziature): 8px inside the same turn (4 + 4 of the rows), 20px between turns
+                .rowMsg.new-turn {
+                    margin-top: calc(var(--td-space-turn) - var(--td-space-turn-inner));
+                }
                 /* send message */
                 .base_sent {
                     align-items: flex-end;
                     justify-content: flex-end;
-                    padding: 2px 0px 4px 0px; //2px 0px 4px 40px;
+                    padding: 4px 0px 4px 0px; // v2: 8px inside a turn (was 2px 0 4px)
     
                     .msg_sent {
-                        background-color: var(--bck-msg-sent);
-                        color: var(--col-msg-sent);
+                        // user bubble (ChatGPT / Claude): light tint, dark text, fully rounded, no tail;
+                        // the customer's sent color when customized (--td-user-message-*, sass/_variables.scss)
+                        background: var(--td-user-message-bg);
+                        color: var(--td-user-message-text);
+                        border-radius: var(--td-user-message-radius);
+                        --td-message-padding: 9px 15px;
+                        // same size as the AI answer: one reading size in the whole conversation
+                        --td-message-font-size: var(--td-ai-font-size, max(var(--td-text-message), var(--font-size-bubble-message, 14px)));
+                        --td-message-line-height: var(--td-line-height-message);
                         margin-right: 0;
                         margin-left: 4px;
-                        max-width: calc(100% - 30px);
+                        max-width: 80%;
                         min-width: 14px;
-                        border: 0.1px solid #0000000f;
+                        border: none;
                     }
                     .msg_sent.json-resources{
                         border: 0 !important;
@@ -208,7 +223,10 @@
     
                 /** recive message **/
                 .base_receive {
-                    padding: 2px 0px 4px 0px; //activate 
+                    padding: 4px 0px 4px 0px; // v2: 8px inside a turn (was 2px 0 4px)
+                    // a message that arrives rises by 6px and appears (v2, 4.3: 200ms); only the received ones,
+                    // whose rows are not rebuilt by status updates as the sent ones are
+                    animation: td-message-in var(--td-duration-base) var(--td-ease-out) both;
                     /* avatar */ 
                     .content-avatar {
                         position: relative;
@@ -237,8 +255,11 @@
                     }
                     /* message */
                     .msg_receive {
-                        background-color: var(--light-white);
-                        color: var(--black);
+                        // human operator bubble: surface-2, tail bottom-left
+                        background: var(--td-bubble-received-bg);
+                        color: var(--td-bubble-received-text);
+                        border-radius: var(--td-bubble-radius) var(--td-bubble-radius) var(--td-bubble-radius) var(--td-bubble-radius-tail);
+                        --td-message-padding: 10px 13px;
                         min-height: 38px;
                         // max-width: 260px;
                         max-width: calc(100% - 70px);
@@ -247,11 +268,64 @@
                         height: fit-content;
                         width: auto;
 
-                        &.fullSizeMessage {
-                            max-width: 100%;
-                            margin: auto 0 auto 0 !important;
+                        // same sender as the previous message: no avatar, keep the text aligned
+                        &.same-sender {
+                            margin-left: calc(var(--avatar-width) + 10px);
                         }
 
+                        // every received message (chatbot or operator): plain text, no bubble (mockup conversazione.html);
+                        // in a bubble of the received color when the customer customized it (--td-ai-message-*, sass/_variables.scss)
+                        &.msg_ai {
+                            background: var(--td-ai-message-bg);
+                            color: var(--td-ai-message-text);
+                            border-radius: var(--td-ai-message-radius);
+                            min-height: 0;
+                            max-width: calc(100% - 28px);
+                            margin: auto 14px;
+                            --td-message-padding: var(--td-ai-message-padding);
+                            // same type in text (chat-text) and voice (chat-audio-sync) answers
+                            --td-message-line-height: var(--td-ai-line-height);
+                            --td-message-font-weight: var(--td-ai-font-weight);
+                            --td-message-word-spacing: var(--td-ai-word-spacing);
+                            // the customer's font size when customized (ThemeService), else 14px,
+                            // never smaller than the default size
+                            --td-message-font-size: var(--td-ai-font-size, max(var(--td-text-message), var(--font-size-bubble-message, 14px)));
+                            // the header already says who answers: no sender name above the text
+                            ::ng-deep .message_sender_fullname {
+                                display: none;
+                            }
+                            // a person (operator): its name above its first message, as in the mockup ("Giulia"),
+                            // so the hand-over from the chatbot is visible (WCAG 1.3.1); the chatbot keeps the clean AI look
+                            &.from-human ::ng-deep .message_sender_fullname {
+                                display: block;
+                                margin: 0 0 4px !important;
+                                padding: 0 var(--td-message-padding-x, 0px);
+                                font-family: var(--td-font-body);
+                                font-size: var(--td-text-sm);
+                                font-weight: 600;
+                                line-height: 1.4;
+                                color: var(--td-text-muted) !important;
+                            }
+                        }
+                        &.msg_ai.same-sender {
+                            margin-left: 14px;
+                        }
+                    }
+
+                    // avatar of the received messages: hidden in the narrow panel, back in the wide modes (max, top, fullscreen)
+                    &.msg_ai_container chat-avatar-image.ai-avatar {
+                        display: none;
+                    }
+                    @media (min-width: 688px) {
+                        &.msg_ai_container chat-avatar-image.ai-avatar {
+                            display: block;
+                        }
+                        .msg_receive.msg_ai {
+                            margin-left: 10px;
+                        }
+                        .msg_receive.msg_ai.same-sender {
+                            margin-left: calc(var(--avatar-width) + 10px);
+                        }
                     }
                     .msg_receive.json-resources{
                         min-height: unset;
@@ -280,6 +354,49 @@
                         }
                     }
                     
+                    // a person (agent), not the chatbot (mockup conversazione, 19/12/2026): a bubble of the received
+                    // colour, the avatar on the left beside the last message of a series, the name above the first
+                    &.td-agent-container {
+                        align-items: flex-end;
+                        padding: 4px 0;
+                        .td-agent-avatar {
+                            flex: 0 0 28px;
+                            width: 28px;
+                            margin-left: 14px;
+                            chat-avatar-image {
+                                display: block;
+                                --avatar-width: 28px;
+                                --avatar-height: 28px;
+                            }
+                        }
+                        .msg_receive.td-agent-bubble {
+                            background: var(--td-bubble-received-bg);
+                            color: var(--td-bubble-received-text);
+                            border-radius: var(--td-bubble-radius);
+                            min-height: 0;
+                            max-width: calc(100% - 78px);
+                            margin: 0 14px 0 8px;
+                            --td-message-padding: 10px 14px;
+                            --td-message-line-height: 1.5;
+                            --td-message-font-size: max(var(--td-text-message), var(--font-size-bubble-message, 14px));
+                            // the name is above the bubble (td-agent-name), not inside it
+                            ::ng-deep .message_sender_fullname {
+                                display: none;
+                            }
+                            // the last of a series has the tail next to the avatar
+                            &.td-agent-bubble--last {
+                                border-bottom-left-radius: var(--td-bubble-radius-tail);
+                            }
+                        }
+                    }
+                }
+
+                // name of the agent above the first bubble of a series, aligned with the bubble
+                .td-agent-name {
+                    margin: 10px 14px 0 calc(14px + 28px + 8px + 2px);
+                    font-size: 12px;
+                    line-height: 16px;
+                    color: var(--td-text-muted);
                 }
     
                 .message_sender_fullname{
@@ -293,13 +410,42 @@
     }// end c21-body-container
 }// end c21-body
 
-/* Solo con pulsante chiudi stream (stream in ascolto): altezza extra come #streamAudioAlert */
+/* Voice mode on: room for the taller composer (v2 compact: the transcript inside it) */
 :host-context(#chat21-conversation-component.chat21-conversation--close-stream-active) .c21-body .c21-body-container .c21-body-content .chat21-sheet-content {
     bottom: calc(
         var(--chat-footer-logo-height) +
         var(--chat-footer-height) +
         var(--chat-footer-stream-button-height)
     );
+}
+
+@keyframes td-message-in {
+    from { opacity: 0; transform: translateY(var(--td-message-enter-distance)); }
+    to   { opacity: 1; transform: none; }
+}
+
+// operator typing (v2, 3.4): the three dots in a grey bubble, the avatar beside it.
+// The chatbot's thinking dots stay plain (no bubble for the AI)
+.td-typing-bubble {
+    display: inline-flex;
+    align-items: center;
+    margin: 0 14px 0 8px;
+    padding: 12px 14px;
+    border-radius: var(--td-bubble-radius) var(--td-bubble-radius) var(--td-bubble-radius) var(--td-bubble-radius-tail);
+    background: var(--td-bubble-received-bg);
+    // the dots themselves: user-typing.component.scss (:host-context(.td-typing-bubble))
+}
+// the margin of `:host .userTypingNowExist > div.spinner` (no avatar) is for the dots alone: none in the bubble
+:host .td-typing-bubble .userTypingNowExist ::ng-deep > div.spinner {
+    margin: 0;
+}
+.td-typing-row {
+    align-items: flex-end;
+    chat-avatar-image {
+        margin-left: 14px;
+        --avatar-width: 28px;
+        --avatar-height: 28px;
+    }
 }
 
 @keyframes thinking-dot {
@@ -326,7 +472,7 @@
 #chat21-spinner > div {
     width: 12px;
     height: 12px;
-    background-color: var(--blue);
+    background-color: var(--td-text-muted); // was inline (iconColor)
     border-radius: 100%;
     display: inline-block;
     -webkit-animation: sk-bouncedelay 1.4s infinite ease-in-out both;
@@ -339,6 +485,10 @@
 #chat21-spinner .chat21-bounce2 {
     -webkit-animation-delay: -0.16s;
     animation-delay: -0.16s;
+    opacity: 0.4;
+}
+#chat21-spinner .chat21-bounce3 {
+    opacity: 0.6;
 }
 #chat21-spinner span {
     display: block;
@@ -365,3 +515,18 @@
 }
 
 // ============= END CSS c21-body ================= //
+
+/* v2 voice (mockup 04a): "Trascritto dalla voce" under a message the user said, right-aligned with the bubble
+   (the read tick takes 20px on its right) */
+.td-voice-transcribed {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    margin: 2px 20px 0 0;
+    color: var(--td-text-muted);
+    font-family: var(--td-font-body);
+    font-size: var(--td-text-xs, 11px);
+    line-height: 16px;
+    --chat-icon-size: 12px;
+}

@@ -234,6 +234,16 @@ export class LastMessageComponent implements OnInit, AfterViewInit, OnDestroy {
       this.onSelectedConversation.emit(conversation);
     }
   }
+  /**
+   * Name of the preview button: who wrote and what (WCAG 2.4.6, 4.1.2), not a generic
+   * "Start a conversation" that hid the text of the message.
+   */
+  previewLabel(message: any): string {
+    const text = typeof message?.text === 'string' ? message.text.replace(/<[^>]*>/g, '').trim() : '';
+    if (!text) { return this.g.START_A_CONVERSATION || this.g.BUTTON_OPEN_CHAT || ''; }
+    return message?.sender_fullname ? message.sender_fullname + ': ' + text : text;
+  }
+
   /** */
   closeMessagePreview() {
     this.conversation = null;

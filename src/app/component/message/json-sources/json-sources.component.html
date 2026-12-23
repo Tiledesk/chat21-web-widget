@@ -10,7 +10,7 @@
             loading="lazy" />
         }
       </div>
-      <span class="sources-count">{{ items.length }} {{ items.length === 1 ? 'sito' : 'siti' }}</span>
+      <span class="sources-count">{{ items.length }} {{ items.length === 1 ? label('SOURCES_SITE', 'sito') : label('SOURCES_SITES', 'siti') }}</span>
     </div>
     @for (item of visibleItems; track trackByLink($index, item)) {
       <a class="source-row"
@@ -40,7 +40,7 @@
     }
     @if (canExpand) {
       <button class="show-all" type="button" (click)="toggleShowAll()">
-        {{ showAll ? 'Mostra meno' : 'Mostra tutto' }}
+        {{ showAll ? label('SOURCES_SHOW_LESS', 'Mostra meno') : label('SOURCES_SHOW_ALL', 'Mostra tutto') }}
       </button>
     }
   </div>

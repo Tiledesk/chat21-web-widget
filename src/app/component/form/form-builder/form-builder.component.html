@@ -1,4 +1,5 @@
-<div>
+<!-- id: the submit rules must beat the global "#tiledesk-container button.c21-button-primary" -->
+<div id="chat21-form-builder">
   <form id="chat21-form-container" [formGroup]="preChatFormGroupCustom">
     @for (element of formArray; track element) {
       <span>
@@ -45,18 +46,13 @@
     }
   </form>
 
+  <!-- SUBMIT: full width, accent (the customer's theme color through --td-accent) -->
   <div class="c21-new-conversation">
-    <button [tabindex]="lastTabIndex" type="button" class="c21-button-primary"
+    <button type="button" class="c21-button-primary td-form-submit"
       (click)="onSubmitPreChatForm()"
-      (keydown.enter)="onEnterButtonPressed($event)"
-      [ngStyle]="{'background-color': $safeNavigationMigration(stylesMap?.get('themeColor')), 'border-color': $safeNavigationMigration(stylesMap?.get('themeColor')), 'color': $safeNavigationMigration(stylesMap?.get('foregroundColor')) }">
-      <span class="v-align-center">
-        <chat-icon name="send" class="icon-sm" [color]="$safeNavigationMigration(stylesMap?.get('foregroundColor'))"></chat-icon>
-      </span>
-      <span class="v-align-center c21-label-button">
-        {{translationMap?.get('LABEL_START_NW_CONV')}}
-      </span>
-      <div class="clear"></div>
+      (keydown.enter)="onEnterButtonPressed($event)">
+      <span class="c21-label-button">{{label('PRECHAT_SUBMIT', translationMap?.get('LABEL_START_NW_CONV'))}}</span>
+      <chat-icon name="arrow-right" class="icon-sm" aria-hidden="true"></chat-icon>
     </button>
   </div>
 </div>

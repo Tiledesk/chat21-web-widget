@@ -1,0 +1,39 @@
+<section class="td-voice-immersive" [attr.aria-label]="labelConversation">
+  <!-- the sphere in the middle of the free room, as large as it allows -->
+  <div class="td-voice-immersive__stage">
+    <chat-voice-orb class="td-voice-immersive__orb" [state]="orbState"></chat-voice-orb>
+  </div>
+
+  <!-- state and the last line, at the bottom over the controls: room for four lines (the last ones
+       when longer), so the sphere never moves -->
+  <div class="td-voice-immersive__text">
+    <p class="td-voice-immersive__status" role="status" aria-live="polite">
+      <span class="td-voice-immersive__dot"
+        [class.td-voice-immersive__dot--connecting]="dotPhase === 'connecting'"
+        [class.td-voice-immersive__dot--muted]="dotPhase === 'muted'"
+        [class.td-voice-immersive__dot--listening]="dotPhase === 'listening'"
+        [class.td-voice-immersive__dot--thinking]="dotPhase === 'thinking'"
+        [class.td-voice-immersive__dot--speaking]="dotPhase === 'speaking'"
+        aria-hidden="true"></span>
+      <span class="td-voice-immersive__status-label">{{ statusLabel }}</span>
+    </p>
+    <div #lineBox class="td-voice-immersive__line-box" [class.td-voice-immersive__line-box--overflow]="lineOverflow">
+      <p #lineText class="td-voice-immersive__line">{{ lastLine }}</p>
+    </div>
+  </div>
+
+  <div class="td-voice-immersive__bottom">
+    <div class="td-voice-immersive__controls">
+      <button type="button" class="td-voice-immersive__mute c21-button-clean"
+        [class.td-voice-immersive__mute--on]="muted"
+        [attr.aria-pressed]="muted ? 'true' : 'false'"
+        [attr.aria-label]="labelMute"
+        [attr.title]="labelMute"
+        [disabled]="connecting"
+        (click)="toggleMute()">
+        <chat-icon [name]="muted ? 'mic-off' : 'mic'"></chat-icon>
+      </button>
+      <button #endButton type="button" class="td-voice-immersive__end c21-button-clean" (click)="end()">{{ labelEnd }}</button>
+    </div>
+  </div>
+</section>

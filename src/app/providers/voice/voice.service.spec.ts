@@ -25,6 +25,15 @@ describe('VoiceService', () => {
 
   let mockVad: { start: jasmine.Spy; pause: jasmine.Spy; destroy: jasmine.Spy };
 
+  // the check of the sound waits 300 ms for the browser; a few ms are enough here (a shorter window for
+  // stray timers of other specs to fall into)
+  let checkMs: number;
+  beforeEach(() => {
+    checkMs = (VoiceService as any).AUDIO_CHECK_MS;
+    (VoiceService as any).AUDIO_CHECK_MS = 5;
+  });
+  afterEach(() => { (VoiceService as any).AUDIO_CHECK_MS = checkMs; });
+
   beforeEach(() => {
     const ngxlogger = jasmine.createSpyObj('NGXLogger', ['log', 'trace', 'debug', 'warn', 'error', 'info']);
     LoggerInstance.setInstance(new CustomLogger(ngxlogger));
@@ -119,7 +128,12 @@ describe('VoiceService', () => {
   /**
    * Start a WSS session and return a helper that tracks _isAcquisitionBlocked$ emissions.
    */
-  async function startWssSession(): Promise<boolean[]> {
+  async function startWssSession(checkSound = false): Promise<boolean[]> {
+    if (!checkSound) {
+      // As after a press on the voice button: the browser lets the sound play. The Chrome of the tests has
+      // never been touched, so its audio contexts stay suspended: the check is left to its own tests.
+      spyOn(service as any, '_checkSoundAllowed').and.returnValue(Promise.resolve());
+    }
     const stream = createAudioMediaStream();
     spyOn(navigator.mediaDevices, 'getUserMedia').and.returnValue(Promise.resolve(stream));
     spyOn(service as any, '_startKeyboardSound').and.stub();
@@ -571,6 +585,179 @@ describe('VoiceService', () => {
       await service.stopSession();
 
       expect(mockVad.destroy).toHaveBeenCalled();
+    });
+  });
+
+  // ── v2 layouts: phase, mute, levels ──────────────────────────────────────
+
+  describe('sound blocked by the browser (session opened without a touch, voiceAutoStart)', () => {
+    let allowed: boolean;
+    let fakeCtx: { state: AudioContextState; resume: jasmine.Spy; close: jasmine.Spy };
+
+    async function startBlocked(): Promise<boolean[]> {
+      allowed = false;
+      fakeCtx = {
+        state: 'suspended',
+        // like the browser: resume() waits for a touch, then the context runs
+        resume: jasmine.createSpy('resume').and.callFake(() => {
+          if (!allowed) { return new Promise(() => undefined); }
+          fakeCtx.state = 'running';
+          return Promise.resolve();
+        }),
+        close: jasmine.createSpy('close').and.returnValue(Promise.resolve()),
+      };
+      spyOn(service as any, 'initAudioAnalyser').and.callFake(function (this: any) { this.audioContext = fakeCtx; });
+      return startWssSession(true);
+    }
+
+    afterEach(async () => { await service.stopSession(); });
+
+    it('does not play the answer and goes back to listening at once', async () => {
+      await startBlocked();
+      wsControl$.next({ event: 'speaking', text: 'Benvenuto!' } as VoiceWsControlMessage);
+      ttsBinaryChunk$.next(new ArrayBuffer(4));
+      expect(voiceStreamingMock.sendPlaybackComplete).not.toHaveBeenCalled();
+      wsControl$.next({ event: 'done' } as VoiceWsControlMessage);
+      expect(voiceStreamingMock.sendPlaybackComplete).toHaveBeenCalledTimes(1);
+      expect((service as any).ttsPlayContext).toBeUndefined();
+      expect((service as any)._activeTtsSources).toBe(0);
+    });
+
+    it('a touch unlocks the sound for the next answers', async () => {
+      await startBlocked();
+      allowed = true;
+      document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      await new Promise((r) => setTimeout(r, 0));
+      expect(fakeCtx.state).toBe('running');
+      expect((service as any)._ttsAudioBlocked).toBe(false);
+      wsControl$.next({ event: 'speaking', text: 'Ciao' } as VoiceWsControlMessage);
+      ttsBinaryChunk$.next(new ArrayBuffer(4));
+      wsControl$.next({ event: 'done' } as VoiceWsControlMessage);
+      // played as usual: playback complete only when the audio has ended
+      expect(voiceStreamingMock.sendPlaybackComplete).not.toHaveBeenCalled();
+    });
+
+    it('an answer started while blocked is not played even if a touch comes in the middle', async () => {
+      await startBlocked();
+      wsControl$.next({ event: 'speaking', text: 'Benvenuto!' } as VoiceWsControlMessage);
+      allowed = true;
+      document.body.dispatchEvent(new Event('keydown', { bubbles: true }));
+      await new Promise((r) => setTimeout(r, 0));
+      ttsBinaryChunk$.next(new ArrayBuffer(4));
+      wsControl$.next({ event: 'done' } as VoiceWsControlMessage);
+      expect(voiceStreamingMock.sendPlaybackComplete).toHaveBeenCalledTimes(1);
+    });
+
+    it('stopSession stops listening for the touch', async () => {
+      await startBlocked();
+      await service.stopSession();
+      allowed = true;
+      document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      expect(fakeCtx.resume).toHaveBeenCalledTimes(1); // only the check at the start
+      expect((service as any)._ttsAudioBlocked).toBe(false);
+    });
+
+    it('a running context (session from the voice button) is never blocked', async () => {
+      const running = { state: 'running', resume: jasmine.createSpy('resume'), close: () => Promise.resolve() };
+      spyOn(service as any, 'initAudioAnalyser').and.callFake(function (this: any) { this.audioContext = running; });
+      await startWssSession(true);
+      expect(running.resume).not.toHaveBeenCalled();
+      expect((service as any)._ttsAudioBlocked).toBe(false);
+      expect((service as any)._audioUnlockCleanup).toBeUndefined();
+    });
+  });
+
+  describe('voice phase, mute and levels (v2 layouts)', () => {
+    const phases = () => {
+      const seen: string[] = [];
+      service.voicePhase$.subscribe((p) => seen.push(p));
+      return seen;
+    };
+
+    /** Plays one decoded chunk through the real scheduler, as when the first TTS audio arrives. */
+    function firstAudioPlays(): void {
+      const ctx = new AudioContext();
+      (service as any).ttsPlayContext = ctx;
+      (service as any)._ttsGain = ctx.createGain();
+      (service as any)._ttsDecodedPending.set((service as any)._ttsScheduledSeq, ctx.createBuffer(1, 4800, 48000));
+      (service as any)._drainTtsDecodedBuffers();
+    }
+
+    it('is off without a session', () => {
+      expect(service.voicePhase).toBe('off');
+    });
+
+    it('listening, thinking, speaking, listening again, off at the end', async () => {
+      const seen = phases();
+      await startWssSession();
+      expect(service.voicePhase).toBe('listening');
+
+      wsControl$.next({ event: 'thinking' } as VoiceWsControlMessage);
+      expect(service.voicePhase).toBe('thinking');
+
+      wsControl$.next({ event: 'speaking', text: 'ciao' } as VoiceWsControlMessage);
+      expect(service.voicePhase).withContext('still thinking until the audio plays').toBe('thinking');
+      firstAudioPlays();
+      expect(service.voicePhase).toBe('speaking');
+
+      wsControl$.next({ event: 'listening' } as VoiceWsControlMessage);
+      expect(service.voicePhase).toBe('listening');
+
+      await service.stopSession();
+      expect(service.voicePhase).toBe('off');
+      expect(seen).toEqual(['off', 'listening', 'thinking', 'speaking', 'listening', 'off']);
+    });
+
+    it('a new "thinking" after the answer goes back to thinking (a new turn)', async () => {
+      await startWssSession();
+      wsControl$.next({ event: 'thinking' } as VoiceWsControlMessage);
+      firstAudioPlays();
+      expect(service.voicePhase).toBe('speaking');
+      wsControl$.next({ event: 'thinking' } as VoiceWsControlMessage);
+      expect(service.voicePhase).toBe('thinking');
+    });
+
+    it('setMicMuted turns the tracks off and on, the session stays on; stopSession unmutes', async () => {
+      await startWssSession();
+      const track = (service as any).stream.getAudioTracks()[0] as MediaStreamTrack;
+      const muted: boolean[] = [];
+      service.micMuted$.subscribe((m) => muted.push(m));
+
+      service.setMicMuted(true);
+      expect(track.enabled).toBe(false);
+      expect(service.isMicMuted).toBe(true);
+      expect(service.voicePhase).toBe('listening');
+
+      service.setMicMuted(false);
+      expect(track.enabled).toBe(true);
+
+      service.setMicMuted(true);
+      await service.stopSession();
+      expect(service.isMicMuted).toBe(false);
+      expect(muted).toEqual([false, true, false, true, false]);
+    });
+
+    it('getInputLevel is the volume on a 0-1 scale', () => {
+      (service as any).volumeSubject.next(40);
+      expect(service.getInputLevel()).toBeCloseTo(0.5, 5);
+      (service as any).volumeSubject.next(400);
+      expect(service.getInputLevel()).toBe(1);
+    });
+
+    it('getOutputLevel: null without the TTS audio, 0 to 1 with it', () => {
+      expect(service.getOutputLevel()).toBeNull();
+      const ctx = new AudioContext();
+      (service as any)._tapTtsLevel(ctx, ctx.createGain());
+      const level = service.getOutputLevel();
+      expect(level).not.toBeNull();
+      expect(level).toBeGreaterThanOrEqual(0);
+      expect(level).toBeLessThanOrEqual(1);
+    });
+
+    it('a context without analysers never breaks the TTS playback', () => {
+      const ctx = { createGain: () => ({ connect: () => undefined }) } as any;
+      expect(() => (service as any)._tapTtsLevel(ctx, ctx.createGain())).not.toThrow();
+      expect(service.getOutputLevel()).toBeNull();
     });
   });
 });

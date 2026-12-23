@@ -1,11 +1,14 @@
+import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 
 import { ConversationAudioRecorderComponent } from './conversation-audio-recorder.component';
+import { ThemeService } from 'src/app/providers/theme.service';
 
 describe('ConversationAudioRecorderComponent', () => {
   let component: ConversationAudioRecorderComponent;
   let fixture: ComponentFixture<ConversationAudioRecorderComponent>;
   let stopListeners: { stop?: () => void; data?: (e: { data: Blob }) => void };
+  let track: { stop: jasmine.Spy };
   let mediaRecorderInstance: {
     start: jasmine.Spy;
     stop: jasmine.Spy;
@@ -34,8 +37,9 @@ describe('ConversationAudioRecorderComponent', () => {
       }),
     };
 
+    track = { stop: jasmine.createSpy('trackStop') };
     const stream = {
-      getTracks: () => [{ stop: jasmine.createSpy('trackStop') }],
+      getTracks: () => [track],
     };
 
     spyOn(window.navigator.mediaDevices, 'getUserMedia').and.returnValue(Promise.resolve(stream as any));
@@ -43,6 +47,8 @@ describe('ConversationAudioRecorderComponent', () => {
 
     await TestBed.configureTestingModule({
       declarations: [ConversationAudioRecorderComponent],
+      // chat-icon and chat-audio belong to other modules: not under test here
+      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ConversationAudioRecorderComponent);
@@ -95,10 +101,49 @@ describe('ConversationAudioRecorderComponent', () => {
 
     it('should stop recorder after long press', fakeAsync(() => {
       component.mediaRecorder = mediaRecorderInstance as any;
+      component.isRecording = true;
       component.startTime = Date.now() - 600;
       component.stopRecording(new MouseEvent('mouseup'));
       tick(400);
       expect(mediaRecorderInstance.stop).toHaveBeenCalled();
+    }));
+
+    it('should close the microphone when released before it opened (quick click, permission prompt)', fakeAsync(() => {
+      component.startRecording(new MouseEvent('mousedown'));
+      component.stopRecording(new MouseEvent('mouseup'));
+      tick();
+      expect((window as any).MediaRecorder).not.toHaveBeenCalled();
+      expect(track.stop).toHaveBeenCalled();
+      expect(component.startRecordingEvent.emit).not.toHaveBeenCalled();
+      expect(component.isRecording).toBe(false);
+    }));
+
+    it('should stop and discard a recording shorter than 500ms', fakeAsync(() => {
+      spyOn(component.deleteRecordingEvent, 'emit');
+      component.startRecording(new MouseEvent('mousedown'));
+      tick();
+      component.startTime = Date.now();
+      component.stopRecording(new MouseEvent('mouseup'));
+      tick(400);
+      expect(mediaRecorderInstance.stop).toHaveBeenCalled();
+      expect(track.stop).toHaveBeenCalled();
+      expect(component.deleteRecordingEvent.emit).toHaveBeenCalledWith(null);
+      expect(component.endRecordingEvent.emit).not.toHaveBeenCalled();
+      expect(component.audioUrl).toBeNull();
+      expect(component.isRecording).toBe(false);
+    }));
+
+    it('should draw the preview waveform in the theme accent (a canvas cannot read var())', fakeAsync(() => {
+      const theme = TestBed.inject(ThemeService);
+      spyOn(theme, 'readToken').and.returnValue('#123456');
+      component.startRecording(new MouseEvent('mousedown'));
+      tick();
+      component.startTime = Date.now() - 600;
+      component.stopRecording(new MouseEvent('mouseup'));
+      tick(400);
+      expect(component.endRecordingEvent.emit).toHaveBeenCalled();
+      expect(theme.readToken).toHaveBeenCalledWith('--td-accent');
+      expect(component.waveColor).toBe('#123456');
     }));
 
     it('should preventDefault on touchend', () => {
@@ -137,5 +182,38 @@ describe('ConversationAudioRecorderComponent', () => {
       component.sendMessage();
       expect(component.sendRecordingEvent.emit).not.toHaveBeenCalled();
     });
+  });
+
+  describe('press to start, press again to stop (keyboard, screen readers: WCAG 2.1.1)', () => {
+    const keyboardClick = () => new MouseEvent('click', { detail: 0 });
+
+    it('a click without the mouse starts, the next one stops', fakeAsync(() => {
+      component.onToggleClick(keyboardClick());
+      tick();
+      expect(component.isRecording).toBe(true);
+      expect(component.startRecordingEvent.emit).toHaveBeenCalledWith('toggle');
+      component.startTime = Date.now() - 2000;
+      component.onToggleClick(keyboardClick());
+      tick(400);
+      expect(mediaRecorderInstance.stop).toHaveBeenCalled();
+    }));
+
+    it('the click after a mouse press-and-hold changes nothing', fakeAsync(() => {
+      component.onToggleClick(new MouseEvent('click', { detail: 1 }));
+      tick();
+      expect(navigator.mediaDevices.getUserMedia).not.toHaveBeenCalled();
+    }));
+
+    it('Space held down still records as hold, and its click does not restart', fakeAsync(() => {
+      component.onSpaceDown(new KeyboardEvent('keydown', { key: ' ' }));
+      tick();
+      expect(component.startRecordingEvent.emit).toHaveBeenCalledWith('hold');
+      component.startTime = Date.now() - 2000;
+      component.onSpaceUp(new KeyboardEvent('keyup', { key: ' ' }));
+      component.onToggleClick(keyboardClick());
+      tick(400);
+      expect(mediaRecorderInstance.stop).toHaveBeenCalled();
+      expect((navigator.mediaDevices.getUserMedia as jasmine.Spy).calls.count()).toBe(1);
+    }));
   });
 });

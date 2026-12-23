@@ -14,15 +14,22 @@
 
 
 .button-in-msg {
+    // a real <button> (keyboard, screen readers): same look as the old <div>
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    text-align: inherit;
+    font-style: inherit;
     padding: var(--padding);
     position: relative;
     min-width: inherit;
     cursor: pointer;
-    border: 1px solid var(--buttonBorderColor);
-    background: var(--buttonBackgroundColor);
+    // v2 (3.3): grey filled pill, no border, unless the customer's button colors are customized (--td-qr-*)
+    border: 1px solid var(--td-qr-border, var(--buttonBorderColor));
+    background: var(--td-qr-bg, var(--buttonBackgroundColor));
     font-family: var(--font-family);
     font-size: var(--buttonFontSize);
-    color: var(--buttonTextColor);
+    color: var(--td-qr-text, var(--buttonTextColor));
     max-width: 100%;
     white-space: normal;
     overflow-wrap: anywhere;
@@ -31,8 +38,8 @@
     -webkit-font-smoothing: antialiased;
     line-height: 16px;
     font-weight: 500;
-    border-radius: 12px;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, .05);
+    border-radius: var(--td-qr-radius, 12px);
+    box-shadow: var(--td-qr-shadow, 0 1px 2px rgba(0, 0, 0, .05));
     padding: 10px 16px;
     margin: 3px;
     transition: background-color .2s ease;
@@ -43,8 +50,8 @@
     transition: background-color .6s ease;
     &:focus,
     &:hover {
-        color: var(--buttonHoverTextColor);
-        background: var(--buttonHoverBackgroundColor);
+        color: var(--td-qr-hover-text, var(--buttonHoverTextColor));
+        background: var(--td-qr-hover-bg, var(--buttonHoverBackgroundColor));
         // transform: scale(1.05);
         .icon-button-action {
             svg {

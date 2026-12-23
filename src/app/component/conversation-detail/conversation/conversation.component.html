@@ -29,6 +29,7 @@
       [stylesMap]="stylesMap"
       [translationMap]="translationMapHeader"
       [widgetTitle]="$safeNavigationMigration(g?.project?.widgetTitle)"
+      [responderKind]="lastServerSenderKind"
       [build_version]="g?.singleConversation? $safeNavigationMigration(g?.BUILD_VERSION): null"
       [windowContext]="$safeNavigationMigration(g?.windowContext)"
       [isMenuShow]="isMenuShow"
@@ -62,6 +63,7 @@
 
 <!-- CONTENT -->
 <chat-conversation-content
+  [attr.inert]="isVoiceImmersive ? '' : null"
   [class.hideTextReply]="hideFooterTextReply && g?.poweredBy"
   [messages]="messages"
   [senderId]="senderId"
@@ -110,7 +112,10 @@
     [baseLocation]="$safeNavigationMigration(g?.baseLocation)"
     [translationMap]="translationMapPreview"
     [stylesMap]="stylesMap"
+    [fileUploadAccept]="$safeNavigationMigration(g?.fileUploadAccept)"
     (onSendAttachment)="onSendAttachment($event)"
+    (onAddAttachments)="onAddAttachments($event)"
+    (onRemoveAttachment)="onRemoveAttachment($event)"
     (onCloseModalPreview)="onCloseModalPreview()">
   </chat-conversation-attachment-preview>
 }
@@ -126,7 +131,7 @@
 </dialog>
 
 <!-- FOOTER -->
-<div id="chat21-footer">
+<div id="chat21-footer" [attr.inert]="isVoiceImmersive ? '' : null">
   @if (showBadgeScroollToBottom) {
     <button
       type="button"
@@ -134,7 +139,7 @@
       class="c21-button-clean"
       [attr.aria-label]="translationMapContent?.get('BUTTON_SCROLL_TO_BOTTOM') || 'Scroll to last message'"
       (click)="scrollToBottom()">
-      <chat-icon name="chevron-down" class="icon-lg"></chat-icon>
+      <chat-icon name="arrow-down"></chat-icon>
       @if (messagesBadgeCount!=0) {
         <span id="chat21-divBudge" class="c21-divBudge" aria-hidden="true">{{messagesBadgeCount}}</span>
       }
@@ -154,6 +159,8 @@
     [showEmojiFooterButton]="$safeNavigationMigration(g?.showEmojiFooterButton)"
     [showAudioRecorderFooterButton]="$safeNavigationMigration(g?.showAudioRecorderFooterButton)"
     [showAudioStreamFooterButton]="$safeNavigationMigration(g?.showAudioStreamFooterButton)"
+    [voiceLayout]="$safeNavigationMigration(g?.voiceLayout)"
+    [voiceAutoStart]="voiceAutoStartOn"
     [hideTextAreaContent]="(g?.singleConversation && hideTextAreaContent) || (isConversationArchived && !g?.allowReopen)"
     [isConversationArchived]="isConversationArchived"
     [hideTextReply]="hideFooterTextReply"
@@ -174,10 +181,21 @@
     (onNewConversationButtonClicked)="onNewConversationButtonClickedFN($event)"
     (onStreamAudioActiveChange)="onStreamAudioActiveChange($event)"
     (onStreamAudioConnectingChange)="onStreamAudioConnectingChange($event)"
+    (onVoiceAutoStartSettled)="onVoiceAutoStartSettled($event)"
     (onCloseChatButtonClicked)="onCloseChatButtonClickedFN($event)">
   </chat-conversation-footer>
 
 </div>
+
+<!-- VOICE, v2 immersive layout (voiceLayout 'immersive'): the sphere over the messages and the composer,
+     which stay under it (inert); the session itself stays in the composer -->
+@if (isVoiceImmersive) {
+  <chat-voice-immersive class="td-voice-immersive-host"
+    [connecting]="(isStreamAudioConnecting || voiceAutoStartPending) && !isStreamAudioActive"
+    [translationMap]="translationMapFooter"
+    (onEnd)="onVoiceImmersiveEnd(false)">
+  </chat-voice-immersive>
+}
 
 
 </div>

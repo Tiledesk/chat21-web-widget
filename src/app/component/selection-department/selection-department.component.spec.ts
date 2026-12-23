@@ -7,6 +7,7 @@ import { NGXLogger } from 'ngx-logger';
 import { AppStorageService } from '../../../chat21-core/providers/abstract/app-storage.service';
 import { CustomLogger } from '../../../chat21-core/providers/logger/customLogger';
 import { LoggerInstance } from '../../../chat21-core/providers/logger/loggerInstance';
+import { CustomTranslateService } from '../../../chat21-core/providers/custom-translate.service';
 import { Globals } from '../../utils/globals';
 
 import { SelectionDepartmentComponent } from './selection-department.component';
@@ -31,6 +32,7 @@ class AppStorageServiceStub extends AppStorageService {
   initialize(): void {}
 }
 
+import { IconComponent } from '../icon/icon.component';
 describe('SelectionDepartmentComponent', () => {
   let component: SelectionDepartmentComponent;
   let fixture: ComponentFixture<SelectionDepartmentComponent>;
@@ -41,9 +43,11 @@ describe('SelectionDepartmentComponent', () => {
     const ngxlogger = jasmine.createSpyObj('NGXLogger', ['log', 'trace', 'debug', 'warn', 'error', 'info']);
     LoggerInstance.setInstance(new CustomLogger(ngxlogger));
     TestBed.configureTestingModule({
-      imports: [A11yModule],
+      imports: [A11yModule, IconComponent],
       declarations: [SelectionDepartmentComponent],
       providers: [
+        // the page titles come from the translations; empty map = the old labels as fallback
+        { provide: CustomTranslateService, useValue: { translateLanguage: () => new Map<string, string>() } },
         Globals,
         { provide: AppStorageService, useClass: AppStorageServiceStub },
         { provide: NGXLogger, useValue: ngxlogger },
@@ -73,6 +77,31 @@ describe('SelectionDepartmentComponent', () => {
   it('should create', () => {
     fixture.detectChanges();
     expect(component).toBeTruthy();
+  });
+
+  // v2 (specs 3.8, mockup 06): the bar says "Nuova conversazione", the widget title if the label is missing;
+  // close as an X
+  it('bar title: "Nuova conversazione", or the widget title without the label; close as an X', () => {
+    globals.project = { widgetTitle: 'Acme' } as any;
+    globals.LABEL_START_NW_CONV = 'Nuova conversazione';
+    fixture.detectChanges();
+    const title = () => (fixture.nativeElement.querySelector('.c21-header .titleText') as HTMLElement).textContent.trim();
+    expect(title()).toBe('Nuova conversazione');
+    expect(fixture.nativeElement.querySelector('.c21-close-button-body chat-icon').getAttribute('name')).toBe('close');
+    globals.LABEL_START_NW_CONV = '';
+    fixture.detectChanges();
+    expect(title()).toBe('Acme');
+  });
+
+  it('shows the "Powered by" row without embed', () => {
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.td-page-powered')).not.toBeNull();
+  });
+
+  it('embed: no "Powered by" row (no empty band at the bottom)', () => {
+    globals.embed = true;
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.td-page-powered')).toBeNull();
   });
 
   it('should render dialog with topic label and one list row per department', () => {

@@ -1,87 +1,118 @@
 
  /* SET SCROLLBAR */
-// ============= CSS c21-header ================= // 
-.c21-header {
+// ============= CONVERSATION HEADER ================= //
+// Flex layout; colors from the --td-header-* tokens: white by default, the theme
+// colors when the customer customized them (td-custom-theme, sass/_variables.scss).
+.td-conv-header {
     position: fixed;
-    left: 0px;
-    right: 0px;
-    .c21-header-container{
-        .c21-header-content {
-            .c21-header-writing{
-                position: absolute;
-                left: 40px;
-                right: 40px;
-                bottom: 3px;
-                width: auto;
-                text-align: center;
-                margin: 0px;
-                padding: 0px;
-                font-size: 1.1em;
-                color: #ffffff;
-            }
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 10;
+    box-sizing: border-box;
+    // v2 (3.3): 64px, white, a rule under it; in the theme colors when customized (tokens)
+    height: var(--chat-conversation-header-height, var(--chat-header-height));
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 12px 0 8px;
+    background: var(--td-header-bg);
+    // the background starts under the border: with the theme gradient the border is transparent and
+    // must show the end of the gradient, not the start of the repeated image (a dark 1px line)
+    background-origin: border-box;
+    border-bottom: 1px solid var(--td-header-border);
+    color: var(--td-header-text);
+    font-family: var(--td-font-body);
+}
 
-            .c21-title {
-                position: absolute;
-                left: 50px;
-                right: 140px;
-                display: flex;
-                align-items: center;
-                width: auto;
-                height: 42px;
-                padding: 0px;
-                margin: 5px 0px;
-                font-size: 1.6em;
-                font-weight: 500;
-                white-space: nowrap;
-                overflow: hidden;
-                text-overflow: ellipsis;
+.td-header-btn {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border-radius: var(--td-radius-pill);   // v2: round buttons (was 8px)
+    color: var(--td-header-text-muted);
+    cursor: pointer;
+    position: relative;
+    transition: background-color var(--td-duration-fast) var(--td-ease-out), color var(--td-duration-fast) var(--td-ease-out);
 
-                .titleText {
-                    position: relative;
-                    line-height: 40px;
-                    text-align: left;
-                    font-size: 1em;
-                }
-
-                .avatar-project {
-                    position: relative;
-                    padding: 0;
-                    margin: 0;
-                    margin: 0 10px 0 0;
-                    float: left;
-                    height: 42px;
-                    width: 42px;
-                    line-height: 42px;
-                }
-                .avatar-placeholder {
-                    font-size: 16px;
-                }
-                .avatar-image {
-                    max-width: 30px;
-                    max-height: 30px;
-                    margin: 6px;
-                }
-            }
-        }
-
-        // .c21-header-content::after{
-        //     content: "";
-        //     position: absolute;
-        //     width: calc(100% + 10px);
-        //     bottom: -8px;
-        //     left: -5px;
-        //     border-image-source: url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzNzIgMTUiPgogIDxwYXRoIGQ9Ik0zNDkuOCAxLjRDMzM0LjUuNCAzMTguNSAwIDMwMiAwaC0yLjVjLTkuMSAwLTE4LjQuMS0yNy44LjQtMzQuNSAxLTY4LjMgMy0xMDIuMyA0LjctMTQgLjUtMjggMS4yLTQxLjUgMS42Qzg0IDcuNyA0MS42IDUuMyAwIDIuMnY4LjRjNDEuNiAzIDg0IDUuMyAxMjguMiA0LjEgMTMuNS0uNCAyNy41LTEuMSA0MS41LTEuNiAzMy45LTEuNyA2Ny44LTMuNiAxMDIuMy00LjcgOS40LS4zIDE4LjctLjQgMjcuOC0uNGgyLjVjMTYuNSAwIDMyLjQuNCA0Ny44IDEuNCA4LjQuMyAxNS42LjcgMjIgMS4yVjIuMmMtNi41LS41LTEzLjgtLjUtMjIuMy0uOHoiIGZpbGw9IiNmZmYiLz4KPC9zdmc+Cg==);
-        //     border-image-slice: 0 0 100%;
-        //     border-image-width: 0 0 15px;
-        //     border-image-repeat: stretch;
-        //     border-width: 0px 0px 15px;
-        //     border-bottom-style: solid;
-        //     border-color: initial;
-        //     border-top-style: initial;
-        //     border-left-style: initial;
-        //     border-right-style: initial;
-        // }
+    // 44px touch target around the 32px button
+    &::after {
+        content: '';
+        position: absolute;
+        inset: -6px;
     }
+    &:hover:not([disabled]) {
+        background: var(--td-header-btn-hover);
+        color: var(--td-header-text);
+    }
+    &:focus-visible {
+        outline: none;
+        box-shadow: var(--td-focus-ring);
+    }
+    &[disabled] {
+        opacity: .4;
+        cursor: default;
+    }
+}
+
+.td-conv-header__avatar {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--td-radius-pill);
+    background: var(--td-header-avatar-bg);
+    color: var(--td-header-avatar-text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--td-font-display);
+    font-size: var(--td-text-md);
+    font-weight: 600;
+    // no title -> no initial, no empty disc
+    &:empty { display: none; }
+    // AI agent answering (mockup conversazione.html)
+    &--ai {
+        background: var(--td-header-avatar-ai-bg);
+        color: var(--td-header-avatar-ai-text);
+        --chat-icon-size: 17px;
+    }
+}
+
+.td-conv-header__title {
+    flex-grow: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+
+    // v2: name of the agent in Space Grotesk 16/22
+    .titleText {
+        margin: 0; // an h2 since the accessibility work: no browser margins
+        font-family: var(--td-font-display);
+        font-size: var(--td-text-title);
+        font-weight: 600;
+        line-height: 22px;
+        color: var(--td-header-text);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    user-typing {
+        font-size: var(--td-text-sm);
+        color: var(--td-header-text-muted);
+    }
+}
+
+.td-conv-header__actions {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 4px;
 }
 
 /* ==================== OPTION MENU CONTAINER ==================== */ 
@@ -96,7 +127,7 @@
     min-width: 100px;
     position: absolute;
     z-index: 10;
-    top: 40px;
+    top: calc(var(--chat-conversation-header-height, 48px) - 8px);   // under the header (was 40px with 52px)
     right: 15px;
     border-radius: 6px;
     font-size: 1.2em;

@@ -1,4 +1,5 @@
 import { SimpleChange } from '@angular/core';
+import { MAX_ATTACHMENTS } from 'src/app/utils/constants';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
@@ -19,6 +20,7 @@ import { MessageModel } from 'src/chat21-core/models/message';
 import { HEADER_MENU_OPTION } from 'src/app/utils/constants';
 import { LoggerInstance } from 'src/chat21-core/providers/logger/loggerInstance';
 import { CustomLogger } from 'src/chat21-core/providers/logger/customLogger';
+import { VOICE_AUTO_START_WAIT_MS } from 'src/app/providers/voice/voice-auto-start.service';
 describe('ConversationComponent', () => {
   let component: ConversationComponent;
   let fixture: ComponentFixture<ConversationComponent>;
@@ -326,6 +328,24 @@ describe('ConversationComponent', () => {
       expect(result).toBeNull();
       expect(component.isConversationArchived).toBe(false);
     });
+
+    it('should keep newly created conversation open when the user has other requests', async () => {
+      tiledeskStub.getMyRequests.and.resolveTo({ requests: [{ request_id: 'another-request' }] });
+      component.g.newlyCreatedConversationId = component.conversationId;
+
+      const result = await component.getConversationDetail();
+      expect(result).toBeNull();
+      expect(component.isConversationArchived).toBe(false);
+    });
+
+    it('should archive a restored conversation missing from the other requests of the user', async () => {
+      tiledeskStub.getMyRequests.and.resolveTo({ requests: [{ request_id: 'another-request' }] });
+      component.g.newlyCreatedConversationId = null;
+
+      const result = await component.getConversationDetail();
+      expect(result).toBe(true);
+      expect(component.isConversationArchived).toBe(true);
+    });
   });
 
   describe('emitter handlers', () => {
@@ -474,6 +494,120 @@ describe('ConversationComponent', () => {
     it('updateUserInfo should copy customAttributes onto Globals', () => {
       component.updateUserInfo({ userFullname: 'Bob', userEmail: 'bob@example.com' });
       expect((globals as any).userFullname).toBe('Bob');
+    });
+  });
+
+  describe('first message of a suggested question (v2 home)', () => {
+    beforeEach(() => {
+      globals.attributes = {} as any;
+      component.conversationWith = 'support-group-p1-new';
+    });
+
+    it('sends the picked question as the user message of its new conversation, once', fakeAsync(() => {
+      component.messages = [];
+      globals.pendingFirstMessage = 'Quanto costa?';
+      globals.pendingFirstMessageRecipient = 'support-group-p1-new';
+      component.sendFirstMessagePreChatForm();
+      tick(1000);
+      expect(component.conversationFooter.sendMessage).toHaveBeenCalledOnceWith('Quanto costa?', 'text');
+      expect(globals.pendingFirstMessage).toBeNull();
+      expect(globals.pendingFirstMessageRecipient).toBeNull();
+    }));
+
+    it('never sends it in another conversation (e.g. pre-chat form left, an old conversation opened)', fakeAsync(() => {
+      component.messages = [];
+      globals.pendingFirstMessage = 'Quanto costa?';
+      globals.pendingFirstMessageRecipient = null;            // its conversation was never created
+      component.sendFirstMessagePreChatForm();
+      tick(1000);
+      globals.pendingFirstMessageRecipient = 'support-group-p1-other';
+      component.sendFirstMessagePreChatForm();
+      tick(1000);
+      expect(component.conversationFooter.sendMessage).not.toHaveBeenCalled();
+    }));
+
+    it('does not send it when its conversation already has messages, and drops it', fakeAsync(() => {
+      component.messages = [{ uid: 'm1' } as any];
+      globals.pendingFirstMessage = 'Quanto costa?';
+      globals.pendingFirstMessageRecipient = 'support-group-p1-new';
+      component.sendFirstMessagePreChatForm();
+      tick(1000);
+      expect(component.conversationFooter.sendMessage).not.toHaveBeenCalled();
+      expect(globals.pendingFirstMessage).toBeNull();
+    }));
+
+    it('changes nothing without a picked question', fakeAsync(() => {
+      component.messages = [];
+      component.sendFirstMessagePreChatForm();
+      tick(1000);
+      expect(component.conversationFooter.sendMessage).not.toHaveBeenCalled();
+    }));
+  });
+
+  describe('voiceAutoStart with the immersive layout (the sphere from the first frame)', () => {
+    const on = () => {
+      globals.voiceAutoStart = true;
+      globals.singleConversation = true;
+      globals.showAudioStreamFooterButton = true;
+      globals.voiceLayout = 'immersive';
+    };
+    const arm = (id: string) => {
+      component.conversationWith = undefined as any;
+      globals.recipientId = id;
+      (component as any).setConversation();
+    };
+    afterEach(() => { clearTimeout((component as any).voiceAutoStartPendingTimer); });
+
+    it('shows the sphere, connecting, before the voice session starts', () => {
+      on();
+      arm('support-group-p1-auto');
+      expect(component.voiceAutoStartPending).toBe(true);
+      expect(component.isVoiceImmersive).toBe(true);
+    });
+
+    it('stays on the sphere once the session is open, back to the chat if it could not open', () => {
+      on();
+      arm('support-group-p1-auto');
+      component.onStreamAudioActiveChange(true);
+      component.onVoiceAutoStartSettled('support-group-p1-auto');
+      expect(component.isVoiceImmersive).toBe(true);
+      component.onStreamAudioActiveChange(false);
+      expect(component.isVoiceImmersive).toBe(false);
+    });
+
+    it('is on from ngOnInit, before the conversation has its id (no chat in the first frame)', () => {
+      on();
+      component.voiceAutoStartPending = false;
+      component.ngOnInit();
+      expect(component.voiceAutoStartPending).toBe(true);
+      expect(component.isVoiceImmersive).toBe(true);
+    });
+
+    it('ignores the answer for another conversation', () => {
+      on();
+      arm('support-group-p1-auto');
+      component.onVoiceAutoStartSettled('support-group-p1-other');
+      expect(component.voiceAutoStartPending).toBe(true);
+    });
+
+    it('never waits longer than the first message does', fakeAsync(() => {
+      on();
+      arm('support-group-p1-auto');
+      tick(VOICE_AUTO_START_WAIT_MS);
+      expect(component.voiceAutoStartPending).toBe(false);
+      expect(component.isVoiceImmersive).toBe(false);
+    }));
+
+    it('not with the compact layout, nor without voiceAutoStart (the default)', () => {
+      on();
+      globals.voiceLayout = 'compact';
+      arm('support-group-p1-a');
+      expect(component.voiceAutoStartPending).toBe(false);
+      globals.voiceLayout = 'immersive';
+      globals.voiceAutoStart = false;
+      arm('support-group-p1-b');
+      expect(component.voiceAutoStartPending).toBe(false);
+      expect(component.isVoiceImmersive).toBe(false);
     });
   });
 
@@ -631,13 +765,46 @@ describe('ConversationComponent', () => {
       expect(component.buttonClicked).toBeNull();
     });
 
-    it('onSendAttachment should close preview and call uploadSingle', () => {
+    it('onSendAttachment should close preview and upload ALL attachments', () => {
       component.isOpenAttachmentPreview = true;
-      component.attachments = [{ metadata: { uid: '1' }, file: new File([], 'a.png') }] as any;
-      component.conversationFooter.uploadSingle = jasmine.createSpy('uploadSingle');
+      const list = [
+        { metadata: { uid: '1' }, file: new File([], 'a.png') },
+        { metadata: { uid: '2' }, file: new File([], 'b.pdf') },
+      ] as any;
+      component.attachments = list;
+      component.conversationFooter.uploadAttachments = jasmine.createSpy('uploadAttachments');
       component.onSendAttachment('cap');
       expect(component.isOpenAttachmentPreview).toBe(false);
-      expect(component.conversationFooter.uploadSingle).toHaveBeenCalled();
+      expect(component.conversationFooter.uploadAttachments).toHaveBeenCalledWith(list, 'cap');
+    });
+
+    it('onAttachmentFileButtonClicked appends to an open preview up to MAX_ATTACHMENTS', () => {
+      const att = (i: number) => ({ metadata: { uid: String(i) }, file: new File([], i + '.txt') }) as any;
+      component.isOpenAttachmentPreview = false;
+      component.onAttachmentFileButtonClicked({ attachments: [att(1)], message: 'hi' });
+      expect(component.attachments.length).toBe(1);
+      expect(component.textInputTextArea).toBe('hi');
+      component.onAttachmentFileButtonClicked({ attachments: Array.from({ length: 12 }, (_, i) => att(i + 2)), message: '' });
+      expect(component.attachments.length).toBe(MAX_ATTACHMENTS);
+      expect(component.attachments[0].metadata.uid).toBe('1');
+      expect(component.textInputTextArea).toBe('hi');
+    });
+
+    it('onRemoveAttachment removes one and closes the preview when none is left', () => {
+      component.isOpenAttachmentPreview = true;
+      component.attachments = [{ metadata: { uid: '1' } }, { metadata: { uid: '2' } }] as any;
+      component.onRemoveAttachment(0);
+      expect(component.attachments.map(a => a.metadata.uid)).toEqual(['2']);
+      expect(component.isOpenAttachmentPreview).toBe(true);
+      component.onRemoveAttachment(0);
+      expect(component.isOpenAttachmentPreview).toBe(false);
+    });
+
+    it('onAddAttachments forwards the files to the footer', () => {
+      component.conversationFooter.detectFiles = jasmine.createSpy('detectFiles') as any;
+      const files = [new File([], 'x.txt')];
+      component.onAddAttachments(files);
+      expect(component.conversationFooter.detectFiles).toHaveBeenCalledWith({ target: { files } });
     });
 
     it('onCloseModalPreview should reset footer upload flag', () => {
@@ -681,5 +848,45 @@ describe('ConversationComponent', () => {
       component.onNewConversationButtonClickedFN(null);
       expect(component.onNewConversationButtonClicked.emit).toHaveBeenCalled();
     });
+  });
+
+  describe('v2 immersive voice mode', () => {
+    it('the sphere screen is on only with voiceLayout immersive, the voice button and a session', () => {
+      globals.showAudioStreamFooterButton = true;
+      globals.voiceLayout = 'compact';
+      component.isStreamAudioActive = true;
+      expect(component.isVoiceImmersive).toBe(false);
+      globals.voiceLayout = 'immersive';
+      expect(component.isVoiceImmersive).toBe(true);
+      component.isStreamAudioActive = false;
+      component.isStreamAudioConnecting = true;
+      expect(component.isVoiceImmersive).withContext('connecting too').toBe(true);
+      component.isStreamAudioConnecting = false;
+      expect(component.isVoiceImmersive).toBe(false);
+      component.isStreamAudioActive = true;
+      globals.showAudioStreamFooterButton = false;
+      expect(component.isVoiceImmersive).toBe(false);
+    });
+
+    it('"Termina" ends the session with the voice button; "Oppure scrivi" then goes to the composer', fakeAsync(() => {
+      const onStreamPressed = jasmine.createSpy('onStreamPressed').and.returnValue(Promise.resolve());
+      (component.conversationFooter as any).onStreamPressed = onStreamPressed;
+      spyOn(component, 'skipToCompose');
+      component.isStreamAudioActive = true;
+      component.onVoiceImmersiveEnd(true);
+      tick(1);
+      expect(onStreamPressed).toHaveBeenCalledTimes(1);
+      expect(component.skipToCompose).toHaveBeenCalled();
+    }));
+
+    it('never starts a session when there is none any more', fakeAsync(() => {
+      const onStreamPressed = jasmine.createSpy('onStreamPressed').and.returnValue(Promise.resolve());
+      (component.conversationFooter as any).onStreamPressed = onStreamPressed;
+      component.isStreamAudioActive = false;
+      component.isStreamAudioConnecting = false;
+      component.onVoiceImmersiveEnd(false);
+      tick(1);
+      expect(onStreamPressed).not.toHaveBeenCalled();
+    }));
   });
 });

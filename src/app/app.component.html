@@ -2,6 +2,10 @@
 <div id="tiledesk-container" [class.active]="g.isShown">
 
   <div id="chat21-conversations"
+    role="dialog"
+    tabindex="-1"
+    [attr.aria-label]="g.widgetTitle || g.project?.name || 'Chat'"
+    (keydown.escape)="onPanelEscape($event)"
     [ngClass]="{ 'swing-in-bottom-fwd' : g.isOpen === true, 'full-screen-mode' : g.fullscreenMode === true, 'c21-align-left' : g.align === 'left', 'c21-align-right' : g.align !== 'left'}"
     [ngStyle]="{ 'display': (g.isOpen == true)?'block':'none', 'bottom': g.marginY+'px', 'left':(g.align==='left')?g.marginX+'px':'', 'right':(g.align==='right')?g.marginX+'px':'' }">
 
@@ -18,6 +22,7 @@
           [isButtonsDisabled]="isButtonsDisabled"
           [translationMap]="translationMap"
           (onNewConversation)="onNewConversation()"
+          (onSuggestedQuestion)="onSuggestedQuestion($event)"
           (onConversationSelected)="onSelectedConversation($event)"
           (onOpenAllConvesations)="onOpenAllConversation()"
           (onCloseWidget)="onCloseWidget()"
@@ -36,6 +41,8 @@
           [archivedConversations]="archivedConversations"
           [stylesMap]="styleMapConversation"
           (onCloseWidget)="onCloseAllConversation()"
+          (onClosePanel)="onCloseWidget()"
+          (onNewConversation)="onNewConversationFromAllConversations()"
           (onConversationSelected)="onSelectedConversation($event)">
         </chat-list-all-conversations>
       </div>
@@ -77,6 +84,7 @@
         <chat-selection-department
           (onBeforeDepartmentsFormRender)="triggerHandler.triggerOnbeforeDepartmentsFormRender($event)"
           (onClose)="onCloseModalDepartment()"
+          (onCloseWidget)="onCloseWidget()"
           (onDepartmentSelected)="onDepartmentSelected($event)">
         </chat-selection-department>
       </div>
@@ -92,6 +100,7 @@
         <chat-prechat-form
           [stylesMap]="styleMapConversation"
           (onClosePage)="onCloseModalPrechatForm()"
+          (onCloseWidget)="onCloseWidget()"
           (onCloseForm)="onPrechatFormComplete()">
         </chat-prechat-form>
       </div>

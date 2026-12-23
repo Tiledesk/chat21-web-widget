@@ -1,6 +1,7 @@
 :host {
   display: block;
-  font-size: var(--font-size-bubble-message, 14px);
+  // same size as the text answer (chat-text): --td-message-font-size is set by conversation-content
+  font-size: var(--td-message-font-size, var(--font-size-bubble-message, 14px));
 }
 
 /* Allineato a text.component.scss (.message_innerhtml, p) */
@@ -8,7 +9,8 @@
   margin: 0;
 
   &.marked {
-    padding: 12px 16px;
+    // same padding as chat-text: set by the message container (conversation-content)
+    padding: var(--td-message-padding, 12px 16px);
     margin-block-start: 0em !important;
     margin-block-end: 0em !important;
   }
@@ -17,17 +19,21 @@
 .lyrics {
   font-size: inherit;
   margin: 0;
-  // line-height: 1.4em;
+  // line height, weight and space between words from the same variables as chat-text,
+  // so a voice answer looks like a text answer (conversation-content, .msg_ai)
+  line-height: var(--td-message-line-height, 1.65);
   font-style: normal;
   letter-spacing: normal;
   font-stretch: normal;
   font-variant: normal;
-  font-weight: 300;
+  font-weight: var(--td-message-font-weight, 300);
   overflow: hidden;
 
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  row-gap: 0;
+  // a normal space (~0.28em) plus the extra word spacing of chat-text
+  column-gap: calc(0.28em + var(--td-message-word-spacing, 0.15em));
   /* Colore bubble: da [style.color] / @Input() color — ereditato dalle .word */
 }
 

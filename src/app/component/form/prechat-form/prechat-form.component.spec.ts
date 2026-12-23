@@ -7,6 +7,7 @@ import { Globals } from 'src/app/utils/globals';
 import { AppStorageService } from 'src/chat21-core/providers/abstract/app-storage.service';
 import { CustomLogger } from 'src/chat21-core/providers/logger/customLogger';
 import { LoggerInstance } from 'src/chat21-core/providers/logger/loggerInstance';
+import { CustomTranslateService } from 'src/chat21-core/providers/custom-translate.service';
 
 import { PrechatFormComponent } from './prechat-form.component';
 
@@ -24,6 +25,7 @@ class ChatFormBuilderStubComponent {
   @Output() onErrorRenderForm = new EventEmitter<void>();
 }
 
+import { IconComponent } from '../../icon/icon.component';
 describe('PrechatFormComponent', () => {
   let component: PrechatFormComponent;
   let fixture: ComponentFixture<PrechatFormComponent>;
@@ -45,8 +47,10 @@ describe('PrechatFormComponent', () => {
 
     TestBed.configureTestingModule({
       declarations: [PrechatFormComponent, ChatFormBuilderStubComponent],
-      imports: [A11yModule, ReactiveFormsModule],
+      imports: [A11yModule, ReactiveFormsModule, IconComponent],
       providers: [
+        // the page titles come from the translations; empty map = the old labels as fallback
+        { provide: CustomTranslateService, useValue: { translateLanguage: () => new Map<string, string>() } },
         Globals,
         FormBuilder,
         { provide: AppStorageService, useValue: appStorage },
@@ -66,6 +70,31 @@ describe('PrechatFormComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  // v2 (specs 3.7, mockup 05): the bar says "Nuova conversazione", the widget title if the label is missing;
+  // close as an X
+  it('bar title: "Nuova conversazione", or the widget title without the label; close as an X', () => {
+    g.project = { widgetTitle: 'Acme' } as any;
+    g.LABEL_START_NW_CONV = 'Nuova conversazione';
+    fixture.detectChanges();
+    const title = () => (fixture.nativeElement.querySelector('.c21-header .titleText') as HTMLElement).textContent.trim();
+    expect(title()).toBe('Nuova conversazione');
+    expect(fixture.nativeElement.querySelector('.c21-close-button-body chat-icon').getAttribute('name')).toBe('close');
+    g.LABEL_START_NW_CONV = '';
+    fixture.detectChanges();
+    expect(title()).toBe('Acme');
+  });
+
+  it('shows the "Powered by" row without embed', () => {
+    expect(fixture.nativeElement.querySelector('.td-page-powered')).not.toBeNull();
+  });
+
+  it('embed: no "Powered by" row (no empty band at the bottom)', () => {
+    g.embed = true;
+    const f = TestBed.createComponent(PrechatFormComponent);
+    f.detectChanges();
+    expect(f.nativeElement.querySelector('.td-page-powered')).toBeNull();
   });
 
   it('onSubmitForm should persist attributes, merge preChatForm, and emit onCloseForm', () => {

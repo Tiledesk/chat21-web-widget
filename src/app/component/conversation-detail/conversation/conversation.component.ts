@@ -14,7 +14,8 @@ import { ConversationModel } from 'src/chat21-core/models/conversation';
 
 // utils
 import { v4 as uuidv4 } from 'uuid';
-import { HEADER_MENU_OPTION, LOCALSTORAGE_KEYS, UID_SUPPORT_GROUP_MESSAGES } from 'src/app/utils/constants';
+import { HEADER_MENU_OPTION, LOCALSTORAGE_KEYS, MAX_ATTACHMENTS, UID_SUPPORT_GROUP_MESSAGES } from 'src/app/utils/constants';
+import { PendingAttachment } from 'src/chat21-core/utils/utils-attachments';
 import { CHANNEL_TYPE, INFO_MESSAGE_TYPE, MSG_STATUS_SENT, TYPE_MSG_TEXT } from 'src/chat21-core/utils/constants';
 import { getDateDifference } from 'src/chat21-core/utils/utils';
 import { isJustRecived, isUserBanned } from 'src/chat21-core/utils/utils-message';
@@ -28,7 +29,8 @@ import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { AppConfigService } from 'src/app/providers/app-config.service';
 import { StarRatingWidgetService } from 'src/app/providers/star-rating-widget.service';
-import { Globals } from 'src/app/utils/globals';
+import { Globals, isVoiceAutoStartOn } from 'src/app/utils/globals';
+import { VOICE_AUTO_START_WAIT_MS } from 'src/app/providers/voice/voice-auto-start.service';
 import { AppStorageService } from 'src/chat21-core/providers/abstract/app-storage.service';
 import { ArchivedConversationsHandlerService } from 'src/chat21-core/providers/abstract/archivedconversations-handler.service';
 import { ConversationHandlerBuilderService } from 'src/chat21-core/providers/abstract/conversation-handler-builder.service';
@@ -112,7 +114,7 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
   isFileSelected: Boolean = false;
 
   isOpenAttachmentPreview: Boolean = false;
-  attachments: Array<{ file: Array<any>, metadata: {}}>
+  attachments: PendingAttachment[]
 
   // availableAgentsStatus = false; // indica quando è impostato lo stato degli agenti nel subscribe
   messages: Array<MessageModel> = [];
@@ -167,6 +169,13 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
   // ========== begin:: stream audio ======= //
   public isStreamAudioActive = false;
   public isStreamAudioConnecting = false;
+  /**
+   * v2 voiceAutoStart with the immersive layout: the sphere screen is on from the first frame of the
+   * conversation, before the composer opens the voice session (no chat in between); off once the composer
+   * has tried (opened or not, see onVoiceAutoStartSettled), never later than the first message waits.
+   */
+  public voiceAutoStartPending = false;
+  private voiceAutoStartPendingTimer?: ReturnType<typeof setTimeout>;
   // ========== end:: stream audio ======= //
 
   @ViewChild(ConversationFooterComponent) conversationFooter: ConversationFooterComponent
@@ -206,6 +215,8 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
     // this.initAll();
     this.logger.debug('[CONV-COMP] ngOnInit: ', this.senderId);
     this.showMessageWelcome = false;
+    // voiceAutoStart + immersive: the sphere from the first frame (the conversation id comes later, in initAll)
+    this.armVoiceAutoStartPending();
     // const subscriptionEndRenderMessage = this.appComponent.obsEndRenderMessage.subscribe(() => {
     //   this.ngZone.run(() => {
     //     // that.scrollToBottom();
@@ -244,7 +255,8 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
       'CLOSE_CHAT',
       'RESTART',
       'LOGOUT',
-      'OPEN_DETAIL'
+      'OPEN_DETAIL',
+      'OPEN_IN_NEW_WINDOW'
     ];
 
     const keysFooter = [
@@ -268,7 +280,17 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
       'VOICE_CONNECTING',
       'VOICE_LISTENING',
       'VOICE_PROCESSING',
+      'VOICE_SPEAKING',
+      'VOICE_END',
+      'VOICE_MUTE',
+      'VOICE_UNMUTE',
+      'VOICE_MUTED',
+      'VOICE_WRITE_INSTEAD',
+      'VOICE_CONVERSATION',
       'STREAM_AUDIO',
+      'STREAM_AUDIO_SHORT',
+      'AUDIO_RECORDING_RELEASE',
+      'AUDIO_RECORDING_PRESS_TO_STOP',
       'MAX_ATTACHMENT'
     ];
 
@@ -294,7 +316,16 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
       'CAROUSEL_PREVIOUS',
       'CAROUSEL_NEXT',
       'CAROUSEL_LABEL',
-      'CAROUSEL_SLIDE_LABEL'
+      'CAROUSEL_SLIDE_LABEL',
+      'MESSAGE_SENDER_YOU',
+      'LABEL_WRITING',
+      'IMAGE_NOT_AVAILABLE',
+      'MESSAGE_STATUS_SENDING',
+      'MESSAGE_STATUS_SENT',
+      'MESSAGE_STATUS_DELIVERED',
+      'ATTACHMENTS_LABEL',
+      'CLOSE',
+      'VOICE_TRANSCRIBED'
     ];
 
     const keysPreview= [
@@ -303,7 +334,9 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
       'LABEL_PLACEHOLDER',
       'LABEL_PREVIEW',
       'BUTTON_CLOSE_PREVIEW',
-      'BUTTON_SEND_MESSAGE'
+      'BUTTON_SEND_MESSAGE',
+      'BUTTON_ADD_ATTACHMENT',
+      'BUTTON_REMOVE_ATTACHMENT'
     ];
 
     const keysCloseChatDialog= [
@@ -543,16 +576,17 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
       this.isConversationArchived = true;
       return this.isConversationArchived;
     }
+
     if (requests_list && requests_list.requests.length > 0) {
       this.logger.debug('[CONV-COMP] getConversationDetail: request exist on Tiledesk', requests_list);
-      let conversation = requests_list.requests.find((request)=> request.request_id === this.conversationId)
-      if(conversation){
-        this.isConversationArchived = false
-        return this.isConversationArchived
+      const conversation = requests_list.requests.find((request) => request.request_id === this.conversationId);
+      if (conversation) {
+        this.isConversationArchived = false;
+        return this.isConversationArchived;
       }
       this.logger.debug('[CONV-COMP] getConversationDetail: request NOT EXIST on Tiledesk', requests_list);
-      this.isConversationArchived = true
-      return this.isConversationArchived
+      this.isConversationArchived = true;
+      return this.isConversationArchived;
     }
 
     const isNewlyCreated = !!this.g.newlyCreatedConversationId && this.g.newlyCreatedConversationId === this.conversationId;
@@ -589,7 +623,11 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
     this.logger.debug('[CONV-COMP] setConversation recipientId::: ', recipientId, channelType, this.g.recipientId);
     if ( !recipientId ) { this.g.setParameter('recipientId', this.setRecipientId()); }
     if ( !channelType ) { this.g.setParameter('channelType', this.setChannelType()); }
+    const previousConversationWith = this.conversationWith;
     this.conversationWith = recipientId as string;
+    if (this.conversationWith !== previousConversationWith) {
+      this.armVoiceAutoStartPending();
+    }
     this.logger.debug('[CONV-COMP] setConversation conversation::: ', this.conversation);
     if (!this.conversation) {
       // this.conversation = new ConversationModel(
@@ -750,8 +788,23 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
           const firstMessage = this.g.attributes.preChatForm.firstMessage
           this.conversationFooter.sendMessage(firstMessage, TYPE_MSG_TEXT, this.g.attributes) 
         }
+        // v2 home: the suggested question picked, sent as the user's message (as if typed), only in the
+        // new conversation it was picked for
+        if (this.isPendingFirstMessageMine()) {
+          this.conversationFooter.sendMessage(this.g.pendingFirstMessage, TYPE_MSG_TEXT)
+        }
+      }
+      // sent or not (the conversation already had messages), it is not sent a second time
+      if (this.isPendingFirstMessageMine()) {
+        this.g.pendingFirstMessage = null
+        this.g.pendingFirstMessageRecipient = null
       }
     }, 1000);
+  }
+
+  /** a picked suggested question waits for this conversation (the new one created for it) */
+  private isPendingFirstMessageMine(): boolean {
+    return !!this.g.pendingFirstMessage && !!this.conversationWith && this.g.pendingFirstMessageRecipient === this.conversationWith;
   }
 
   /**
@@ -1398,8 +1451,19 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
   /** CALLED BY: conv-preview component */
   onSendAttachment(messageText: string){
     this.isOpenAttachmentPreview = false
-    this.conversationFooter.uploadSingle(this.attachments[0].metadata, this.attachments[0].file, messageText)
-    // send message to footer-component
+    // tutti gli allegati in un solo messaggio (attributes.attachments)
+    this.conversationFooter.uploadAttachments(this.attachments || [], messageText)
+  }
+  /** CALLED BY: conv-preview component: altri file scelti dall'anteprima */
+  onAddAttachments(files: FileList | File[]){
+    this.conversationFooter.detectFiles({ target: { files } })
+  }
+  /** CALLED BY: conv-preview component: toglie un allegato; se non ne restano chiude l'anteprima */
+  onRemoveAttachment(index: number){
+    this.attachments = (this.attachments || []).filter((_, i) => i !== index)
+    if (this.attachments.length === 0) {
+      this.onCloseModalPreview()
+    }
   }
   /** CALLED BY: conv-preview component */
   onCloseModalPreview(){
@@ -1453,8 +1517,18 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
   /** CALLED BY: conv-footer component */
   onAttachmentFileButtonClicked(event: any){
     this.logger.debug('[CONV-COMP] onAttachmentButtonClicked::::', event)
-    this.attachments = event.attachments
-    this.textInputTextArea= event.message
+    if (this.isOpenAttachmentPreview && this.attachments?.length) {
+      // anteprima già aperta (aggiungi, trascina o incolla): si accoda fino al massimo
+      const merged = [...this.attachments, ...(event.attachments || [])]
+      if (merged.length > MAX_ATTACHMENTS) {
+        window.dispatchEvent(new CustomEvent('tooltipErrorMessage', { detail: { error: true, keyMessage: 'MAX_ATTACHMENTS_COUNT' } }));
+        setTimeout(() => window.dispatchEvent(new CustomEvent('tooltipErrorMessage', { detail: { error: false, message: '', keyMessage: null } })), 5000);
+      }
+      this.attachments = merged.slice(0, MAX_ATTACHMENTS)
+    } else {
+      this.attachments = event.attachments
+      this.textInputTextArea= event.message
+    }
     this.logger.debug('[CONV-COMP] onAttachmentButtonClicked::::', this.textInputTextArea)
     this.isOpenAttachmentPreview = true
   }
@@ -1471,6 +1545,53 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
     if (changed) this.keepLastMessageVisibleOnVoiceLayoutChange()
   }
   /** CALLED BY: conv-footer when connecting state changes */
+  /** v2 voiceAutoStart: the single conversation opens already in voice mode (see isVoiceAutoStartOn) */
+  get voiceAutoStartOn(): boolean {
+    return isVoiceAutoStartOn(this.g);
+  }
+
+  /** v2 immersive voice mode: the sphere screen is on while the voice session is (connecting included) */
+  get isVoiceImmersive(): boolean {
+    return this.g?.voiceLayout === 'immersive' && !!this.g?.showAudioStreamFooterButton
+      && (this.isStreamAudioActive || this.isStreamAudioConnecting || this.voiceAutoStartPending);
+  }
+
+  /** v2 voiceAutoStart + immersive: the sphere waits for the session the composer is about to open */
+  private armVoiceAutoStartPending() {
+    clearTimeout(this.voiceAutoStartPendingTimer);
+    this.voiceAutoStartPending = this.voiceAutoStartOn && this.g?.voiceLayout === 'immersive';
+    if (this.voiceAutoStartPending) {
+      this.voiceAutoStartPendingTimer = setTimeout(() => this.onVoiceAutoStartSettled(this.conversationWith), VOICE_AUTO_START_WAIT_MS);
+    }
+  }
+
+  /** CALLED BY: conv-footer, voiceAutoStart has tried to open the voice session of the conversation */
+  onVoiceAutoStartSettled(conversationWith: string) {
+    if (conversationWith !== this.conversationWith) {
+      return;
+    }
+    clearTimeout(this.voiceAutoStartPendingTimer);
+    this.voiceAutoStartPendingTimer = undefined;
+    this.voiceAutoStartPending = false;
+  }
+
+  /**
+   * "Termina" (or "Oppure scrivi un messaggio") on the sphere screen: the session ends as with the voice
+   * button, the chat comes back with its history; the focus goes to the voice button or to the composer.
+   */
+  async onVoiceImmersiveEnd(writeInstead: boolean) {
+    if (this.isStreamAudioActive || this.isStreamAudioConnecting) {
+      await this.conversationFooter?.onStreamPressed(new Event('click'));
+    }
+    setTimeout(() => {
+      if (writeInstead) {
+        this.skipToCompose();
+        return;
+      }
+      (document.getElementById('chat21-button-stream') as HTMLElement | null)?.focus();
+    }, 0);
+  }
+
   onStreamAudioConnectingChange(event: boolean){
     const changed = this.isStreamAudioConnecting !== event
     this.isStreamAudioConnecting = event
@@ -1514,6 +1635,7 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
   /** elimino tutte le sottoscrizioni */
   ngOnDestroy() {
     this.logger.debug('[CONV-COMP] ngOnDestroy ------------------> this.subscriptions', this.subscriptions);
+    clearTimeout(this.voiceAutoStartPendingTimer);
     //this.storageService.removeItem(LOCALSTORAGE_KEYS.ACTIVE_CONVERSATION);
     this.isConversationArchived = false;
     this.hideTextAreaContent = false;

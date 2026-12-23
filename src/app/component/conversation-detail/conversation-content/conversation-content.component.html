@@ -13,7 +13,7 @@
       @if (messages && this.messages.length === 0 && !isTypings) {
         <span>
           <user-typing class="loading"
-            [color]="$safeNavigationMigration(stylesMap?.get('iconColor'))"
+            [color]="'var(--td-text-muted)'"
             [translationMap]="translationMap"
             [idUserTypingNow]="idUserTypingNow"
             [nameUserTypingNow]="nameUserTypingNow">
@@ -27,19 +27,23 @@
 
             <div id="{{idDivScroll}}" class="c21-contentScroll" > <!-- (resized)="onResized($event)" -->
               @for (message of messages; track message; let first = $first; let last = $last; let i = $index) {
-                <div class="rowMsg">
+                <!-- new-turn: the other side starts speaking, more space above (ChatGPT / Claude) -->
+                <div class="rowMsg" [class.new-turn]="i > 0 && !isSameSender($safeNavigationMigration(message?.sender), i)">
                   <!-- message SENDER:: -->
                   @if (messageType(MESSAGE_TYPE_MINE, message) && !message.isJustRecived) {
                     <div role="article" class="msg_container base_sent">
+                      <!-- who wrote it, for screen readers, when the sender changes (WCAG 1.3.1) -->
+                      @if (!isSameSender($safeNavigationMigration(message?.sender), i)) {
+                        <span class="visually-hidden">{{ translationMap?.get('MESSAGE_SENDER_YOU') || 'You' }}:</span>
+                      }
                       <!--backgroundColor non viene ancora usato -->
                       <!-- class="messages msg_sent slide-in-right" -->
                       <chat-bubble-message class="messages msg_sent"
                         [class.no-background]="(isImage(message) || isFrame(message)) && ((message?.text && message?.text.trim() === '') || !message?.text)"
                         [class.emoticon]="isEmojii($safeNavigationMigration(message?.text))"
-                        [ngStyle]="{'background': stylesMap.get('bubbleSentBackground'), 'color': stylesMap.get('bubbleSentTextColor')}"
                         [ngClass]="{'button-in-msg' : message?.metadata && message?.metadata?.button}"
                         [message]="message"
-                        [fontColor]="stylesMap.get('bubbleSentTextColor')"
+                        [fontColor]="userTextColor"
                         [stylesMap]="stylesMap"
                         [translationMap]="translationMap"
                         (onBeforeMessageRender)="onBeforeMessageRenderFN($event)"
@@ -48,49 +52,104 @@
                       </chat-bubble-message>
                       <!-- icon status message -->
                       <chat-return-receipt
-                        [status]="$safeNavigationMigration(message?.status)">
+                        [status]="$safeNavigationMigration(message?.status)"
+                        [translationMap]="translationMap">
                       </chat-return-receipt>
                     </div>
+                    <!-- v2 voice (mockup 04a): what the user said in a voice session, under the bubble -->
+                    @if (isVoiceTranscribed(message)) {
+                      <div class="td-voice-transcribed">
+                        <chat-icon name="mic" aria-hidden="true"></chat-icon>
+                        <span>{{ voiceTranscribedLabel }}</span>
+                      </div>
+                    }
                   }
                   <!-- message RECIPIENT:: -->
                   @if (messageType(MESSAGE_TYPE_OTHERS, message)) {
-                    <div role="article" class="msg_container base_receive">
-                      @if (!isSameSender($safeNavigationMigration(message?.sender), i) && !isStreamAudioActive) {
-                        <chat-avatar-image
-                          [ngClass]="{'slide-in-left': false}"
-                          [senderID]="$safeNavigationMigration(message?.sender)"
-                          [senderFullname]="$safeNavigationMigration(message?.sender_fullname)"
-                          [baseLocation]="baseLocation">
-                        </chat-avatar-image>
+                    @if (isHumanAgent(message)) {
+                      <!-- a person (agent), not the chatbot: bubble with the avatar on the left (mockup conversazione,
+                           19/12/2026); the name above the first message of a series, the avatar beside the last -->
+                      @if (!isSameSender($safeNavigationMigration(message?.sender), i) && senderName(message)) {
+                        <div class="td-agent-name">{{ senderName(message) }}</div>
                       }
-                      <!--backgroundColor non viene ancora usato -->
-                      <!-- [ngClass]="{'slide-in-left': !isFirstMessage(message?.sender, i)}"  -->
-                      <chat-bubble-message class="messages msg_receive"
-                        [ngClass]="{'slide-in-left': false}"
-                        [class.no-background]="(isImage(message) || isFrame(message) || isCarousel(message)) && ((message?.text && message?.text.trim() === '') || !message?.text)"
-                        [class.emoticon]="isEmojii($safeNavigationMigration(message?.text))"
-                        [class.fullSizeMessage]="isStreamAudioActive"
-                        [style.margin-left]="isSameSender($safeNavigationMigration(message?.sender), i) && !isStreamAudioActive ? 'calc(var(--avatar-width) + 10px)' : null"
-                        [ngStyle]="{'background': stylesMap.get('bubbleReceivedBackground'), 'color': stylesMap.get('bubbleReceivedTextColor'), 'width':isFrame(message) ?'100%' : null}"
-                        [isSameSender]="isSameSender($safeNavigationMigration(message?.sender), i)"
-                        [message]="message"
-                        [fontColor]="stylesMap.get('bubbleReceivedTextColor')"
-                        [stylesMap]="stylesMap"
-                        [translationMap]="translationMap"
-                        [streamOnArrival]="canPlayIncomingStreamAnimation(message)"
-                        [isLastIncoming]="canPlayIncomingStreamAnimation(message)"
-                        (onBeforeMessageRender)="onBeforeMessageRenderFN($event)"
-                        (onAfterMessageRender)="onAfterMessageRenderFN($event)"
-                        (onElementRendered)="onElementRenderedFN($event)">
-                      </chat-bubble-message>
-                    </div>
+                      <div role="article" class="msg_container base_receive td-agent-container">
+                        <div class="td-agent-avatar">
+                          @if (isLastOfSenderGroup($safeNavigationMigration(message?.sender), i)) {
+                            <chat-avatar-image
+                              [senderID]="$safeNavigationMigration(message?.sender)"
+                              [senderFullname]="senderName(message)"
+                              [baseLocation]="baseLocation">
+                            </chat-avatar-image>
+                          }
+                        </div>
+                        <chat-bubble-message class="messages msg_receive td-agent-bubble"
+                          [class.no-background]="(isImage(message) || isFrame(message) || isCarousel(message)) && ((message?.text && message?.text.trim() === '') || !message?.text)"
+                          [class.emoticon]="isEmojii($safeNavigationMigration(message?.text))"
+                          [class.td-agent-bubble--last]="isLastOfSenderGroup($safeNavigationMigration(message?.sender), i)"
+                          [style.width]="isFrame(message) ? '100%' : null"
+                          [isSameSender]="true"
+                          [message]="message"
+                          [fontColor]="aiTextColor"
+                          [stylesMap]="stylesMap"
+                          [translationMap]="translationMap"
+                          [streamOnArrival]="canPlayIncomingStreamAnimation(message)"
+                          [isLastIncoming]="canPlayIncomingStreamAnimation(message)"
+                          (onBeforeMessageRender)="onBeforeMessageRenderFN($event)"
+                          (onAfterMessageRender)="onAfterMessageRenderFN($event)"
+                          (onElementRendered)="onElementRenderedFN($event)">
+                        </chat-bubble-message>
+                      </div>
+                    } @else {
+                      <!-- the chatbot: plain text as the AI answers, in a bubble only when the received color is
+                           customized (--td-ai-message-*). The chatbot is recognised also when its sender is the bare
+                           bot id without "bot_" (utils/human-agent-message). -->
+                      <div role="article" class="msg_container base_receive msg_ai_container">
+                        <!-- who wrote it, for screen readers, when the sender changes (WCAG 1.3.1): the chatbot's name is
+                             only in the header; an operator's name is visible above its bubble (td-agent-name) -->
+                        @if (!isSameSender($safeNavigationMigration(message?.sender), i) && message?.sender_fullname) {
+                          <span class="visually-hidden">{{ message.sender_fullname }}:</span>
+                        }
+                        <!-- same layout in voice mode as in the archived conversation: avatar, grouping and margins do not change -->
+                        @if (!isSameSender($safeNavigationMigration(message?.sender), i)) {
+                          <!-- the avatar shows only in the wide modes (see .msg_ai_container in the scss) -->
+                          <chat-avatar-image
+                            class="ai-avatar"
+                            [ngClass]="{'slide-in-left': false}"
+                            [senderID]="$safeNavigationMigration(message?.sender)"
+                            [senderFullname]="$safeNavigationMigration(message?.sender_fullname)"
+                            [baseLocation]="baseLocation">
+                          </chat-avatar-image>
+                        }
+                        <!--backgroundColor non viene ancora usato -->
+                        <!-- [ngClass]="{'slide-in-left': !isFirstMessage(message?.sender, i)}"  -->
+                        <chat-bubble-message class="messages msg_receive"
+                          [ngClass]="{'slide-in-left': false}"
+                          [class.no-background]="(isImage(message) || isFrame(message) || isCarousel(message)) && ((message?.text && message?.text.trim() === '') || !message?.text)"
+                          [class.emoticon]="isEmojii($safeNavigationMigration(message?.text))"
+                          [class.msg_ai]="true"
+                          [class.same-sender]="isSameSender($safeNavigationMigration(message?.sender), i)"
+                          [style.width]="isFrame(message) ? '100%' : null"
+                          [isSameSender]="isSameSender($safeNavigationMigration(message?.sender), i)"
+                          [message]="message"
+                          [fontColor]="aiTextColor"
+                          [stylesMap]="stylesMap"
+                          [translationMap]="translationMap"
+                          [streamOnArrival]="canPlayIncomingStreamAnimation(message)"
+                          [isLastIncoming]="canPlayIncomingStreamAnimation(message)"
+                          (onBeforeMessageRender)="onBeforeMessageRenderFN($event)"
+                          (onAfterMessageRender)="onAfterMessageRenderFN($event)"
+                          (onElementRendered)="onElementRenderedFN($event)">
+                        </chat-bubble-message>
+                      </div>
+                    }
                   }
                   <!-- message INFO/SUPPORT-->
                   <!-- !hideBubbleInfoMessage && && message.text.indexOf('INFO_SUPPORT_USER_ADDED_VERB') === -1 -->
                   @if (messageType(MESSAGE_TYPE_INFO, message)) {
                     <div class="msg_info_container">
                       <chat-info-message class="messages"
-                        [message]="message">
+                        [message]="message"
+                        [baseLocation]="baseLocation">
                       </chat-info-message>
                     </div>
                   }
@@ -135,17 +194,19 @@
               <!--  -->
               @if (showUploadProgress && !showThinkingMessage) {
                 <div class="msg_container base_sent" >
-                  <div class="chat21-spinner active" id="chat21-spinner" style="margin: 0px 6px 0px;">
-                    <div class="chat21-bounce1" [ngStyle]="{'background-color': stylesMap.get('iconColor')}"></div>
-                    <div class="chat21-bounce2" [ngStyle]="{'background-color': stylesMap.get('iconColor'), 'opacity': 0.4}"></div>
-                    <div class="chat21-bounce3" [ngStyle]="{'background-color': stylesMap.get('iconColor'), 'opacity': 0.6}"></div>
+                  <span class="visually-hidden">{{ translationMap?.get('LABEL_LOADING') }}</span>
+                  <div class="chat21-spinner active" id="chat21-spinner" style="margin: 0px 6px 0px;" aria-hidden="true">
+                    <div class="chat21-bounce1"></div>
+                    <div class="chat21-bounce2"></div>
+                    <div class="chat21-bounce3"></div>
                   </div>
                 </div>
               }
 
 
               @if (isTypings && !showThinkingMessage && typingLocation==='content') {
-                <div class="msg_container base_receive">
+                <!-- v2 (3.4): the three dots in a grey bubble with the avatar beside it -->
+                <div class="msg_container base_receive td-typing-row">
                   @if (idUserTypingNow ) {
                     <chat-avatar-image class="slide-in-left"
                       [senderID]="idUserTypingNow"
@@ -153,22 +214,23 @@
                       [baseLocation]="baseLocation">
                     </chat-avatar-image>
                   }
-                  <user-typing
-                    [color]="$safeNavigationMigration(stylesMap?.get('iconColor'))"
-                    [ngClass]="{'userTypingNowExist': !idUserTypingNow}"
-                    [translationMap]="translationMap"
-                    [idUserTypingNow]="idUserTypingNow"
-                    [nameUserTypingNow]="nameUserTypingNow">
-                  </user-typing>
+                  <div class="td-typing-bubble">
+                    <user-typing
+                      [color]="'var(--td-text-muted)'"
+                      [ngClass]="{'userTypingNowExist': !idUserTypingNow}"
+                      [translationMap]="translationMap"
+                      [idUserTypingNow]="idUserTypingNow"
+                      [nameUserTypingNow]="nameUserTypingNow">
+                    </user-typing>
+                  </div>
                 </div>
               }
 
               @if (showThinkingMessage && lastServerSenderKind === 'bot') {
                 <div class="msg_container base_receive thinking_receive">
                   <user-typing class="loading thinking-dots"
-                    [class.fullSize]="isStreamAudioActive"
-                    [color]="$safeNavigationMigration(stylesMap?.get('iconColor'))"
-                    [class.fullSize]="isStreamAudioActive"
+                    [color]="'var(--td-text-muted)'"
+                    [statusText]="translationMap?.get('LABEL_THINKING')"
                     [translationMap]="translationMap"
                     [idUserTypingNow]="idUserTypingNow"
                     [nameUserTypingNow]="nameUserTypingNow">

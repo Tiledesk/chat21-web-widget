@@ -17,6 +17,8 @@ export class UserTypingComponent implements OnInit, OnDestroy {
   @Input() color: string;
   @Input() idUserTypingNow: string;
   @Input() nameUserTypingNow: string;
+  /** text for screen readers in place of "<name> is writing" (e.g. "thinking") */
+  @Input() statusText: string;
   // @Input() membersConversation: [string];
 
   constructor(private elementRef: ElementRef ) { }

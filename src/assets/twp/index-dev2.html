@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banco di prova del widget</title>
+<!--
+  Banco di prova del widget Tiledesk: un controllo per ogni parametro configurabile, costruito da widget-params.json
+  (lo stesso elenco documenta i parametri). «Applica» ricarica la pagina con i valori scelti nell'URL, così un link
+  riproduce esattamente la stessa configurazione. Questa pagina è pubblicata con ogni build del widget (locale, stage,
+  produzione): non deve mai contenere token o id di progetti interni.
+-->
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#0E1525;--muted:#5B6475;--surface:#F4F6FA;--line:#E3E7EE;--accent:#0056BA;--tint:#E3EDFA;--warn:#9a5b00;--ok:#127a46}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--surface);color:var(--ink);font:14px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+code{font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--surface);border-radius:4px;padding:1px 4px}
+.app{display:grid;grid-template-columns:minmax(0,480px) minmax(0,1fr);height:100%}
+aside{background:var(--bg);border-right:1px solid var(--line);display:flex;flex-direction:column;height:100%}
+.top{padding:14px 16px 10px;border-bottom:1px solid var(--line);display:grid;gap:10px}
+.top h1{font-size:18px;margin:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row > *{flex:1 1 auto}
+input[type=text],input[type=search],input[type=number],select,textarea{border:1px solid #D6DBE4;border-radius:10px;padding:8px 10px;background:#fff;min-height:36px;width:100%}
+textarea{min-height:64px;font:12px ui-monospace,Menlo,Consolas,monospace}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;min-height:36px;cursor:pointer;flex:0 0 auto}
+.btn:hover{background:var(--surface)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:#00479a}
+.filters{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);border-radius:999px;padding:4px 10px;background:#fff;cursor:pointer;font-size:12px}
+.chip[aria-pressed=true]{background:var(--tint);border-color:var(--accent);color:var(--accent)}
+.list{overflow:auto;flex:1;padding:6px 0 24px}
+details.group{border-bottom:1px solid var(--line)}
+details.group > summary{padding:10px 16px;cursor:pointer;font-weight:600;display:flex;gap:8px;list-style:none}
+details.group > summary::-webkit-details-marker{display:none}
+details.group > summary::before{content:'▸';margin-right:6px;color:var(--muted)}
+details.group[open] > summary::before{content:'▾'}
+details.group > summary span{color:var(--muted);font-weight:400;margin-left:auto}
+.param{padding:8px 16px 10px;display:grid;gap:4px}
+.param.changed{background:#FFF9E8;box-shadow:inset 3px 0 0 #E0A300}
+.param .name{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.param .name b{font:600 13px ui-monospace,Menlo,Consolas,monospace}
+.badge{font-size:10px;border-radius:999px;padding:1px 7px;background:var(--surface);color:var(--muted);border:1px solid var(--line)}
+.badge.v2{background:var(--tint);color:var(--accent);border-color:#bcd3f0}
+.badge.off{text-decoration:line-through;opacity:.55}
+.desc{color:var(--muted);font-size:12px}
+.desc .note{color:var(--warn)}
+.ctl{display:flex;gap:6px;align-items:center}
+.ctl input[type=color]{width:36px;height:36px;padding:2px;border:1px solid #D6DBE4;border-radius:8px;background:#fff;flex:none}
+.reset{border:0;background:none;color:var(--muted);cursor:pointer;padding:4px;flex:none}
+.err{color:#b42318;font-size:12px}
+main{display:grid;grid-template-rows:auto minmax(0,1fr);height:100%}
+.bar{background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px;display:grid;gap:8px}
+.bar .row{flex-wrap:wrap}
+.stage{position:relative;overflow:auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:16px;align-content:start}
+.panel{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px}
+.panel h2{font-size:14px;margin:0 0 8px}
+pre{margin:0;background:var(--surface);border-radius:8px;padding:10px;overflow:auto;max-height:260px;font-size:12px}
+#log{height:260px;overflow:auto;font:12px ui-monospace,Menlo,Consolas,monospace;background:var(--surface);border-radius:8px;padding:8px;white-space:pre-wrap}
+.status{font-size:12px;color:var(--muted)}
+.status b{color:var(--ink)}
+.methods{display:flex;flex-wrap:wrap;gap:6px}
+.hint{font-size:12px;color:var(--muted);margin:6px 0 0}
+#embedBox{display:none;height:560px;border:2px dashed #bcd3f0;border-radius:14px;position:relative;background:#fff}
+#embedBox.on{display:block}
+#embedBox span{position:absolute;top:8px;left:12px;font-size:12px;color:var(--muted)}
+@media (max-width:900px){.app{grid-template-columns:minmax(0,1fr);height:auto}aside{height:70vh}.stage{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside aria-label="Parametri del widget">
+    <div class="top">
+      <div class="row" style="justify-content:space-between"><h1 style="flex:0 1 auto">Banco di prova del widget</h1><a id="linkDev" href="./index-dev.html" style="flex:0 0 auto;font-size:12px;color:var(--accent)">&larr; Pagina di prova classica (index-dev)</a></div>
+      <div class="row">
+        <label class="sr" for="projectid" style="flex:0 0 auto;font-weight:600">Id del progetto</label>
+        <input id="projectid" type="text" placeholder="tiledesk_projectid (obbligatorio)" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="row">
+        <input id="search" type="search" placeholder="Cerca un parametro (nome o descrizione)" aria-label="Cerca un parametro">
+      </div>
+      <div class="filters" role="group" aria-label="Filtri">
+        <button class="chip" id="fChanged" aria-pressed="false" type="button">Solo modificati</button>
+        <button class="chip" id="fNew" aria-pressed="false" type="button">Solo nuovi (v2)</button>
+        <button class="chip" id="fOpen" type="button">Apri tutti</button>
+        <button class="chip" id="fClose" type="button">Chiudi tutti</button>
+      </div>
+      <div class="row">
+        <select id="preset" aria-label="Configurazioni pronte"><option value="">Configurazioni pronte…</option></select>
+        <button class="btn" id="resetAll" type="button">Azzera tutto</button>
+        <button class="btn primary" id="apply" type="button">Applica (ricarica)</button>
+      </div>
+      <p class="status" id="count"></p>
+    </div>
+    <div class="list" id="list"><p class="hint" style="padding:16px">Caricamento dell'elenco dei parametri…</p></div>
+  </aside>
+
+  <main>
+    <div class="bar">
+      <div class="row">
+        <span class="status" id="loaded"></span>
+        <button class="btn" id="copyLink" type="button">Copia link</button>
+        <button class="btn" id="copySnippet" type="button">Copia snippet</button>
+        <button class="btn" id="clearData" type="button" title="Cancella i dati del widget in questo browser (localStorage) e ricarica">Cancella dati del widget</button>
+      </div>
+      <p class="hint" id="legend">Etichette: <span class="badge">D</span> configurazione del progetto (Dashboard) · <span class="badge">S</span> <code>window.tiledeskSettings</code> · <span class="badge">A</span> attributo dello script · <span class="badge">U</span> URL <code>tiledesk_*</code>. Barrata = quel modo non viene letto. I valori sono applicati come <code>tiledeskSettings</code>; un parametro letto solo dall'URL è applicato come <code>tiledesk_*</code>.</p>
+    </div>
+    <div class="stage">
+      <div style="display:grid;gap:16px;align-content:start">
+        <div id="embedBox" aria-label="Area embed"><span>Area embed (embed: true)</span></div>
+        <div class="panel">
+          <h2>Configurazione in uso</h2>
+          <pre id="current">{}</pre>
+          <p class="hint">Al widget arrivano solo i valori diversi dal predefinito.</p>
+        </div>
+        <div class="panel">
+          <h2>Snippet per un sito</h2>
+          <pre id="snippet"></pre>
+        </div>
+      </div>
+      <div style="display:grid;gap:16px;align-content:start">
+        <div class="panel">
+          <h2>Metodi</h2>
+          <div class="methods" id="methods"></div>
+          <div class="row" style="margin-top:10px">
+            <input id="msgText" type="text" placeholder="Testo di un messaggio da inviare" aria-label="Testo di un messaggio da inviare">
+            <button class="btn" id="sendMsg" type="button">Invia</button>
+          </div>
+          <p class="hint">Invia con <code>window.tiledesk.sendSupportMessage({ message })</code> nella conversazione aperta.</p>
+        </div>
+        <div class="panel">
+          <h2>Eventi</h2>
+          <div id="log" role="log" aria-live="polite"></div>
+          <div class="row" style="margin-top:8px"><button class="btn" id="clearLog" type="button">Svuota</button>
+            <label class="hint" style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="logRender"> anche beforeMessageRender e afterMessageRender (partono a ogni aggiornamento della vista)</label></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'td2';                 // parametro dell'URL che contiene le impostazioni scelte (JSON)
+  var url = new URL(window.location.href);
+  var CATALOG = null;
+  var values = {};                 // nome -> valore grezzo scelto nella pagina (stringhe / booleani)
+
+  // ---------- helpers ----------
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function md(s) { return esc(s || '').replace(/`([^`]+)`/g, '<code>$1</code>'); }
+  // riquadro Eventi: righe in memoria (al massimo LOG_MAX), scritte una volta per fotogramma; lo stesso evento
+  // ripetuto di seguito diventa una riga sola con il conteggio (×N), così una raffica non blocca la pagina
+  var LOG_MAX = 300, logLines = [], logLast = null, logPending = false;
+  function log(line) {
+    var t = new Date();
+    var hh = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0') + ':' + String(t.getSeconds()).padStart(2, '0');
+    if (logLast && logLast.line === line) { logLast.count++; logLast.time = hh; }
+    else { logLast = { line: line, count: 1, time: hh }; logLines.push(logLast); if (logLines.length > LOG_MAX) { logLines.splice(0, logLines.length - LOG_MAX); } }
+    if (!logPending) { logPending = true; requestAnimationFrame(flushLog); }
+  }
+  function flushLog() {
+    logPending = false;
+    var el = $('log');
+    el.textContent = logLines.map(function (l) { return l.time + '  ' + l.line + (l.count > 1 ? '  ×' + l.count : ''); }).join('\n');
+    el.scrollTop = el.scrollHeight;
+  }
+  function copy(text, btn) {
+    var done = function () { var o = btn.textContent; btn.textContent = 'Copiato'; setTimeout(function () { btn.textContent = o; }, 1200); };
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, function () { window.prompt('Copia:', text); }); }
+    else { window.prompt('Copia:', text); }
+  }
+  function readUrlSettings() {
+    try { var raw = url.searchParams.get(KEY); return raw ? JSON.parse(raw) : {}; } catch (e) { console.warn('[test bench] bad ' + KEY + ' parameter', e); return {}; }
+  }
+
+  // ---------- 1. impostazioni dall'URL, messe PRIMA di launch.js ----------
+  var chosen = readUrlSettings();
+  window.tiledeskSettings = Object.assign({}, chosen);
+  // con embed il widget vive in un'area della pagina: gli si dà il riquadro tratteggiato come contenitore
+  if (chosen.embed === true) { $('embedBox').classList.add('on'); }
+
+  // ---------- 2. eventi: in coda prima che il widget si carichi (launch.js registra ogni chiamata 'on…') ----------
+  var w = window; var d = document;
+  var i = function () { i.c(arguments); }; i.q = []; i.c = function (args) { i.q.push(args); }; w.Tiledesk = i;
+  var DEFAULT_EVENTS = ['onLoadParams', 'onBeforeInit', 'onInit', 'onAuthStateChanged', 'onOpen', 'onClose', 'onOpenEyeCatcher', 'onClosedEyeCatcher',
+    'onNewConversation', 'onNewConversationComponentInit', 'onConversationUpdated', 'onMessageCreated', 'onBeforeMessageSend', 'onAfterMessageSend', 'onCloseMessagePreview', 'onBeforeDepartmentsFormRender'];
+  // dalla coda launch.js registra solo i nomi che iniziano con 'on' (gli altri li chiama come metodi):
+  // questi due si registrano con tiledesk.on quando il widget è partito
+  var LATE_EVENTS = ['beforeMessageRender', 'afterMessageRender'];
+  function summary(ev) {
+    var det = ev && ev.detail; if (!det) { return ''; }
+    if (det.newConvId) { return ' newConvId=' + det.newConvId; }
+    if (det.message && det.message.text !== undefined) { return ' text=' + JSON.stringify(String(det.message.text).slice(0, 60)); }
+    if (det.text !== undefined) { return ' text=' + JSON.stringify(String(det.text).slice(0, 60)); }
+    return ' (' + Object.keys(det).slice(0, 5).join(', ') + ')';
+  }
+  DEFAULT_EVENTS.forEach(function (name) { window.Tiledesk(name, function (ev) { log(name + summary(ev)); }); });
+  window.Tiledesk('onInit', function () {
+    // partono a ogni aggiornamento della vista (con la voce accesa decine al secondo): solo con la casella spuntata
+    LATE_EVENTS.forEach(function (name) { if (window.tiledesk && window.tiledesk.on) { window.tiledesk.on(name, function (ev) { if ($('logRender').checked) { log(name + summary(ev)); } }); } });
+  });
+  window.Tiledesk('onInit', function () { $('loaded').innerHTML = 'Widget caricato · <b>' + esc(url.searchParams.get('tiledesk_projectid') || 'nessun id di progetto') + '</b>'; });
+
+  // ---------- 3. caricamento del widget (serve l'id del progetto) ----------
+  var pid = url.searchParams.get('tiledesk_projectid') || '';
+  $('projectid').value = pid;
+  if (pid) { $('linkDev').href = './index-dev.html?tiledesk_projectid=' + encodeURIComponent(pid); }   // stesso progetto nella pagina classica
+  if (pid) {
+    var js = d.createElement('script'); js.id = 'tiledesk-jssdk'; js.async = true; js.src = '../../launch.js';
+    d.getElementsByTagName('script')[0].parentNode.insertBefore(js, d.getElementsByTagName('script')[0]);
+    $('loaded').textContent = 'Caricamento del widget…';
+  } else {
+    $('loaded').textContent = 'Scrivi l\'id di un progetto e premi Applica per caricare il widget.';
+  }
+
+  // ---------- 4. l'elenco dei parametri ----------
+  var GROUP_TITLES = { identity: 'Progetto e identità', behaviour: 'Comportamento', home: 'Home', conversation: 'Conversazione', composer: 'Casella di scrittura', voice: 'Voce',
+    appearance: 'Aspetto', 'position-size': 'Posizione e dimensioni', prechat: 'Form iniziale', rating: 'Valutazione', channels: 'Altri canali', callout: 'Callout', advanced: 'Avanzate' };
+  var GROUP_ORDER = ['identity', 'behaviour', 'home', 'conversation', 'composer', 'voice', 'appearance', 'position-size', 'prechat', 'rating', 'channels', 'callout', 'advanced'];
+
+  function isUrlOnly(p) { var s = p.sources || {}; return !!s.url && !s.settings; }
+  // la pagina imposta i valori con tiledeskSettings o con l'URL: un parametro letto solo dalla Dashboard (o solo
+  // dall'attributo dell'elemento dentro l'iframe del widget) non si può impostare da qui
+  function settable(p) { var s = p.sources || {}; return !!(s.settings || s.url); }
+  function defaultText(p) {
+    if (p.default === null || p.default === undefined || p.default === '') { return 'nessuno'; }
+    return typeof p.default === 'object' ? JSON.stringify(p.default) : String(p.default);
+  }
+  // valore grezzo della pagina -> valore tipizzato per il widget; undefined = non impostato
+  function typed(p, raw) {
+    if (raw === undefined || raw === null || raw === '') { return undefined; }
+    switch (p.type) {
+      case 'boolean': return raw === true || raw === 'true';
+      case 'number': var n = Number(raw); return isNaN(n) ? undefined : n;
+      case 'json': case 'array': return JSON.parse(raw);
+      default: return raw;
+    }
+  }
+  function rawFrom(p, v) {
+    if (v === undefined) { return ''; }
+    if (p.type === 'json' || p.type === 'array') { return JSON.stringify(v, null, 2); }
+    return typeof v === 'boolean' ? String(v) : String(v);
+  }
+
+  function control(p) {
+    var id = 'p_' + p.name, v = values[p.name] === undefined ? '' : values[p.name];
+    if (!settable(p)) { return '<span class="desc">Solo dalla configurazione del progetto (Dashboard): non impostabile da qui.</span>'; }
+    if (p.type === 'boolean' || p.type === 'enum') {
+      var opts = p.type === 'boolean' ? ['true', 'false'] : (p.values || []);
+      return '<select id="' + id + '" data-p="' + esc(p.name) + '"><option value="">predefinito (' + esc(defaultText(p)) + ')</option>' +
+        opts.map(function (o) { return '<option' + (String(o) === String(v) ? ' selected' : '') + ' value="' + esc(o) + '">' + esc(o) + '</option>'; }).join('') + '</select>';
+    }
+    if (p.type === 'json' || p.type === 'array') {
+      return '<textarea id="' + id + '" data-p="' + esc(p.name) + '" spellcheck="false" placeholder="' + esc(defaultText(p)) + '">' + esc(v) + '</textarea>';
+    }
+    var html = '<input id="' + id + '" data-p="' + esc(p.name) + '" type="' + (p.type === 'number' ? 'number' : 'text') + '" value="' + esc(v) + '" placeholder="' + esc(defaultText(p)) + '" autocomplete="off" spellcheck="false">';
+    if (p.type === 'color') { html = '<input type="color" aria-label="Scegli ' + esc(p.name) + '" data-pick="' + esc(p.name) + '" value="' + (/^#[0-9a-f]{6}$/i.test(v) ? esc(v) : '#0056ba') + '">' + html; }
+    return html;
+  }
+
+  function render() {
+    var q = $('search').value.trim().toLowerCase();
+    var onlyChanged = $('fChanged').getAttribute('aria-pressed') === 'true';
+    var onlyNew = $('fNew').getAttribute('aria-pressed') === 'true';
+    var openGroups = {};
+    document.querySelectorAll('details.group').forEach(function (g) { openGroups[g.dataset.g] = g.open; });
+    var byGroup = {};
+    CATALOG.params.forEach(function (p) {
+      if (q && (p.name + ' ' + (p.description || '')).toLowerCase().indexOf(q) < 0) { return; }
+      if (onlyChanged && (values[p.name] === undefined || values[p.name] === '')) { return; }
+      if (onlyNew && !p.since) { return; }
+      (byGroup[p.group] = byGroup[p.group] || []).push(p);
+    });
+    var groups = GROUP_ORDER.filter(function (g) { return byGroup[g]; }).concat(Object.keys(byGroup).filter(function (g) { return GROUP_ORDER.indexOf(g) < 0; }));
+    $('list').innerHTML = groups.length ? groups.map(function (g) {
+      var list = byGroup[g];
+      var changed = list.filter(function (p) { return values[p.name] !== undefined && values[p.name] !== ''; }).length;
+      var open = openGroups[g] !== undefined ? openGroups[g] : (q || onlyChanged || onlyNew || changed > 0);
+      return '<details class="group" data-g="' + esc(g) + '"' + (open ? ' open' : '') + '><summary>' + esc(GROUP_TITLES[g] || g) + ' <span>' + list.length + (changed ? ' · ' + changed + (changed === 1 ? ' modificato' : ' modificati') : '') + '</span></summary>' +
+        list.map(function (p) {
+          var s = p.sources || {}, isSet = values[p.name] !== undefined && values[p.name] !== '';
+          var badges = [['D', s.dashboard, 'configurazione del progetto'], ['S', s.settings, 'tiledeskSettings'], ['A', s.attribute, 'attributo dello script'], ['U', s.url, s.url || 'URL']]
+            .map(function (b) { return '<span class="badge' + (b[1] ? '' : ' off') + '" title="' + esc(b[2]) + '">' + b[0] + '</span>'; }).join('');
+          return '<div class="param' + (isSet ? ' changed' : '') + '"><div class="name"><b>' + esc(p.name) + '</b>' +
+            (p.since ? '<span class="badge v2">' + esc(p.since) + '</span>' : '') + badges + '</div>' +
+            '<div class="desc">' + md(p.description) + (p.notes ? ' <span class="note">' + md(p.notes) + '</span>' : '') + '</div>' +
+            '<div class="ctl">' + control(p) + (isSet ? '<button class="reset" type="button" data-reset="' + esc(p.name) + '" aria-label="Torna al predefinito per ' + esc(p.name) + '">✕</button>' : '') + '</div>' +
+            '<div class="err" id="e_' + esc(p.name) + '"></div></div>';
+        }).join('') + '</details>';
+    }).join('') : '<p class="hint" style="padding:16px">Nessun parametro corrisponde.</p>';
+    update();
+  }
+
+  // raccoglie i valori: tiledeskSettings per il widget, tiledesk_* per i parametri letti solo dall'URL
+  function collect() {
+    var settings = {}, urlOnly = {}, bad = [];
+    CATALOG.params.forEach(function (p) {
+      if (!settable(p)) { return; }
+      var raw = values[p.name]; var v;
+      try { v = typed(p, raw); } catch (e) { bad.push(p.name); var el = $('e_' + p.name); if (el) { el.textContent = 'JSON non valido'; } return; }
+      var el2 = $('e_' + p.name); if (el2) { el2.textContent = ''; }
+      if (v === undefined) { return; }
+      if (isUrlOnly(p)) { urlOnly[p.sources.url] = typeof v === 'object' ? JSON.stringify(v) : String(v); } else { settings[p.name] = v; }
+    });
+    return { settings: settings, urlOnly: urlOnly, bad: bad };
+  }
+  function buildUrl() {
+    var c = collect(), next = new URL(window.location.href);
+    next.search = '';
+    url.searchParams.forEach(function (val, key) {   // tiene gli altri parametri tiledesk_* scritti a mano
+      if (key !== KEY && key !== 'tiledesk_projectid' && !CATALOG.params.some(function (p) { return p.sources && p.sources.url === key; })) { next.searchParams.set(key, val); }
+    });
+    var pidNow = $('projectid').value.trim();
+    if (pidNow) { next.searchParams.set('tiledesk_projectid', pidNow); }
+    Object.keys(c.urlOnly).forEach(function (k) { next.searchParams.set(k, c.urlOnly[k]); });
+    if (Object.keys(c.settings).length) { next.searchParams.set(KEY, JSON.stringify(c.settings)); }
+    return { href: next.toString(), c: c };
+  }
+  function snippet(settings) {
+    var s = Object.assign({ projectid: $('projectid').value.trim() || 'ID_DEL_TUO_PROGETTO' }, settings);
+    return '<script type="application/javascript">\n  window.tiledeskSettings = ' + JSON.stringify(s, null, 2).replace(/\n/g, '\n  ') + ';\n' +
+      '  (function(d, s, id) {\n    var w=window; var d=document; var i=function(){i.c(arguments);};\n    i.q=[]; i.c=function(args){i.q.push(args);}; w.Tiledesk=i;\n' +
+      '    var js, fjs=d.getElementsByTagName(s)[0]; if (d.getElementById(id)) return;\n    js=d.createElement(s); js.id=id; js.async=true;\n' +
+      '    js.src="https://widget.tiledesk.com/v6/launch.js";\n    fjs.parentNode.insertBefore(js, fjs);\n  }(document, \'script\', \'tiledesk-jssdk\'));\n</' + 'script>';
+  }
+  function update() {
+    var c = collect();
+    var n = Object.keys(c.settings).length + Object.keys(c.urlOnly).length;
+    $('count').textContent = CATALOG.params.length + ' parametri · ' + n + (n === 1 ? ' modificato' : ' modificati') + (c.bad.length ? ' · da correggere: ' + c.bad.join(', ') : '');
+    $('current').textContent = JSON.stringify(Object.assign({}, c.settings, Object.keys(c.urlOnly).length ? { '(URL)': c.urlOnly } : {}), null, 2);
+    $('snippet').textContent = snippet(c.settings);
+  }
+
+  // ---------- 5. configurazioni pronte (solo valori; Applica le carica) ----------
+  var PRESETS = {
+    'Predefiniti (nessun valore)': {},
+    'Conversazione singola, voce compatta': { singleConversation: 'true', showAudioStreamFooterButton: 'true', voiceLayout: 'compact' },
+    'Conversazione singola, voce immersiva, parte in voce': { singleConversation: 'true', showAudioStreamFooterButton: 'true', voiceLayout: 'immersive', voiceAutoStart: 'true' },
+    // il widget si apre da solo nella conversazione, già sulla sfera: il benvenuto del bot è letto a voce;
+    // se il browser blocca l'audio (nessun clic sulla pagina) resta in ascolto, e un tocco riattiva l'audio
+    'Si apre subito in voce immersiva e legge il benvenuto': { open: 'true', singleConversation: 'true', showAudioStreamFooterButton: 'true', voiceLayout: 'immersive', voiceAutoStart: 'true' },
+    'Home con domande suggerite': { showSuggestedQuestions: 'true', suggestedQuestions: JSON.stringify(['Quanto costa il piano Growth?', 'Come collego WhatsApp?', 'Avete una prova gratuita?', 'Posso parlare con una persona?', 'Dove trovo le fatture?'], null, 2) },
+    'Colore personalizzato chiaro (prova della luminanza)': { themeColor: '#FFD400' },
+    'Tema personalizzato scuro': { themeColor: '#7A1F5C', themeForegroundColor: '#FFFFFF' },
+    'Embed in un\'area della pagina': { embed: 'true' },
+    'Schermo intero, allineato a sinistra': { fullscreenMode: 'true', align: 'left' }
+  };
+
+  // ---------- 6. metodi ----------
+  var METHODS = ['open', 'close', 'show', 'hide', 'restart', 'reInit', 'logout', 'dispose'];
+  function renderMethods() {
+    var list = (CATALOG.methods && CATALOG.methods.length ? CATALOG.methods.map(function (m) { return m.name; }) : METHODS)
+      .filter(function (m) { return METHODS.indexOf(m) >= 0; });
+    $('methods').innerHTML = list.map(function (m) {
+      var meta = (CATALOG.methods || []).filter(function (x) { return x.name === m; })[0];
+      return '<button class="btn" type="button" data-m="' + esc(m) + '" title="' + esc(meta ? meta.description || '' : '') + '">' + esc(m) + '</button>';
+    }).join('');
+  }
+
+  // ---------- 7. collegamento degli eventi della pagina ----------
+  function setValue(name, raw) {
+    if (raw === '' || raw === undefined) { delete values[name]; } else { values[name] = raw; }
+  }
+  function boot(catalog) {
+    CATALOG = catalog;
+    // l'id del progetto ha il suo campo in cima alla pagina
+    CATALOG.params = (catalog.params || []).filter(function (p) { return p.name !== 'projectid'; });
+    CATALOG.params.forEach(function (p) {
+      if (chosen.hasOwnProperty(p.name)) { values[p.name] = rawFrom(p, chosen[p.name]); }
+      else if (p.sources && p.sources.url && url.searchParams.has(p.sources.url)) { values[p.name] = url.searchParams.get(p.sources.url); }
+    });
+    Object.keys(PRESETS).forEach(function (k) { var o = document.createElement('option'); o.value = k; o.textContent = k; $('preset').appendChild(o); });
+    renderMethods();
+    render();
+  }
+  $('list').addEventListener('input', function (e) {
+    var t = e.target;
+    if (t.dataset.pick) { var txt = $('p_' + t.dataset.pick); txt.value = t.value; setValue(t.dataset.pick, t.value); }
+    else if (t.dataset.p) { setValue(t.dataset.p, t.value); }
+    else { return; }
+    var box = t.closest('.param'); var name = t.dataset.p || t.dataset.pick;
+    if (box) { box.classList.toggle('changed', values[name] !== undefined); }
+    update();
+  });
+  $('list').addEventListener('change', function (e) { if (e.target.tagName === 'SELECT') { render(); var el = $(e.target.id); if (el) { el.focus(); } } });
+  $('list').addEventListener('click', function (e) {
+    var r = e.target.closest('[data-reset]'); if (!r) { return; }
+    delete values[r.dataset.reset]; render();
+  });
+  $('search').addEventListener('input', render);
+  ['fChanged', 'fNew'].forEach(function (id) { $(id).addEventListener('click', function () { var b = $(id); b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); render(); }); });
+  $('fOpen').addEventListener('click', function () { document.querySelectorAll('details.group').forEach(function (g) { g.open = true; }); });
+  $('fClose').addEventListener('click', function () { document.querySelectorAll('details.group').forEach(function (g) { g.open = false; }); });
+  $('resetAll').addEventListener('click', function () { values = {}; render(); });
+  $('preset').addEventListener('change', function () {
+    var p = PRESETS[$('preset').value]; if (!p) { return; }
+    values = {}; Object.keys(p).forEach(function (k) { values[k] = p[k]; });
+    $('preset').value = ''; render();
+  });
+  $('apply').addEventListener('click', function () {
+    var b = buildUrl();
+    if (b.c.bad.length) { $('count').textContent = 'Correggi prima di applicare: ' + b.c.bad.join(', '); return; }
+    if (!$('projectid').value.trim()) { $('projectid').focus(); $('loaded').textContent = 'Per caricare il widget serve l\'id di un progetto.'; return; }
+    window.location.href = b.href;
+  });
+  $('projectid').addEventListener('keydown', function (e) { if (e.key === 'Enter') { $('apply').click(); } });
+  $('copyLink').addEventListener('click', function () { copy(buildUrl().href, $('copyLink')); });
+  $('copySnippet').addEventListener('click', function () { copy($('snippet').textContent, $('copySnippet')); });
+  $('clearData').addEventListener('click', function () {
+    if (window.tiledesk && typeof window.tiledesk.clearStorage === 'function') { try { window.tiledesk.clearStorage(); } catch (e) { /* go on with the fallback */ } }
+    try { Object.keys(localStorage).forEach(function (k) { if (/tiledesk|chat21|widget|^[a-f0-9]{24}_/i.test(k)) { localStorage.removeItem(k); } }); } catch (e) { /* storage not available */ }
+    window.location.reload();
+  });
+  $('methods').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-m]'); if (!b) { return; }
+    var m = b.dataset.m;
+    if (window.tiledesk && typeof window.tiledesk[m] === 'function') { log('chiamata ' + m + '()'); window.tiledesk[m](); }
+    else { log(m + ': il widget non è ancora caricato'); }
+  });
+  $('sendMsg').addEventListener('click', function () {
+    var text = $('msgText').value.trim(); if (!text) { return; }
+    if (window.tiledesk && typeof window.tiledesk.sendSupportMessage === 'function') { window.tiledesk.sendSupportMessage({ message: text }); log('sendSupportMessage ' + JSON.stringify(text)); $('msgText').value = ''; }
+    else { log('sendSupportMessage: il widget non è ancora caricato'); }
+  });
+  $('clearLog').addEventListener('click', function () { logLines = []; logLast = null; $('log').textContent = ''; });
+
+  fetch('./widget-params.json', { cache: 'no-cache' })
+    .then(function (r) { if (!r.ok) { throw new Error('HTTP ' + r.status); } return r.json(); })
+    .then(boot)
+    .catch(function (e) { $('list').innerHTML = '<p class="err" style="padding:16px">Impossibile leggere widget-params.json (' + esc(e.message) + ').</p>'; });
+})();
+</script>
+</body>
+</html>

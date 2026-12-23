@@ -1,0 +1,34 @@
+<div class="c21-attachments">
+  @if (visibleImages.length > 0) {
+    <div class="c21-attachments-grid" [ngClass]="gridClass">
+      @for (image of visibleImages; track image.url; let i = $index) {
+        <button type="button" class="c21-attachments-image"
+          [attr.aria-label]="image.name"
+          (click)="onImageClick(image, i)">
+          <img [src]="image.src" [alt]="image.name" loading="lazy" (load)="onImageLoaded()" (error)="onImageLoaded()" />
+          @if (hiddenCount > 0 && i === visibleImages.length - 1) {
+            <span class="c21-attachments-more">+{{ hiddenCount }}</span>
+          }
+        </button>
+      }
+    </div>
+  }
+  @if (files.length > 0) {
+    <ul class="c21-attachments-files" [attr.aria-label]="translationMap?.get('ATTACHMENTS_LABEL')">
+      @for (file of files; track file.url) {
+        <li>
+          <a class="c21-attachments-file" [href]="file.url" target="_blank" rel="noopener noreferrer" [attr.download]="file.name">
+            <span class="c21-attachments-file-icon">
+              <chat-icon name="file" class="icon-sm"></chat-icon>
+            </span>
+            <span class="c21-attachments-file-text">
+              <span class="c21-attachments-file-name" [attr.title]="file.name">{{ file.name }}</span>
+              <span class="c21-attachments-file-meta">{{ file.ext }}@if (file.ext && file.sizeLabel) { · }{{ file.sizeLabel }}</span>
+            </span>
+            <chat-icon name="download" class="icon-xs c21-attachments-file-download"></chat-icon>
+          </a>
+        </li>
+      }
+    </ul>
+  }
+</div>

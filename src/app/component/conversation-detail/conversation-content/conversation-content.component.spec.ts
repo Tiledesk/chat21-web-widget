@@ -83,6 +83,20 @@ describe('ConversationContentComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  describe('isHumanSender (operator name shown above its messages, WCAG 1.3.1)', () => {
+    it('is true for an operator with a name', () => {
+      expect(component.isHumanSender({ sender: 'u123', sender_fullname: 'Giulia Neri', attributes: {} } as any)).toBeTrue();
+    });
+    it('is false for the chatbot (bot_ sender or flowAttributes.chatbot_id)', () => {
+      expect(component.isHumanSender({ sender: 'bot_abc', sender_fullname: 'Agente', attributes: {} } as any)).toBeFalse();
+      expect(component.isHumanSender({ sender: 'abc', sender_fullname: 'Agente', attributes: { flowAttributes: { chatbot_id: 'abc' } } } as any)).toBeFalse();
+    });
+    it('is false without a name or for system messages', () => {
+      expect(component.isHumanSender({ sender: 'u123', attributes: {} } as any)).toBeFalse();
+      expect(component.isHumanSender({ sender: 'system', sender_fullname: 'System', attributes: {} } as any)).toBeFalse();
+    });
+  });
+
   describe('ngOnInit', () => {
     it('should subscribe to upload progress', () => {
       spyOn(component, 'scrollToBottom');
@@ -99,14 +113,14 @@ describe('ConversationContentComponent', () => {
   });
 
   describe('ngOnChanges', () => {
-    it('should set CSS variables on .c21-body from stylesMap', () => {
+    it('should not write CSS variables on .c21-body (colors come from the --td-* tokens)', () => {
       const body = (fixture.debugElement.nativeElement as HTMLElement).querySelector('.c21-body') as HTMLElement;
       spyOn(body.style, 'setProperty');
       component.ngOnChanges({
         stylesMap: new SimpleChange(null, component.stylesMap, true),
       });
-      expect(body.style.setProperty).toHaveBeenCalledWith('--textColorSent', '#111');
-      expect(body.style.setProperty).toHaveBeenCalledWith('--textColorReceive', '#222');
+      expect(body.style.setProperty).not.toHaveBeenCalled();
+      expect(component.aiTextColor).toBeTruthy();
     });
   });
 
@@ -241,6 +255,25 @@ describe('ConversationContentComponent', () => {
       expect(component.isFirstMessage('alice', 0)).toBe(true);
     });
 
+    it('agent messages: a person, not the chatbot; avatar beside the last of a series; name trimmed', () => {
+      const bot: any = { uid: 'b1', sender: 'bot_B1', sender_fullname: 'Agente', text: 'Ciao' };
+      const botBare: any = { uid: 'b2', sender: 'B1', sender_fullname: 'Agente', text: 'Altro', attributes: {} };
+      const a1: any = { uid: 'a1', sender: 'A1', sender_fullname: 'Dariodepa75  ', text: 'ciao', attributes: { channel: 'chat21' } };
+      const a2: any = { uid: 'a2', sender: 'A1', sender_fullname: 'Dariodepa75  ', text: 'come posso aiutarti?' };
+      component.messages = [bot, a1, a2, botBare];
+      expect(component.isHumanAgent(bot)).toBeFalse();
+      expect(component.isHumanAgent(botBare)).toBeFalse();
+      expect(component.isHumanAgent(a1)).toBeTrue();
+      expect(component.isLastOfSenderGroup('A1', 1)).toBeFalse();
+      expect(component.isLastOfSenderGroup('A1', 2)).toBeTrue();
+      expect(component.senderName(a1)).toBe('Dariodepa75');
+      // a new chatbot message arriving later updates the known bot ids
+      const lateBot: any = { uid: 'b3', sender: 'bot_B2', sender_fullname: 'Altro bot', text: 'x' };
+      const lateBare: any = { uid: 'b4', sender: 'B2', sender_fullname: 'Altro bot', text: 'y', attributes: {} };
+      component.messages.push(lateBot, lateBare);
+      expect(component.isHumanAgent(lateBare)).toBeFalse();
+    });
+
     it('isLastIncomingMessage should ignore the last row if it is the user', () => {
       component.messages = [
         { uid: 'b1', isSender: false, sender: 'bot' },
@@ -291,14 +324,23 @@ describe('ConversationContentComponent', () => {
     });
   });
 
-  describe('ngOnChanges styles edge', () => {
-    it('should not touch DOM when bubble color keys are absent', () => {
-      const spy = spyOn((component as any).elementRef.nativeElement, 'querySelector');
-      component.stylesMap = new Map();
-      component.ngOnChanges({
-        stylesMap: new SimpleChange(null, component.stylesMap, false),
-      });
-      expect(spy).not.toHaveBeenCalled();
+
+  describe('v2 voice: "Trascritto dalla voce"', () => {
+    it('only on a text message sent by the voice session (voice_mode true)', () => {
+      expect(component.isVoiceTranscribed({ text: 'ciao', attributes: { voice_mode: true } } as any)).toBe(true);
+      expect(component.isVoiceTranscribed({ text: 'ciao', attributes: { voice_mode: false } } as any)).toBe(false);
+      expect(component.isVoiceTranscribed({ text: 'ciao', attributes: { voice_mode: 'true' } } as any)).toBe(false);
+      expect(component.isVoiceTranscribed({ text: '', attributes: { voice_mode: true } } as any)).toBe(false);
+      expect(component.isVoiceTranscribed({ text: 'ciao' } as any)).toBe(false);
+      expect(component.isVoiceTranscribed(null)).toBe(false);
+    });
+
+    it('label from the translations, English otherwise', () => {
+      component.translationMap = new Map([['VOICE_TRANSCRIBED', 'Trascritto dalla voce']]);
+      expect(component.voiceTranscribedLabel).toBe('Trascritto dalla voce');
+      component.translationMap = new Map();
+      expect(component.voiceTranscribedLabel).toBe('Transcribed from voice');
     });
   });
+
 });

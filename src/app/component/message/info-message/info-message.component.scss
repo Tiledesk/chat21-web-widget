@@ -25,7 +25,7 @@
 
     a {
         word-break: break-all;
-        color: #3880ff !important;
+        color: var(--td-accent, #1359BD) !important; // 5.8:1 on the light blue (#3880ff was 3.2:1, WCAG 1.4.3)
     }
 }
 
@@ -59,4 +59,40 @@
 .spinner .bounce3 {
     background-color:var(--bkg-color-info-message);
     opacity: 0.4
+}
+
+/* Ingresso di una persona nella conversazione: avatar, nome e testo centrati */
+.member-joined {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    padding: 16px 0 12px;
+    text-align: center;
+    font-family: var(--td-font-body, inherit);
+}
+.member-joined-avatar {
+    --avatar-height: 48px;
+    --avatar-width: 48px;
+    width: 48px;
+    height: 48px;
+    margin-bottom: 4px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px var(--td-border, rgba(0, 0, 0, 0.08));
+}
+.member-joined-name {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--td-text, #0d0d0d);
+    max-width: 80%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.member-joined-text {
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: var(--td-text-muted, #6b6b6b);
 }

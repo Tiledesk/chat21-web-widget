@@ -121,6 +121,46 @@ describe('HomeComponent', () => {
     });
   });
 
+  describe('suggested questions (v2)', () => {
+    function suggestions(): HTMLElement {
+      return fixture.nativeElement.querySelector('chat-home-suggested-questions');
+    }
+
+    it('are off by default', () => {
+      globals.suggestedQuestions = ['Quanto costa?'];
+      fixture.detectChanges();
+      expect(globals.showSuggestedQuestions).toBeFalse();
+      expect(suggestions()).toBeNull();
+    });
+
+    it('show only with the switch on and some questions', () => {
+      globals.showSuggestedQuestions = true;
+      globals.suggestedQuestions = [];
+      fixture.detectChanges();
+      expect(suggestions()).toBeNull();
+
+      globals.suggestedQuestions = ['Quanto costa?'];
+      fixture.detectChanges();
+      expect(suggestions()).not.toBeNull();
+    });
+
+    it('are 3 without conversations, 2 with conversations (open or closed)', () => {
+      expect(component.suggestedQuestionsCount()).toBe(3);
+      component.listConversations = [{ uid: 'c1' } as ConversationModel];
+      expect(component.suggestedQuestionsCount()).toBe(2);
+      component.listConversations = [];
+      component.archivedConversations = [{ uid: 'c2' } as ConversationModel];
+      expect(component.suggestedQuestionsCount()).toBe(2);
+    });
+
+    it('emit the question picked', () => {
+      spyOn(component.onSuggestedQuestion, 'emit');
+      component.onSuggestedQuestionFN('Quanto costa?');
+      component.onSuggestedQuestionFN('');
+      expect(component.onSuggestedQuestion.emit).toHaveBeenCalledOnceWith('Quanto costa?');
+    });
+  });
+
   describe('outputs and actions', () => {
     it('f21_close should emit onCloseWidget and add start-animation class', () => {
       spyOn(component.onCloseWidget, 'emit');

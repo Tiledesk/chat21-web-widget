@@ -1,7 +1,6 @@
-import { AfterViewInit, Component, ElementRef, EventEmitter, OnInit, Output, ViewChild, ChangeDetectionStrategy } from '@angular/core';
+import { Component, EventEmitter, OnInit, Output, ChangeDetectionStrategy } from '@angular/core';
 import { Globals } from '../../utils/globals';
 
-import { convertColorToRGBA } from 'src/chat21-core/utils/utils';
 import { AppStorageService } from '../../../chat21-core/providers/abstract/app-storage.service';
 // vedi: https://angular.io/guide/animations
 
@@ -13,8 +12,7 @@ import { AppStorageService } from '../../../chat21-core/providers/abstract/app-s
     standalone: false
 })
 
-export class LauncherButtonComponent implements OnInit, AfterViewInit {
-  @ViewChild('aflauncherbutton', {static: false}) private aflauncherbutton: ElementRef;
+export class LauncherButtonComponent implements OnInit {
   @Output() onButtonClicked = new EventEmitter<boolean>();
 
   constructor(
@@ -26,15 +24,12 @@ export class LauncherButtonComponent implements OnInit, AfterViewInit {
   ngOnInit() {
   }
 
-  ngAfterViewInit() {
-    setTimeout(() => {
-        if (!this.g.isOpen && this.aflauncherbutton) {
-          // this.aflauncherbutton.nativeElement.focus();
-          this.aflauncherbutton.nativeElement.style['box-shadow'] = '0px 4px 20px ' + convertColorToRGBA(this.g.themeColor, 50);;
-        }
-    }, 0);
+  /** "Open chat", plus the unread count when there is one (the badge itself is aria-hidden). */
+  launcherAriaLabel(): string {
+    const label = this.g.BUTTON_OPEN_CHAT || 'Open chat';
+    const unread = this.g.conversationsBadge;
+    return unread > 0 ? `${label} (${unread})` : label;
   }
-
 
   openCloseWidget() {
     const isLogged = this.g.isLogged;

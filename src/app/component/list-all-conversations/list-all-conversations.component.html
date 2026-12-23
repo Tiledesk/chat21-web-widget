@@ -1,86 +1,109 @@
 <div id='c21-app-list-all-conversations'
     role="region"
-    [attr.aria-label]="g?.project?.widgetTitle || 'Conversations history'">
+    [attr.aria-label]="label('PREV_CONVERSATIONS', g?.project?.widgetTitle || 'Conversations history')">
 
-  <!-- HEADER -->
-  <div class="c21-header" [ngStyle]="{'color': g.themeForegroundColor, 'background-image': g.colorGradient180 }">
-    <div class="c21-header-container">
-      <!-- CONTENT HEADER -->
-      <div class="c21-header-content">
-        <!-- ICON CLOSE CHAT -->
-        <div class="c21-header-button c21-right c21-close" [attr.aria-label]="g.BUTTON_CLOSE_TO_ICON" role="img">
-          <chat-icon name="close" class="icon-lg" [color]="g.themeForegroundColor"></chat-icon>
-        </div>
+  <!-- HEADER: back, "Le tue conversazioni", close the panel (v2, specs 3.2: a 56px bar in the
+       customer color, a page "of passage"; the theme gradient when customized, as before).
+       .c21-header / .c21-title / .titleText: the classes of before, for the customers' stylesheets;
+       .td-header keeps the old header rules of app.component.scss away from it -->
+  <div class="c21-header td-header td-light-header td-allconv-header">
+    <!-- ICON BACK -->
+    <button type="button"
+      [attr.aria-label]="g.BACK || 'Back'"
+      class="td-allconv-btn c21-header-button c21-left c21-button-clean"
+      (click)="returnClosePage()">
+      <chat-icon name="chevron-left" class="icon-lg"></chat-icon>
+    </button>
 
-        <!-- ICON VOLUME -->
-        <!-- <div class="c21-header-button c21-right" (click)="toggleSound()">
-          <svg *ngIf="!g.soundEnabled" aria-labelledby="altIconTitle" [ngStyle]="{'fill': g.themeForegroundColor }"
-            xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
-            <path fill="none" d="M0 0h24v24H0V0z" />
-            <path d="M4.34 2.93L2.93 4.34 7.29 8.7 7 9H3v6h4l5 5v-6.59l4.18 4.18c-.65.49-1.38.88-2.18 1.11v2.06c1.34-.3 2.57-.92 3.61-1.75l2.05 2.05 1.41-1.41L4.34 2.93zM10 15.17L7.83 13H5v-2h2.83l.88-.88L10 11.41v3.76zM19 12c0 .82-.15 1.61-.41 2.34l1.53 1.53c.56-1.17.88-2.48.88-3.87 0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zm-7-8l-1.88 1.88L12 7.76zm4.5 8c0-1.77-1.02-3.29-2.5-4.03v1.79l2.48 2.48c.01-.08.02-.16.02-.24z" />
-            <title id="altIconTitle">{{g.SOUND_OFF}}</title>
-          </svg>
-
-          <svg *ngIf="g.soundEnabled" aria-labelledby="altIconTitle" [ngStyle]="{'fill': g.themeForegroundColor }"
-            xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
-            <path fill="none" d="M0 0h24v24H0V0z" />
-            <path d="M3 9v6h4l5 5V4L7 9H3zm7-.17v6.34L7.83 13H5v-2h2.83L10 8.83zM16.5 12c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77 0-4.28-2.99-7.86-7-8.77z" />
-            <title id="altIconTitle">{{g.SOUND_ON}}</title>
-          </svg>
-
-        </div> -->
-
-        <!-- ICON TRANSCRIPT -->
-        <!-- <div class="c21-header-button c21-right" *ngIf="messages && messages.length > 1" (click)="dowloadTranscript()">
-          <svg role="img" aria-labelledby="altIconTitle" [ngStyle]="{'fill': g.themeForegroundColor }" xmlns="http://www.w3.org/2000/svg"
-            width="24px" height="24px" viewBox="0 0 24 24">
-      
-            <path fill="none" d="M0 0h24v24H0V0z" />
-            <path d="M16 13h-3V3h-2v10H8l4 4 4-4zM4 19v2h16v-2H4z" />
-            <title id="altIconTitle">{{g.DOWNLOAD_TRANSCRIPT}}</title>
-          </svg>
-        </div> -->
-
-        <!-- ICON EDIT PROFILE -->
-        <!-- <div class="c21-header-button c21-right" *ngIf="messages && messages.length > 1">
-                        <svg role="img" aria-labelledby="altIconTitle" [ngStyle]="{'fill': g.themeForegroundColor }" xmlns="http://www.w3.org/2000/svg" width="24px" height="24px" viewBox="0 0 24 24">
-                            <path fill="none" d="M0 0h24v24H0V0z"/><path d="M12 6c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2m0 10c2.7 0 5.8 1.29 6 2H6c.23-.72 3.31-2 6-2m0-12C9.79 4 8 5.79 8 8s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm0 10c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
-                            <title id="altIconTitle">{{BUTTON_EDIT_PROFILE}}</title>
-                        </svg>
-                    </div> -->
-
-        <!-- ICON BACK -->
-        <button type="button"
-          [attr.aria-label]="g.PREV_CONVERSATIONS"
-          class="c21-header-button c21-left c21-button-clean"
-          (click)="returnClosePage()">
-          <chat-icon name="chevron-left" class="icon-lg" [color]="g.themeForegroundColor"></chat-icon>
-        </button>
-
-        <!-- TITLE HEADER -->
-        <div class="c21-title" [ngStyle]="{'color': g.themeForegroundColor}">
-          <h2 class="titleText">{{g.project.widgetTitle}}</h2>
-        </div>
-
-      </div>
-
+    <!-- TITLE HEADER -->
+    <div class="c21-title">
+      <h2 class="titleText">{{label('PREV_CONVERSATIONS', g.project.widgetTitle)}}</h2>
     </div>
 
+    <!-- ICON CLOSE PANEL -->
+    @if (!g.hideHeaderCloseButton) {
+      <button type="button"
+        [attr.aria-label]="g.BUTTON_CLOSE_TO_ICON || 'Close panel'"
+        class="td-allconv-btn c21-header-button c21-close-button-body c21-button-clean"
+        (click)="closePanel()">
+        <chat-icon name="close" class="icon-lg"></chat-icon>
+      </button>
+    }
   </div>
 
-  <!-- CONTENT -->
-  <div class="c21-body">
-
-    <chat-list-conversations
-      [listConversations]="allConversations"
-      [stylesMap]="stylesMap"
-      [translationMap]="translationMapConversation"
-      (onConversationSelected)=onConversationSelectedFN($event)
-      (onImageLoaded)="onImageLoadedFN($event)"
-      (onConversationLoaded)="onConversationLoadedFN($event)">
-    </chat-list-conversations>
-
+  <!-- SEARCH: filters the rows by name and last message, while typing -->
+  <div class="td-allconv-search" role="search">
+    <chat-icon name="search" aria-hidden="true"></chat-icon>
+    <input type="search"
+      class="td-allconv-search__input"
+      [value]="searchText"
+      [attr.placeholder]="label('SEARCH_CONVERSATIONS', 'Search')"
+      [attr.aria-label]="label('SEARCH_CONVERSATIONS', 'Search')"
+      autocomplete="off"
+      (input)="onSearch($any($event.target).value)"
+      (keydown.escape)="onSearchEscape($event)">
   </div>
 
+  <!-- CONTENT: open conversations, then the "Conversazioni chiuse" row and the closed ones (v2) -->
+  <!-- td-allconv-body--scrolled: a rule under the search while the list is scrolled, so the rows
+       visibly go under an edge instead of looking cut -->
+  <div class="c21-body" #listBody
+    [class.td-allconv-body--scrolled]="isListScrolled"
+    (scroll)="onListScroll($any($event.target))">
+    <div class="td-allconv-list">
+      @if (openConversations.length > 0) {
+        <!-- v2: no title over the open ones, the list says it; kept for screen readers -->
+        <h3 class="td-allconv-section td-allconv-section--sr">{{label('CONVERSATIONS_OPEN', 'Open')}}</h3>
+        <chat-list-conversations
+          [listConversations]="openConversations"
+          [stylesMap]="stylesMap"
+          [translationMap]="translationMapConversation"
+          (onConversationSelected)=onConversationSelectedFN($event)
+          (onImageLoaded)="onImageLoadedFN($event)"
+          (onConversationLoaded)="onConversationLoadedFN($event)">
+        </chat-list-conversations>
+      }
+      @if (closedConversations.length > 0) {
+        <!-- "Conversazioni chiuse" (v2, specs 3.2): a row of the list, not a title; it stays stuck at the
+             bottom while the open ones scroll, so it is reachable with many open conversations; a click
+             brings the closed ones into view -->
+        <h3 class="td-allconv-closed">
+          <button type="button" class="td-allconv-closed__row" (click)="showClosedConversations()">
+            <span class="td-allconv-closed__icon" aria-hidden="true"><chat-icon name="archive"></chat-icon></span>
+            <span class="td-allconv-closed__title">{{closedRowLabel()}}</span>
+            <span class="td-allconv-closed__count">{{closedConversations.length}}</span>
+            <span class="td-allconv-closed__arrow" aria-hidden="true"><chat-icon name="chevron-right"></chat-icon></span>
+          </button>
+        </h3>
+        <!-- closed rows: grey avatar, lighter text, a check instead of the unread count -->
+        <chat-list-conversations
+          #closedList
+          class="td-allconv-closed-list"
+          [listConversations]="closedConversations"
+          [stylesMap]="stylesMap"
+          [translationMap]="translationMapConversation"
+          [closedStyle]="true"
+          (onConversationSelected)=onConversationSelectedFN($event)
+          (onImageLoaded)="onImageLoadedFN($event)"
+          (onConversationLoaded)="onConversationLoadedFN($event)">
+        </chat-list-conversations>
+      }
+      @if (searchText && openConversations.length === 0 && closedConversations.length === 0) {
+        <p class="td-allconv-empty" role="status">{{label('NO_CONVERSATIONS_FOUND', 'No conversations found')}}</p>
+      }
+    </div>
+  </div>
+
+  <!-- FOOTER: new conversation, then powered by -->
+  <div class="td-allconv-footer">
+    <button type="button" class="c21-button-primary td-allconv-new" (click)="newConversation()">
+      <chat-icon name="plus" aria-hidden="true"></chat-icon>
+      <span class="c21-label-button">{{g.LABEL_START_NW_CONV}}</span>
+    </button>
+    <!-- embed: no "Powered by" row (its text is empty there), so no empty band at the bottom -->
+    @if (!g.embed) {
+      <div class="td-page-powered c21-powered-by" [innerHTML]="g.poweredBy" (click)="openPoweredByLink($event)"></div>
+    }
+  </div>
 
 </div>

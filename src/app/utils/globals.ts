@@ -17,6 +17,22 @@ import { convertColorToRGBA } from 'src/chat21-core/utils/utils';
 import { Rule } from 'src/models/rule';
 import { BRAND_BASE_INFO } from './utils-resources';
 
+/** v2 voice mode: the conversation with the voice inside the composer, or the particle sphere on its own screen */
+export type VoiceLayout = 'compact' | 'immersive';
+
+/** Any value but 'immersive' (case and spaces ignored) is the compact layout, the default. */
+export function toVoiceLayout(value: unknown): VoiceLayout {
+  return typeof value === 'string' && value.trim().toLowerCase() === 'immersive' ? 'immersive' : 'compact';
+}
+
+/**
+ * voiceAutoStart: the single conversation opens already in voice mode (no press on the voice button) and its
+ * first message goes to the bot with voice_mode true. Only with singleConversation and the voice button on.
+ */
+export function isVoiceAutoStartOn(g: { voiceAutoStart?: boolean, singleConversation?: boolean, showAudioStreamFooterButton?: boolean } | null | undefined): boolean {
+  return !!g && g.voiceAutoStart === true && g.singleConversation === true && g.showAudioStreamFooterButton === true;
+}
+
 @Injectable({
     providedIn: 'root'
   })
@@ -120,6 +136,7 @@ export class Globals {
   YOUR_RATING_HAS_BEEN_RECEIVED: string;
   CLOSE: string;
   PREV_CONVERSATIONS: string;
+  BACK: string;
   YOU: string;
   SHOW_ALL_CONV: string;
   START_A_CONVERSATION: string;
@@ -175,6 +192,7 @@ export class Globals {
   isLogEnabled: boolean;
   openExternalLinkButton: boolean;
   hideHeaderConversation: boolean
+  embed: boolean;
   hideHeaderCloseButton: boolean;
   hideHeaderConversationOptionsMenu: boolean;
   hideCloseConversationOptionMenu: boolean;
@@ -190,6 +208,18 @@ export class Globals {
 
   customAttributes: any;
   showAllConversations: boolean;
+  /** v2 home: suggested questions under "Nuova conversazione" (off by default) */
+  showSuggestedQuestions: boolean;
+  /** the questions to suggest; for now only from tiledeskSettings (where they come from is still to decide) */
+  suggestedQuestions: string[];
+  /** v2 voice mode layout: 'compact' (in the composer, default) or 'immersive' (the particle sphere) */
+  voiceLayout: VoiceLayout;
+  /** v2 voice: the single conversation starts in voice mode, first message included (off by default) */
+  voiceAutoStart: boolean;
+  /** a suggested question picked in the home: sent as the first message of the new conversation (not a setting) */
+  pendingFirstMessage: string;
+  /** the new conversation the picked question belongs to (set when it is created): never sent anywhere else */
+  pendingFirstMessageRecipient: string;
   //  privacyField: string;
   jwt: string;
 
@@ -275,8 +305,8 @@ export class Globals {
     this.isOpen = false;
     /** start from Home or Conversation */
     this.startFromHome = true;
-    /** check open/close modal prechatform if g.preChatForm is true  */
-    this.isOpenPrechatForm = true;
+    /** check open/close modal prechatform if g.preChatForm is true: closed until startUI() / onNewConversation() open it */
+    this.isOpenPrechatForm = false;
     /** show/hide all rating chat */
     this.isOpenStartRating = false;
     /** The TileDesk project id. Find your TileDesk ProjectID in the
@@ -324,7 +354,7 @@ export class Globals {
     (color of the header, color of the launcher button,
     other minor elements). Permitted values: Hex color
     codes, e.g. #87BC65 and RGB color codes, e.g. rgb(135,188,101) */
-    this.themeColor = convertColorToRGBA('#2a6ac1', 100);
+    this.themeColor = convertColorToRGBA('#0056BA', 100); // --td-accent v2 (v1 #1359BD, then #2B50E8, before the redesign #2a6ac1)
     /**allows you to change opacity in background headers component 
     * Permitted values: [0..1] */
     this.themeColorOpacity = 100
@@ -349,9 +379,9 @@ export class Globals {
     /** set margin bottom widget for mobile*/
     this.mobileMarginY = '0px';
     /** set launcher width widget  */
-    this.launcherWidth = '60px'
+    this.launcherWidth = '56px' // was 60px (mockup main.html)
     /** set launcher height widget  */
-    this.launcherHeight = '60px'
+    this.launcherHeight = '56px' // was 60px (mockup main.html)
     /** set launcher baloon widget image: require SVG url  */
     this.baloonImage='';
     /** set launcher balon widget shape: can set corner by corner   */
@@ -361,6 +391,12 @@ export class Globals {
     /** Hide the header conversation Permitted values: true,
     false. The default value is false. */
     this.hideHeaderConversation= false;
+    /** Embed mode, for a widget inside a page area or an iframe: opens straight into a conversation,
+    without the conversation header and without "Powered by", full size. It turns on singleConversation,
+    hideHeaderConversation, fullscreenMode, onPageChangeVisibilityDesktop/Mobile = 'open' and empties
+    poweredBy. Permitted values: true, false.
+    The default value is false. */
+    this.embed = false;
     /** Hide the close button in the widget header. Permitted values: true,
     false. The default value is false. */
     this.hideHeaderCloseButton = false;
@@ -381,25 +417,25 @@ export class Globals {
     /** set the preChatForm Json as default if preChatFormCustomFieldsEnabled is false or not exist */
     this.preChatFormJson = [{name: "userFullname", type:"text", mandatory:true, label:"LABEL_FIELD_NAME"},{name:"userEmail", type:"text", mandatory:true, regex:"/^(?=.{1,254}$)(?=.{1,64}@)[-!#$%&'*+/0-9=?A-Z^_`a-z{|}~]+(.[-!#$%&'*+/0-9=?A-Z^_`a-z{|}~]+)*@[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/", label:"LABEL_FIELD_EMAIL", errorLabel:"LABEL_ERROR_FIELD_EMAIL"}]
     /** set the background of bubble sent message */
-    this.bubbleSentBackground = convertColorToRGBA('#2a6ac1', 100); //'#62a8ea'
+    this.bubbleSentBackground = convertColorToRGBA('#0056BA', 100); // --td-accent v2 (v1 #1359BD, then #2B50E8, before the redesign #2a6ac1)
     /** set the text color of bubble sent message */
     this.bubbleSentTextColor = convertColorToRGBA('#ffffff', 100); //'#ffffff'
     /** set the background of bubble received message */
-    this.bubbleReceivedBackground= convertColorToRGBA('#f5f5f5', 100); //#f7f7f7; //#f0f2f7 //#f5f5f5
+    this.bubbleReceivedBackground= convertColorToRGBA('#F4F6FA', 100); // --td-surface-2 (was #f5f5f5)
     /** set the text color of bubble received message */
-    this.bubbleReceivedTextColor = convertColorToRGBA('#06132b', 100); //#1a1a1a
+    this.bubbleReceivedTextColor = convertColorToRGBA('#292929', 100); // --td-text v2 (v1 #1A2234, before #06132b)
     /** set the text size of bubble messages */
     this.fontSize = '1.4em'
     /** set the text family of bubble messages */
-    this.fontFamily = "'Roboto','Google Sans', Helvetica, Arial, sans-serif"
+    this.fontFamily = "'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" // --td-font-body (was 'Roboto','Google Sans', Helvetica, Arial, sans-serif)
     /** set the text size of attachment-buttons */
     this.buttonFontSize = '15px'
     /** set the backgroundColor of attachment-buttons */
     this.buttonBackgroundColor = convertColorToRGBA('#ffffff', 100)
     /** set the text color of attachment-buttons */
-    this.buttonTextColor = convertColorToRGBA('#2a6ac1', 100)
+    this.buttonTextColor = convertColorToRGBA('#0056BA', 100) // --td-accent v2 (v1 #1359BD, then #2B50E8, before the redesign #2a6ac1)
     /** set the text size of attachment-buttons */
-    this.buttonHoverBackgroundColor = convertColorToRGBA('#2a6ac1', 100)
+    this.buttonHoverBackgroundColor = convertColorToRGBA('#0056BA', 100) // --td-accent v2 (v1 #1359BD, then #2B50E8, before the redesign #2a6ac1)
     /** set the text size of attachment-buttons */
     this.buttonHoverTextColor = convertColorToRGBA('#ffffff', 100);
     /** set the single conversation mode for the widget */
@@ -424,8 +460,11 @@ export class Globals {
     this.messangerPageTitle = ''
     /**enable user to set a telegram number to chat with */
     this.telegramUsername = ''
+    /** files the visitor can attach when the project has no allowedUploadExtentions (Dashboard > Widget):
+     *  the same default as tiledesk-server (routes/filesp.js, CHAT_FILES_ALLOW_LIST), so the widget never
+     *  offers a file the server then refuses (was "image/*,.pdf,.txt,.mp3,.xls,.xlsx") */
+    this.fileUploadAccept = ".jpg,.jpeg,.png,.gif,.pdf,.txt"
     /**enable auto disconnect from messaging after a defined amount of time (s)*/
-    this.fileUploadAccept = "image/*,.pdf,.txt,.mp3,.xls,.xlsx"
     this.disconnetTime = 0
 
     this.showWaitTime = true;
@@ -437,6 +476,12 @@ export class Globals {
 
     this.isOpenNewMessage = false;
     this.showAllConversations = true;
+    this.showSuggestedQuestions = false;
+    this.suggestedQuestions = [];
+    this.voiceLayout = 'compact';
+    this.voiceAutoStart = false;
+    this.pendingFirstMessage = null;
+    this.pendingFirstMessageRecipient = null;
 
     //WIDGET VISIBILITY - desktop
     this.displayOnDesktop = true
@@ -548,12 +593,14 @@ export class Globals {
       'calloutTitle': this.calloutTitle, 'calloutMsg': this.calloutMsg,
       'calloutTimer': this.calloutTimer, 'calloutStaus': this.calloutStaus,
       'channelType': this.channelType,
+      'closeChatInConversation': this.closeChatInConversation,
       'dynamicWaitTimeReply': this.dynamicWaitTimeReply,
       'fontSize': this.fontSize, 'fontFamily': this.fontFamily, 
       'fullscreenMode': this.fullscreenMode,
       'filterByRequester': this.filterByRequester,
       'hideHeaderConversationOptionsMenu': this.hideHeaderConversationOptionsMenu, 'hideHeaderCloseButton': this.hideHeaderCloseButton,
       'hideCloseConversationOptionMenu': this.hideCloseConversationOptionMenu, 'hideHeaderConversation': this.hideHeaderConversation,
+      'embed': this.embed,
       'hideSettings': this.hideSettings,
       'isLogEnabled': this.isLogEnabled,
       'isOpen': this.isOpen, 'isShown': this.isShown,
@@ -574,6 +621,9 @@ export class Globals {
       'recipientId': this.recipientId,
       'restartConversation': this.restartConversation,
       'showAllConversations': this.showAllConversations, 'showAvailableAgents': this.showAvailableAgents,
+      'showSuggestedQuestions': this.showSuggestedQuestions,
+      'voiceLayout': this.voiceLayout,
+      'voiceAutoStart': this.voiceAutoStart,
       'showAttachmentFooterButton': this.showAttachmentFooterButton, 'showEmojiFooterButton': this.showEmojiFooterButton, 
       'showInfoMessage': this.showInfoMessage, 'showWaitTime': this.showWaitTime, 
       'showLogoutOption': this.showLogoutOption,
@@ -592,7 +642,9 @@ export class Globals {
 
   setColorWithGradient() {
     this.colorGradient = 'linear-gradient(' + this.themeColor + ', ' + convertColorToRGBA(this.themeColor, this.themeColorOpacity) + ')';
-    this.colorGradient180 = 'linear-gradient( 180grad, ' + this.themeColor + ', ' + convertColorToRGBA(this.themeColor, this.themeColorOpacity) + ')';
+    // vertical: the theme color at the top, its lighter variant at the bottom (180deg; it was
+    // 180grad, i.e. 162deg, a diagonal that on a wide header looked left to right)
+    this.colorGradient180 = 'linear-gradient(180deg, ' + this.themeColor + ', ' + convertColorToRGBA(this.themeColor, this.themeColorOpacity) + ')';
     this.bubbleSentBackground = 'linear-gradient( 135grad, ' + this.bubbleSentBackground + ', ' + convertColorToRGBA(this.bubbleSentBackground, 80) + ')';
   }
 

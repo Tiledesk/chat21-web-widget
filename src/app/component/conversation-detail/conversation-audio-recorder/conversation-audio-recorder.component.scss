@@ -11,31 +11,59 @@
     gap: 8px
 }
 
+// recorded message preview ("riepilogo"): trash | player on a light pill | send.
+// Small, quiet controls; the only colour is the accent of play-progress and send.
 ::ng-deep chat-audio.test {
   display: flex;
-  width: 90%;
-  // margin: 8px 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 36px;
+  align-items: center;
   pointer-events: auto;
-  border-radius: var(--chat-footer-border-radius);
-  background-color: var(--chat-footer-background-color);
+  border-radius: var(--td-radius-pill);
+  background-color: var(--td-surface-2);
 
-  // --hoverBackgroundColor: var(--textColor);
-  // --hoverTextColor:var(--backgroundColor);
-
-    button.play-pause{
+  .audio-container {
+    margin: 0;
+    padding: 0 12px 0 4px;
+    align-items: center;
+    gap: 8px;
+    box-sizing: border-box;
+  }
+  .audio-track {
+    gap: 2px;
+    .duration {
+      font-size: var(--td-text-sm);
+      font-variant-numeric: tabular-nums;
+      color: var(--td-text-muted) !important;
+    }
+  }
+  .waveformCanvas {
+    height: 22px;
+  }
+  button.play-pause {
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--td-radius-pill);
+    chat-icon {
+      --chat-icon-size: 14px;
+      color: var(--td-text);
+    }
+    &:hover {
+      background-color: var(--td-border) !important;
       chat-icon {
-        color: var(--chat-footer-color);
-      }
-      &:hover{
-        color: var(--chat-footer-background-color) !important;
-        background-color: var(--chat-footer-color) !important;
-        chat-icon {
-          color: var(--chat-footer-background-color);
-        }
+        color: var(--td-text) !important; // the player's own hover turns it blue
       }
     }
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--td-focus-ring);
+    }
+  }
 }
-
 
 button {
     font-size: 16px;
@@ -66,6 +94,10 @@ button {
     align-items: center;
     padding: 0px;
     z-index: 0;
+    // visible keyboard focus (WCAG 2.4.7): the outline: none above hid it, like every other control
+    &:focus-visible {
+      box-shadow: var(--td-focus-ring);
+    }
   }
   
   .mic-button chat-icon {
@@ -112,3 +144,48 @@ button {
       opacity: 1;
     }
   }
+
+// trash: muted, turns red on hover
+button.td-rec-delete {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  align-items: center;
+  border-radius: var(--td-radius-pill);
+  color: var(--td-text-muted);
+  cursor: pointer;
+  --chat-icon-size: 16px;
+  chat-icon { --chat-icon-size: 16px; }
+  &:hover {
+    color: var(--td-danger);
+    background: color-mix(in srgb, var(--td-danger) 8%, #fff);
+  }
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--td-focus-ring);
+  }
+}
+
+// send: the same accent circle as the main send button
+button.td-rec-send {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  align-items: center;
+  border-radius: var(--td-radius-pill);
+  background: var(--td-accent);
+  color: var(--td-on-accent);
+  cursor: pointer;
+  chat-icon {
+    --chat-icon-size: 16px;
+    --chat-icon-stroke: 2.4;
+    color: var(--td-on-accent);
+  }
+  &:hover {
+    background: var(--td-accent-hover);
+  }
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--td-focus-ring);
+  }
+}

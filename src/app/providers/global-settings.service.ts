@@ -3,7 +3,7 @@ import { ElementRef, Injectable } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
 
 // services
-import { Globals } from '../utils/globals';
+import { Globals, toVoiceLayout } from '../utils/globals';
 import { convertColorToRGBA, detectIfIsMobile, getImageUrlThumb, getParameterByName, stringToBoolean, stringToNumber } from '../utils/utils';
 
 import { AppStorageService } from '../../chat21-core/providers/abstract/app-storage.service';
@@ -11,6 +11,7 @@ import { LoggerService } from '../../chat21-core/providers/abstract/logger.servi
 import { LoggerInstance } from '../../chat21-core/providers/logger/loggerInstance';
 import { ensureAccessibleTextColor, invertColor, isAllowedUrlInText, isJsonArray, normalizeColorToHex } from '../../chat21-core/utils/utils';
 import { AppConfigService } from './app-config.service';
+import { ThemeService, replaceLegacyDefaultColors } from './theme.service';
 import { LOCALSTORAGE_KEYS } from '../utils/constants';
 
 
@@ -67,6 +68,8 @@ export class GlobalSettingsService {
         this.globals.logLevel = this.appConfigService.getConfig().logLevel
         /**SET PERSISTENCE parameter */
         this.globals.persistence = this.appConfigService.getConfig().authPersistence
+        /**SET CLOSE CHAT IN CONVERSATION parameter */
+        this.globals.closeChatInConversation = stringToBoolean(this.appConfigService.getConfig().closeChatInConversation);
 
         // ------------------------------- //
         /** LOAD PARAMETERS FROM SERVER
@@ -74,37 +77,37 @@ export class GlobalSettingsService {
          * set parameters in globals
         */
         // const projectid = globals.projectid;
-        this.getProjectParametersById(projectid).subscribe( response => {
-            const project = response['project'];
-            if (project) {
-                that.globals.project.initialize(
-                    project['id'],
-                    project['activeOperatingHours'],
-                    project['channels'],
-                    project['name'],
-                    project['createdAt'],
-                    project['createdBy'],
-                    project['isActiveSubscription'],
-                    project['profile'],
-                    project['agents'],
-                    project['trialDays'],
-                    project['type'],
-                    project['status'],
-                    project['trialDaysLeft'],
-                    project['trialExpired'],
-                    project['updatedAt'],
-                    project['settings'],
-                    project['versions']
-                );
-            }
-            // console.log('globals.project ----------------->', that.globals.project);
-            that.setParameters(response);
-        }, (error) => {
-            // console.log('2 - ::getProjectParametersById', error);
-            that.setParameters(null);
-        }, () => {
-            // console.log('3 - setParameters ');
-            // that.setParameters(null);
+        this.getProjectParametersById(projectid).subscribe({
+            next: (response) => {
+                const project = response['project'];
+                if (project) {
+                    that.globals.project.initialize(
+                        project['id'],
+                        project['activeOperatingHours'],
+                        project['channels'],
+                        project['name'],
+                        project['createdAt'],
+                        project['createdBy'],
+                        project['isActiveSubscription'],
+                        project['profile'],
+                        project['agents'],
+                        project['trialDays'],
+                        project['type'],
+                        project['status'],
+                        project['trialDaysLeft'],
+                        project['trialExpired'],
+                        project['updatedAt'],
+                        project['settings'],
+                        project['versions']
+                    );
+                }
+                // console.log('globals.project ----------------->', that.globals.project);
+                that.setParameters(response);
+            },
+            error: () => {
+                // console.log('2 - ::getProjectParametersById', error);
+                that.setParameters(null);
+            },
         });
 
     }
@@ -331,8 +334,12 @@ export class GlobalSettingsService {
         this.setVariablesFromSettings(this.globals);
         this.setVariablesFromAttributeHtml(this.globals, this.el);
         this.setVariablesFromUrlParameters(this.globals);
+        /** embed: turns on existing settings, after every source (storage, settings, attributes, url) */
+        this.applyEmbed(this.globals);
         
         this.setDepartmentFromExternal();
+        /** old default colors (before the redesign) still sent by some projects -> the new defaults */
+        replaceLegacyDefaultColors(this.globals);
         /** set color with gradient from theme's colors */
         this.globals.setColorWithGradient();
         /** set css iframe from parameters */
@@ -352,6 +359,24 @@ export class GlobalSettingsService {
             this.globals.buttonTextColor = ensureAccessibleTextColor(buttonBackgroundColor, bubbleSentBackground);    
             this.globals.buttonHoverTextColor = ensureAccessibleTextColor(bubbleSentBackground, buttonBackgroundColor);    
         
+    }
+
+    /**
+     * Embed mode (widget inside a page area or an iframe): opens straight into a conversation, without the
+     * conversation header and without "Powered by", full size, always open. Only existing settings are
+     * changed; with embed off nothing changes.
+     * poweredBy is set only by the project/brand (setVariablesFromService), before this method.
+     */
+    applyEmbed(globals: Globals) {
+        if (globals.embed !== true) {
+            return;
+        }
+        globals.singleConversation = true;
+        globals.hideHeaderConversation = true;
+        globals.fullscreenMode = true;
+        globals.onPageChangeVisibilityDesktop = 'open';
+        globals.onPageChangeVisibilityMobile = 'open';
+        globals.poweredBy = '';
     }
 
     /**
@@ -380,6 +405,14 @@ export class GlobalSettingsService {
             divTiledeskiframe.style.bottom =  this.globals.mobileMarginY
         } else {
             divTiledeskiframe.style.bottom =  this.globals.marginY;
+        }
+        // bottom margin for the open panel height in iframe-style.css (window height - margin - 30px):
+        // only a valid px value, otherwise the CSS default (20px)
+        const marginY = this.globals.isMobile ? this.globals.mobileMarginY : this.globals.marginY;
+        if (typeof marginY === 'string' && /^\d+(\.\d+)?px$/.test(marginY.trim())) {
+            divTiledeskiframe.style.setProperty('--tiledesk-margin-y', marginY.trim());
+        } else {
+            divTiledeskiframe.style.removeProperty('--tiledesk-margin-y');
         }
         // console.log('this.globals.fullscreenMode' + this.globals.fullscreenMode);
         if (this.globals.fullscreenMode === true) {
@@ -427,7 +460,8 @@ export class GlobalSettingsService {
      * so rules with the same specificity override local / bundled CSS.
      */
     private applyCustomCssOverrideFromGlobals(): void {
-        const id = 'tiledesk-widget-css-override';
+        // same id ThemeService looks for, to keep its tokens before this stylesheet
+        const id = ThemeService.CUSTOMER_CSS_ID;
         document.getElementById(id)?.remove();
 
         const href = (this.globals.cssSource || '').trim();
@@ -599,6 +633,18 @@ export class GlobalSettingsService {
                     }
                     if(variables.hasOwnProperty('showAudioStreamFooterButton')) {
                         globals['showAudioStreamFooterButton'] = variables['showAudioStreamFooterButton'];
+                    }
+                    // v2 home: the switch of the widget configuration (Dashboard); off unless exactly true
+                    if (variables.hasOwnProperty('showSuggestedQuestions')) {
+                        globals['showSuggestedQuestions'] = variables['showSuggestedQuestions'] === true || stringToBoolean(variables['showSuggestedQuestions']) === true;
+                    }
+                    // v2 voice mode layout: 'immersive' or the compact default
+                    if (variables.hasOwnProperty('voiceLayout')) {
+                        globals['voiceLayout'] = toVoiceLayout(variables['voiceLayout']);
+                    }
+                    // v2 voice: the single conversation starts in voice mode; off unless exactly true
+                    if (variables.hasOwnProperty('voiceAutoStart')) {
+                        globals['voiceAutoStart'] = variables['voiceAutoStart'] === true || stringToBoolean(variables['voiceAutoStart']) === true;
                     }
                     
                 }
@@ -832,6 +878,10 @@ export class GlobalSettingsService {
             globals.hideHeaderConversation = (TEMP === true) ? true : false;
             // globals.setParameter('hideHeaderCloseButton', TEMP);
         }
+        TEMP = tiledeskSettings['embed'];
+        if (TEMP !== undefined) {
+            globals.embed = (TEMP === true) ? true : false;
+        }
         TEMP = tiledeskSettings['themeColor'];
         // this.logger.debug('[GLOBAL-SET] setVariablesFromSettings > themeColor:: ', TEMP);
         if (TEMP !== undefined) {
@@ -935,6 +985,22 @@ export class GlobalSettingsService {
         // this.logger.debug('[GLOBAL-SET] setVariablesFromSettings > showAllConversations:: ', TEMP]);
         if (TEMP !== undefined) {
             globals.showAllConversations = (TEMP === true) ? true : false;
+        }
+        TEMP = tiledeskSettings['showSuggestedQuestions'];
+        if (TEMP !== undefined) {
+            globals.showSuggestedQuestions = (TEMP === true) ? true : false;
+        }
+        TEMP = tiledeskSettings['voiceLayout'];
+        if (TEMP !== undefined) {
+            globals.voiceLayout = toVoiceLayout(TEMP);
+        }
+        TEMP = tiledeskSettings['voiceAutoStart'];
+        if (TEMP !== undefined) {
+            globals.voiceAutoStart = (TEMP === true) ? true : false;
+        }
+        TEMP = tiledeskSettings['suggestedQuestions'];
+        if (TEMP !== undefined) {
+            globals.suggestedQuestions = cleanSuggestedQuestions(TEMP);
         }
         // TEMP = tiledeskSettings['privacyField'];
         // // this.logger.debug('[GLOBAL-SET] setVariablesFromSettings > privacyField:: ', TEMP]);
@@ -1336,6 +1402,18 @@ export class GlobalSettingsService {
         if (TEMP !== null) {
             this.globals.showAllConversations = (TEMP === true) ? true : false;
         }
+        TEMP = el.nativeElement.getAttribute('showSuggestedQuestions');
+        if (TEMP !== null) {
+            this.globals.showSuggestedQuestions = (stringToBoolean(TEMP) === true) ? true : false;
+        }
+        TEMP = el.nativeElement.getAttribute('voiceLayout');
+        if (TEMP !== null) {
+            this.globals.voiceLayout = toVoiceLayout(TEMP);
+        }
+        TEMP = el.nativeElement.getAttribute('voiceAutoStart');
+        if (TEMP !== null) {
+            this.globals.voiceAutoStart = (stringToBoolean(TEMP) === true) ? true : false;
+        }
         // TEMP = el.nativeElement.getAttribute('privacyField');
         // if (TEMP !== null) {
         //     this.globals.privacyField = TEMP;
@@ -1411,6 +1489,10 @@ export class GlobalSettingsService {
         TEMP = el.nativeElement.getAttribute('buttonHoverTextColor');
         if (TEMP !== null) {
             this.globals.buttonHoverTextColor = TEMP;
+        }
+        TEMP = el.nativeElement.getAttribute('embed');
+        if (TEMP !== null) {
+            this.globals.embed = (stringToBoolean(TEMP) === true) ? true : false;
         }
         TEMP = el.nativeElement.getAttribute('singleConversation');
         if (TEMP !== null) {
@@ -1610,6 +1692,11 @@ export class GlobalSettingsService {
             globals.hideHeaderConversation = stringToBoolean(TEMP);
         }
 
+        TEMP = getParameterByName(windowContext, 'tiledesk_embed');
+        if (TEMP) {
+            globals.embed = (stringToBoolean(TEMP) === true) ? true : false;
+        }
+
         TEMP = getParameterByName(windowContext, 'tiledesk_themeColor');
         if (TEMP) {
             const themecolor = stringToBoolean(TEMP);
@@ -1733,6 +1820,21 @@ export class GlobalSettingsService {
         TEMP = getParameterByName(windowContext, 'tiledesk_showAllConversations');
         if (TEMP) {
             globals.showAllConversations = stringToBoolean(TEMP);
+        }
+
+        TEMP = getParameterByName(windowContext, 'tiledesk_showSuggestedQuestions');
+        if (TEMP) {
+            globals.showSuggestedQuestions = (stringToBoolean(TEMP) === true) ? true : false;
+        }
+
+        TEMP = getParameterByName(windowContext, 'tiledesk_voiceLayout');
+        if (TEMP) {
+            globals.voiceLayout = toVoiceLayout(TEMP);
+        }
+
+        TEMP = getParameterByName(windowContext, 'tiledesk_voiceAutoStart');
+        if (TEMP) {
+            globals.voiceAutoStart = (stringToBoolean(TEMP) === true) ? true : false;
         }
 
         // TEMP = getParameterByName(windowContext, 'tiledesk_privacyField');
@@ -2179,4 +2281,25 @@ export class GlobalSettingsService {
         return shouldShow
     }
 
+}
+
+/**
+ * Suggested questions as the home shows them: an array of non-empty strings, trimmed, without
+ * duplicates, at most 12. Anything else (a string, objects, numbers) gives no questions.
+ */
+export function cleanSuggestedQuestions(value: any): string[] {
+    if (!Array.isArray(value)) {
+        return [];
+    }
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const item of value) {
+        if (typeof item !== 'string') continue;
+        const text = item.trim();
+        if (!text || seen.has(text)) continue;
+        seen.add(text);
+        out.push(text);
+        if (out.length === 12) break;
+    }
+    return out;
 }

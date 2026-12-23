@@ -14,6 +14,7 @@ import { CustomLogger } from 'src/chat21-core/providers/logger/customLogger';
 import { LoggerInstance } from 'src/chat21-core/providers/logger/loggerInstance';
 
 import { FormBuilderComponent } from './form-builder.component';
+import { IconComponent } from '../../icon/icon.component';
 
 describe('FormBuilderComponent', () => {
   let component: FormBuilderComponent;
@@ -47,7 +48,7 @@ describe('FormBuilderComponent', () => {
         FormCheckboxComponent,
         FormLabelComponent,
       ],
-      imports: [CommonModule, ReactiveFormsModule, TranslateModule.forRoot()],
+      imports: [CommonModule, ReactiveFormsModule, TranslateModule.forRoot(), IconComponent],
       providers: [
         {
           provide: CustomTranslateService,

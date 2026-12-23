@@ -1,3 +1,4 @@
+import { resolvePhoto } from 'src/app/utils/photo-cache';
 import { Component, EventEmitter, Input, IterableDiffers, OnInit, Output, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
 import { ConversationModel } from '../../../chat21-core/models/conversation';
 import { LoggerService } from '../../../chat21-core/providers/abstract/logger.service';
@@ -18,6 +19,9 @@ export class ListConversationsComponent implements OnInit {
   @Input() limit?: number
   @Input() stylesMap: Map<string, string>;
   @Input() translationMap: Map< string, string>;
+  @Input() showClosedIcon = true;   // all conversations: the "Chiuse" section already says it
+  /** v2, all conversations: closed rows with a grey avatar, lighter text and a check instead of the clock */
+  @Input() closedStyle = false;
   @Output() onConversationSelected = new EventEmitter<ConversationModel>();
   @Output() onImageLoaded = new EventEmitter<ConversationModel>();
   @Output() onConversationLoaded = new EventEmitter<ConversationModel>();
@@ -38,6 +42,7 @@ export class ListConversationsComponent implements OnInit {
 
   uidConvSelected: string;
   imageLoadedMap: Map<string, boolean> = new Map<string, boolean>();
+  private photoRequested = new Set<string>();
   constructor(private iterableDiffers: IterableDiffers) {
       this.iterableDifferListConv = this.iterableDiffers.find([]).create(null);
       
@@ -73,11 +78,33 @@ export class ListConversationsComponent implements OnInit {
   /**
    * Verifica se l'immagine esiste e si carica correttamente
    */
-  isImageLoaded(conversation: ConversationModel): boolean {
+  /**
+   * Unread count for screen readers, next to the badge that only shows the number (WCAG 1.3.1).
+   * The row has no aria-label: its name is the visible text, in the same order (WCAG 2.5.3).
+   * "3 non letti"
+   */
+  unreadLabel(conversation: ConversationModel): string {
+    if (!conversation?.is_new) { return ''; }
+    const unread = this.translationMap?.get('UNREAD_MESSAGES') || 'unread';
+    return conversation.badge ? conversation.badge + ' ' + unread : unread;
+  }
+
+    isImageLoaded(conversation: ConversationModel): boolean {
     if (!conversation?.image) {
       return false;
     }
+    if (!this.imageLoadedMap.has(conversation.uid)) {
+      this.loadPhoto(conversation);
+    }
     return this.imageLoadedMap.get(conversation.uid) === true;
+  }
+
+  /** Photo of a row, asked once for the whole widget and remembered for 24 hours (utils/photo-cache).
+   *  Always answered asynchronously, so the row never changes during the same change detection. */
+  private loadPhoto(conversation: ConversationModel) {
+    if (this.photoRequested.has(conversation.uid)) return;
+    this.photoRequested.add(conversation.uid);
+    resolvePhoto(conversation.image).then(ok => ok ? this.onImageLoad(conversation) : this.onImageError(conversation));
   }
 
   /**

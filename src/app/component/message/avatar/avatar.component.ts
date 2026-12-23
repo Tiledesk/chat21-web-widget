@@ -1,3 +1,4 @@
+import { knownPhoto, resolvePhoto } from 'src/app/utils/photo-cache';
 import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ImageRepoService } from '../../../../chat21-core/providers/abstract/image-repo.service';
 @Component({
@@ -23,9 +24,12 @@ export class AvatarComponent implements OnInit {
         this.url =  this.baseLocation +'/assets/images/chat_human_avatar.svg'
       }
       let url = this.imageRepoService.getImagePhotoUrl(this.senderID)
-      // this.imageRepoService.checkImageExists(url,  (existImage)=> {
-      //   existImage? this.url = url: null;
-      // })
+      // photo memory (utils/photo-cache): a known answer is used at once, with no request
+      const known = knownPhoto(url)
+      if (known !== undefined) {
+        if (known) this.url = url
+        return
+      }
       this.checkImageExists(url, (existImage)=> {
         existImage? this.url = url: null; 
       })
@@ -49,15 +53,9 @@ export class AvatarComponent implements OnInit {
   }
 
 
+  /** Asks the photo once for the whole widget and remembers the answer for 24 hours (utils/photo-cache). */
   checkImageExists(imageUrl, callBack) {
-    var imageData = new Image();
-    imageData.onload = function () {
-      callBack(true);
-    };
-    imageData.onerror = function () {
-      callBack(false);
-    };
-    imageData.src = imageUrl;
+    resolvePhoto(imageUrl).then(callBack);
   }
 
 }
