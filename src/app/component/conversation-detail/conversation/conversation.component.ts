@@ -29,7 +29,7 @@ import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { AppConfigService } from 'src/app/providers/app-config.service';
 import { StarRatingWidgetService } from 'src/app/providers/star-rating-widget.service';
-import { Globals } from 'src/app/utils/globals';
+import { Globals, isVoiceAutoStartOn } from 'src/app/utils/globals';
 import { AppStorageService } from 'src/chat21-core/providers/abstract/app-storage.service';
 import { ArchivedConversationsHandlerService } from 'src/chat21-core/providers/abstract/archivedconversations-handler.service';
 import { ConversationHandlerBuilderService } from 'src/chat21-core/providers/abstract/conversation-handler-builder.service';
@@ -307,7 +307,6 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
       'CAROUSEL_NEXT',
       'CAROUSEL_LABEL',
       'CAROUSEL_SLIDE_LABEL',
-<<<<<<< HEAD
       'MESSAGE_SENDER_YOU',
       'LABEL_WRITING',
       'IMAGE_NOT_AVAILABLE',
@@ -315,10 +314,8 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
       'MESSAGE_STATUS_SENT',
       'MESSAGE_STATUS_DELIVERED',
       'ATTACHMENTS_LABEL',
-      'CLOSE'
-=======
+      'CLOSE',
       'VOICE_TRANSCRIBED'
->>>>>>> features-2612/generative-ui-v2
     ];
 
     const keysPreview= [
@@ -1525,6 +1522,11 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
     if (changed) this.keepLastMessageVisibleOnVoiceLayoutChange()
   }
   /** CALLED BY: conv-footer when connecting state changes */
+  /** v2 voiceAutoStart: the single conversation opens already in voice mode (see isVoiceAutoStartOn) */
+  get voiceAutoStartOn(): boolean {
+    return isVoiceAutoStartOn(this.g);
+  }
+
   /** v2 immersive voice mode: the sphere screen is on while the voice session is (connecting included) */
   get isVoiceImmersive(): boolean {
     return this.g?.voiceLayout === 'immersive' && !!this.g?.showAudioStreamFooterButton

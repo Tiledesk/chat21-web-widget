@@ -642,6 +642,10 @@ export class GlobalSettingsService {
                     if (variables.hasOwnProperty('voiceLayout')) {
                         globals['voiceLayout'] = toVoiceLayout(variables['voiceLayout']);
                     }
+                    // v2 voice: the single conversation starts in voice mode; off unless exactly true
+                    if (variables.hasOwnProperty('voiceAutoStart')) {
+                        globals['voiceAutoStart'] = variables['voiceAutoStart'] === true || stringToBoolean(variables['voiceAutoStart']) === true;
+                    }
                     
                 }
             }
@@ -989,6 +993,10 @@ export class GlobalSettingsService {
         TEMP = tiledeskSettings['voiceLayout'];
         if (TEMP !== undefined) {
             globals.voiceLayout = toVoiceLayout(TEMP);
+        }
+        TEMP = tiledeskSettings['voiceAutoStart'];
+        if (TEMP !== undefined) {
+            globals.voiceAutoStart = (TEMP === true) ? true : false;
         }
         TEMP = tiledeskSettings['suggestedQuestions'];
         if (TEMP !== undefined) {
@@ -1401,6 +1409,10 @@ export class GlobalSettingsService {
         TEMP = el.nativeElement.getAttribute('voiceLayout');
         if (TEMP !== null) {
             this.globals.voiceLayout = toVoiceLayout(TEMP);
+        }
+        TEMP = el.nativeElement.getAttribute('voiceAutoStart');
+        if (TEMP !== null) {
+            this.globals.voiceAutoStart = (stringToBoolean(TEMP) === true) ? true : false;
         }
         // TEMP = el.nativeElement.getAttribute('privacyField');
         // if (TEMP !== null) {
@@ -1818,6 +1830,11 @@ export class GlobalSettingsService {
         TEMP = getParameterByName(windowContext, 'tiledesk_voiceLayout');
         if (TEMP) {
             globals.voiceLayout = toVoiceLayout(TEMP);
+        }
+
+        TEMP = getParameterByName(windowContext, 'tiledesk_voiceAutoStart');
+        if (TEMP) {
+            globals.voiceAutoStart = (stringToBoolean(TEMP) === true) ? true : false;
         }
 
         // TEMP = getParameterByName(windowContext, 'tiledesk_privacyField');

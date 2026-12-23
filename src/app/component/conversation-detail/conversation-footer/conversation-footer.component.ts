@@ -1,4 +1,4 @@
-import { Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges, ViewChild, ViewContainerRef, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges, ViewChild, ViewContainerRef, ChangeDetectionStrategy, inject } from '@angular/core';
 import { error } from 'console';
 import { FILE_SIZE_LIMIT, LOCALSTORAGE_KEYS, MAX_ATTACHMENTS } from 'src/app/utils/constants';
 import { Globals } from 'src/app/utils/globals';
@@ -23,6 +23,7 @@ import { translatedLabel } from 'src/app/utils/utils';
 import { voiceLabel, voiceStatusText } from 'src/app/utils/voice-labels';
 import { VoiceStreamingSessionConfig } from 'src/app/providers/voice/voice-streaming.types';
 import { TtsAudioPlaybackCoordinator } from 'src/app/providers/tts-audio-playback-coordinator.service';
+import { VoiceAutoStartService } from 'src/app/providers/voice/voice-auto-start.service';
 import { TiledeskAuthService } from 'src/chat21-core/providers/tiledesk/tiledesk-auth.service';
 import { AppStorageService } from 'src/chat21-core/providers/abstract/app-storage.service';
 
@@ -49,6 +50,8 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
   @Input() showAudioStreamFooterButton: boolean;
   /** v2 voice mode: 'compact' (wave and transcript in the composer) or 'immersive' (the conversation shows the sphere) */
   @Input() voiceLayout: VoiceLayout = 'compact';
+  /** v2 voiceAutoStart: every conversation opened here starts in voice mode, as if the voice button were pressed */
+  @Input() voiceAutoStart = false;
   // @Input() showContinueConversationButton: boolean;
   @Input() closeChatInConversation: boolean;
   @Input() isConversationArchived: boolean;
@@ -120,6 +123,8 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
   isStreamAudioConnecting = false;
   /** True while the bot's TTS audio is playing — mic segments are suppressed, spectrum turns grey. */
   isBotSpeaking = false;
+  private readonly voiceAutoStartService = inject(VoiceAutoStartService);
+
   /** Sottoscrizione ai segmenti audio (VAD → WebM) dal {@link VoiceService}. */
   private voiceAudioSubscription?: Subscription;
   /** Sottoscrizione a `transcript` finale dalla WSS. */
@@ -205,7 +210,11 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
       this.isStreamAudioActive = false;
       this.syncMicrophoneInUse();
       this.ttsPlayback.cancelAll();
-      void this.stopVoice();
+      const stopped = this.stopVoice();
+      if (this.voiceAutoStart) {
+        const conversationWith = this.conversationWith;
+        void stopped.then(() => this.autoStartVoice(conversationWith), () => this.autoStartVoice(conversationWith));
+      }
     }
     if(changes['hideTextReply'] && changes['hideTextReply'].currentValue !== undefined){
       this.restoreTextArea();
@@ -896,6 +905,27 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
         // restore the text area
         // this.restoreTextArea();
       }
+    }
+  }
+
+  /**
+   * voiceAutoStart: opens the voice session of the conversation without a press on the voice button (same path
+   * as the button). Always tells the {@link VoiceAutoStartService} it is done, so the first message of a new
+   * conversation, waiting for it, leaves.
+   */
+  private async autoStartVoice(conversationWith: string) {
+    try {
+      const canStart = !!conversationWith && conversationWith === this.conversationWith
+        && this.showAudioStreamFooterButton === true && !this.isConversationArchived && !this.hideTextAreaContent
+        && !this.isStreamAudioActive && !this.isStreamAudioConnecting;
+      this.logger.log('[CONV-FOOTER] autoStartVoice', { conversationWith, canStart });
+      if (canStart) {
+        await this.onStreamPressed(new Event('voice-auto-start'));
+      }
+    } catch (e) {
+      this.logger.error('[CONV-FOOTER] autoStartVoice failed', e);
+    } finally {
+      this.voiceAutoStartService.settle(conversationWith);
     }
   }
 

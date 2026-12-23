@@ -1167,6 +1167,19 @@
             window.Tiledesk('restart')
         }
 
+        // v2 voiceAutoStart: the single conversation opens already in voice mode, first message included;
+        // needs singleConversation and the voice button (showAudioStreamFooterButton), turned on here too
+        function onClickVoiceAutoStart(){
+            let status = stringToBoolean(document.querySelector('input[name="voiceAutoStart"]:checked').value)
+            window.tiledeskSettings['voiceAutoStart'] = status
+            if (status) {
+                window.tiledeskSettings['singleConversation'] = true
+                window.tiledeskSettings['showAudioStreamFooterButton'] = true
+            }
+            console.log('onClickVoiceAutoStart:', window.tiledeskSettings)
+            window.Tiledesk('restart')
+        }
+
         function onClickLauncherWidth(){
             let text = document.getElementById('launcherWidth').value
             text === ""? text= 60 : text //set default value if user not write a value
@@ -1750,6 +1763,14 @@
 </head>
 
 <body class="website white" >
+    <!-- link to the new test bench (index-dev2.html), same project id -->
+    <a id="td-link-dev2" href="./index-dev2.html" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:1000000;background:#0056BA;color:#fff;font:600 13px/1 system-ui,-apple-system,'Segoe UI',sans-serif;padding:8px 14px;border-radius:999px;text-decoration:none">Banco di prova con tutti i parametri (index-dev2) &rarr;</a>
+    <script>
+        (function () {
+            var pid = new URL(window.location.href).searchParams.get('tiledesk_projectid');
+            if (pid) { document.getElementById('td-link-dev2').href = './index-dev2.html?tiledesk_projectid=' + encodeURIComponent(pid); }
+        })();
+    </script>
     <!-- <div id="preloader">
         <div class="logo"></div>
     </div> -->
@@ -2207,6 +2228,17 @@
                             </div>
                             <div class="col-md-2">
                                 <button class="btn btn-light" onclick="onClickVoiceLayout()">Test this setting <i class="fa fa-magic" aria-hidden="true"></i></button>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-5 formElement"><span><em><strong>voiceAutoStart</strong></em></span></div>
+                            <div class="col-md-5">
+                                <input class="form-check-input" type="radio" name="voiceAutoStart" value="true" id="voiceAutoStartTrue"><label>True</label>
+                                <input class="form-check-input" type="radio" name="voiceAutoStart" value="false" checked><label>False</label>
+                                <script>if (window.tiledeskSettings.voiceAutoStart === true) { document.getElementById('voiceAutoStartTrue').checked = true; }</script>
+                            </div>
+                            <div class="col-md-2">
+                                <button class="btn btn-light" onclick="onClickVoiceAutoStart()">Test this setting <i class="fa fa-magic" aria-hidden="true"></i></button>
                             </div>
                         </div>
                         <div class="row">

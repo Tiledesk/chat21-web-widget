@@ -1,0 +1,1829 @@
+{
+  "_about": "Parametri configurabili del widget Tiledesk, letti da index-dev2.html (un controllo ciascuno). sources: da quali canali è letto il parametro: dashboard = configurazione del widget del progetto, settings = window.tiledeskSettings, attribute = attributo dell'elemento chat-root, url = nome del parametro URL (null se non letto dall'URL). Ricavato da src/app/utils/globals.ts e src/app/providers/global-settings.service.ts; va tenuto allineato quando si aggiunge un parametro.",
+  "params": [
+    {
+      "name": "projectid",
+      "group": "identity",
+      "type": "string",
+      "default": "",
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_projectid"
+      },
+      "since": null,
+      "description": "L'id del progetto Tiledesk (Dashboard > Widget). Obbligatorio.",
+      "notes": "Letto per primo in setProjectId: tiledeskSettings, poi attributo, poi URL (vince l'ultimo). Per questo id viene caricata la configurazione del widget dal server."
+    },
+    {
+      "name": "departmentID",
+      "group": "identity",
+      "type": "string",
+      "default": null,
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_departmentID"
+      },
+      "since": null,
+      "description": "Avvia le conversazioni in questo dipartimento e salta la scelta del dipartimento.",
+      "notes": "Ignorato (riportato a null) se nessun dipartimento del progetto ha questo _id."
+    },
+    {
+      "name": "lang",
+      "group": "identity",
+      "type": "string",
+      "default": null,
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_lang"
+      },
+      "since": null,
+      "description": "Forza la lingua del widget (es. it, en, es, fr). Vuoto: lingua del browser, in mancanza en.",
+      "notes": "Il valore da URL passa per stringToBoolean: 'true'/'yes'/'1' diventano true, 'false'/'no'/'0' diventano false."
+    },
+    {
+      "name": "userFullname",
+      "group": "identity",
+      "type": "string",
+      "default": "",
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_userFullname"
+      },
+      "since": null,
+      "description": "Nome completo del visitatore.",
+      "notes": "Se non passato, si usa il nome dell'utente Tiledesk autenticato."
+    },
+    {
+      "name": "userEmail",
+      "group": "identity",
+      "type": "string",
+      "default": "",
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_userEmail"
+      },
+      "since": null,
+      "description": "Indirizzo email del visitatore.",
+      "notes": "Se non passato, si usa l'email dell'utente Tiledesk autenticato."
+    },
+    {
+      "name": "jwt",
+      "group": "identity",
+      "type": "string",
+      "default": null,
+      "sources": {
+        "dashboard": false,
+        "settings": false,
+        "attribute": false,
+        "url": "tiledesk_jwt"
+      },
+      "since": null,
+      "description": "JWT Tiledesk di custom auth: il visitatore accede con questo token invece che come anonimo.",
+      "notes": "Solo URL. Sostituisce il token salvato se diverso. Con jwt, un token rifiutato dal server non viene recuperato come nuovo visitatore anonimo."
+    },
+    {
+      "name": "customAttributes",
+      "group": "identity",
+      "type": "json",
+      "default": null,
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": false,
+        "url": "tiledesk_customAttributes"
+      },
+      "since": null,
+      "description": "Oggetto personalizzato aggiunto come attributes.payload delle nuove conversazioni; userFullname/userEmail al suo interno aggiornano i dati del visitatore.",
+      "notes": "Il valore da URL passa per JSON.parse (un JSON non valido genera un errore)."
+    },
+    {
+      "name": "persistence",
+      "group": "identity",
+      "type": "enum",
+      "values": [
+        "local",
+        "session"
+      ],
+      "default": "local",
+      "sources": {
+        "dashboard": false,
+        "settings": false,
+        "attribute": false,
+        "url": "tiledesk_persistence"
+      },
+      "since": null,
+      "description": "Come persiste lo stato di autenticazione: local (fino al logout) o session (solo la scheda corrente).",
+      "notes": "tiledeskSettings.persistence è letto in setMainParametersFromSettings ma subito sovrascritto da authPersistence della config dell'app; ha effetto solo il valore da URL."
+    },
+    {
+      "name": "open",
+      "group": "behaviour",
+      "type": "boolean",
+      "default": false,
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_open"
+      },
+      "since": null,
+      "description": "Apre automaticamente la finestra della chat al caricamento del widget.",
+      "notes": "Campo isOpen di Globals. Alias deprecato isOpen (tiledeskSettings.isOpen, attributo isOpen, URL tiledesk_isOpen); 'open' è letto dopo e vince. Settings: solo true esatto. Attributo: getAttribute restituisce una stringa confrontata con === true, quindi qualsiasi valore dell'attributo imposta false."
+    },
+    {
+      "name": "autoStart",
+      "group": "behaviour",
+      "type": "boolean",
+      "default": false,
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_autoStart"
+      },
+      "since": null,
+      "description": "Avvia autenticazione e interfaccia al caricamento.",
+      "notes": "Settings: solo true esatto. Attributo: getAttribute restituisce una stringa confrontata con === true, quindi qualsiasi valore dell'attributo imposta false."
+    },
+    {
+      "name": "startHidden",
+      "group": "behaviour",
+      "type": "boolean",
+      "default": false,
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_startHidden"
+      },
+      "since": null,
+      "description": "Carica il widget nascosto; mostralo poi con window.Tiledesk('show').",
+      "notes": "Settings: solo true esatto. Attributo: getAttribute restituisce una stringa confrontata con === true, quindi qualsiasi valore dell'attributo imposta false."
+    },
+    {
+      "name": "isShown",
+      "group": "behaviour",
+      "type": "boolean",
+      "default": true,
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_isShown"
+      },
+      "since": null,
+      "description": "Mostra o nasconde l'intero widget (launcher compreso).",
+      "notes": "Settings: solo true esatto, qualsiasi altro valore lo nasconde. Attributo: getAttribute restituisce una stringa confrontata con === true, quindi qualsiasi valore dell'attributo imposta false."
+    },
+    {
+      "name": "singleConversation",
+      "group": "behaviour",
+      "type": "boolean",
+      "default": false,
+      "sources": {
+        "dashboard": true,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_singleConversation"
+      },
+      "since": null,
+      "description": "Modalità conversazione singola: niente home, il launcher apre direttamente l'unica conversazione.",
+      "notes": "Forzato a true da embed. Settings: solo true esatto. Attributo: getAttribute restituisce una stringa confrontata con === true, quindi qualsiasi valore dell'attributo imposta false."
+    },
+    {
+      "name": "restartConversation",
+      "group": "behaviour",
+      "type": "boolean",
+      "default": false,
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_restartConversation"
+      },
+      "since": null,
+      "description": "Con singleConversation, avvia sempre una nuova conversazione invece di riprendere l'ultima.",
+      "notes": "Efficace solo con singleConversation. Settings: solo true esatto. Attributo: getAttribute restituisce una stringa confrontata con === true, quindi qualsiasi valore dell'attributo imposta false."
+    },
+    {
+      "name": "filterByRequester",
+      "group": "behaviour",
+      "type": "boolean",
+      "default": false,
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_filterByRequester"
+      },
+      "since": null,
+      "description": "Mostra solo le conversazioni il cui attributes.requester_id è l'utente corrente.",
+      "notes": "Letto due volte da tiledeskSettings (parametri principali e settings). Attributo: getAttribute restituisce una stringa confrontata con === true, quindi qualsiasi valore dell'attributo imposta false."
+    },
+    {
+      "name": "soundEnabled",
+      "group": "behaviour",
+      "type": "boolean",
+      "default": true,
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_soundEnabled"
+      },
+      "since": null,
+      "description": "Riproduce il suono dei nuovi messaggi.",
+      "notes": "Valore di settings assegnato così com'è (nessun controllo booleano); attributo assegnato come stringa grezza (qualsiasi valore è truthy)."
+    },
+    {
+      "name": "displayOnDesktop",
+      "group": "behaviour",
+      "type": "boolean",
+      "default": true,
+      "sources": {
+        "dashboard": true,
+        "settings": true,
+        "attribute": false,
+        "url": null
+      },
+      "since": null,
+      "description": "Mostra il widget su desktop.",
+      "notes": "Settings: solo true esatto."
+    },
+    {
+      "name": "displayOnMobile",
+      "group": "behaviour",
+      "type": "boolean",
+      "default": true,
+      "sources": {
+        "dashboard": true,
+        "settings": true,
+        "attribute": false,
+        "url": null
+      },
+      "since": null,
+      "description": "Mostra il widget su mobile.",
+      "notes": "Settings: solo true esatto."
+    },
+    {
+      "name": "onPageChangeVisibilityDesktop",
+      "group": "behaviour",
+      "type": "enum",
+      "values": [
+        "open",
+        "close",
+        "last"
+      ],
+      "default": "close",
+      "sources": {
+        "dashboard": true,
+        "settings": true,
+        "attribute": false,
+        "url": null
+      },
+      "since": null,
+      "description": "Stato del widget su desktop quando il visitatore cambia pagina: open, close o last (com'era).",
+      "notes": "Forzato a open da embed. Valore non validato."
+    },
+    {
+      "name": "onPageChangeVisibilityMobile",
+      "group": "behaviour",
+      "type": "enum",
+      "values": [
+        "open",
+        "close",
+        "last"
+      ],
+      "default": "close",
+      "sources": {
+        "dashboard": true,
+        "settings": true,
+        "attribute": false,
+        "url": null
+      },
+      "since": null,
+      "description": "Stato del widget su mobile quando il visitatore cambia pagina: open, close o last.",
+      "notes": "Forzato a open da embed. Valore non validato."
+    },
+    {
+      "name": "allowedOnSpecificUrl",
+      "group": "behaviour",
+      "type": "boolean",
+      "default": false,
+      "sources": {
+        "dashboard": true,
+        "settings": false,
+        "attribute": false,
+        "url": null
+      },
+      "since": null,
+      "description": "Carica il widget solo nelle pagine elencate in allowedOnSpecificUrlList.",
+      "notes": "Solo Dashboard. Con la lista vuota il widget si carica ovunque."
+    },
+    {
+      "name": "allowedOnSpecificUrlList",
+      "group": "behaviour",
+      "type": "array",
+      "default": [],
+      "sources": {
+        "dashboard": true,
+        "settings": false,
+        "attribute": false,
+        "url": null
+      },
+      "since": null,
+      "description": "Pattern di URL (con jolly *) delle pagine in cui il widget può caricarsi.",
+      "notes": "Solo Dashboard. Confrontati con l'intero location.href (^pattern$)."
+    },
+    {
+      "name": "disconnetTime",
+      "group": "advanced",
+      "type": "number",
+      "default": 0,
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_disconnetTime"
+      },
+      "since": null,
+      "description": "Secondi dopo i quali il widget si disconnette dal messaging (0 = mai).",
+      "notes": "Scritto 'disconnetTime'. URL tramite stringToNumber ('false' -> 0)."
+    },
+    {
+      "name": "startFromHome",
+      "group": "home",
+      "type": "boolean",
+      "default": true,
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_startFromHome"
+      },
+      "since": null,
+      "description": "Apre sulla home; false apre direttamente una nuova conversazione.",
+      "notes": "Settings: solo true esatto. Attributo: getAttribute restituisce una stringa confrontata con === true, quindi qualsiasi valore dell'attributo imposta false."
+    },
+    {
+      "name": "welcomeTitle",
+      "group": "home",
+      "type": "string",
+      "default": null,
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_welcomeTitle"
+      },
+      "since": null,
+      "description": "Titolo di benvenuto nella home.",
+      "notes": "Vuoto: etichetta tradotta WELCOME_TITLE. Il valore da URL passa per stringToBoolean: 'true'/'yes'/'1' diventano true, 'false'/'no'/'0' diventano false."
+    },
+    {
+      "name": "welcomeMsg",
+      "group": "home",
+      "type": "string",
+      "default": null,
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_welcomeMsg"
+      },
+      "since": null,
+      "description": "Messaggio di benvenuto nella home.",
+      "notes": "Vuoto: etichetta tradotta WELCOME_MSG. Il valore da URL passa per stringToBoolean: 'true'/'yes'/'1' diventano true, 'false'/'no'/'0' diventano false."
+    },
+    {
+      "name": "showAllConversations",
+      "group": "home",
+      "type": "boolean",
+      "default": true,
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_showAllConversations"
+      },
+      "since": null,
+      "description": "Mostra le conversazioni precedenti nella home.",
+      "notes": "Letto due volte da tiledeskSettings. Settings: solo true esatto. Attributo: getAttribute restituisce una stringa confrontata con === true, quindi qualsiasi valore dell'attributo imposta false."
+    },
+    {
+      "name": "showSuggestedQuestions",
+      "group": "home",
+      "type": "boolean",
+      "default": false,
+      "sources": {
+        "dashboard": true,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_showSuggestedQuestions"
+      },
+      "since": "v2",
+      "description": "Domande suggerite nella home sotto \"Nuova conversazione\"; una domanda scelta avvia una nuova conversazione come primo messaggio.",
+      "notes": "Mostrate solo se suggestedQuestions non è vuoto. Dashboard/attributo/URL: true o 'true'/'yes'/'1'; settings: solo true esatto."
+    },
+    {
+      "name": "suggestedQuestions",
+      "group": "home",
+      "type": "array",
+      "default": [],
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": false,
+        "url": null
+      },
+      "since": "v2",
+      "description": "Le domande per showSuggestedQuestions, come array di stringhe. Provvisorio.",
+      "notes": "Solo tiledeskSettings. cleanSuggestedQuestions: scarta non-stringhe, testi vuoti e duplicati, applica trim, massimo 12; un non-array dà []."
+    },
+    {
+      "name": "showWaitTime",
+      "group": "home",
+      "type": "boolean",
+      "default": true,
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": false,
+        "url": "tiledesk_showWaitTime"
+      },
+      "since": null,
+      "description": "Mostra il tempo di risposta previsto del team.",
+      "notes": "Settings: solo true esatto."
+    },
+    {
+      "name": "dynamicWaitTimeReply",
+      "group": "home",
+      "type": "boolean",
+      "default": true,
+      "sources": {
+        "dashboard": true,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_dynamicWaitTimeReply"
+      },
+      "since": null,
+      "description": "Mostra il tempo medio di risposta reale del team; false mostra sempre il testo generico WAITING_TIME_NOT_FOUND.",
+      "notes": "Ogni fonte usa stringToBoolean (una stringa non booleana resta stringa)."
+    },
+    {
+      "name": "showAvailableAgents",
+      "group": "home",
+      "type": "boolean",
+      "default": true,
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": false,
+        "url": "tiledesk_showAvailableAgents"
+      },
+      "since": null,
+      "description": "Mostra gli avatar degli operatori disponibili.",
+      "notes": "Settings: solo true esatto."
+    },
+    {
+      "name": "showLogoutOption",
+      "group": "home",
+      "type": "boolean",
+      "default": false,
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": false,
+        "url": "tiledesk_showLogoutOption"
+      },
+      "since": null,
+      "description": "Mostra l'opzione di logout nel menu.",
+      "notes": "Settings: solo true esatto."
+    },
+    {
+      "name": "hideSettings",
+      "group": "home",
+      "type": "boolean",
+      "default": false,
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_hideSettings"
+      },
+      "since": null,
+      "description": "Nasconde il menu opzioni nella home.",
+      "notes": "Attributo assegnato come stringa grezza (qualsiasi valore, anche 'false', è truthy)."
+    },
+    {
+      "name": "hideHeaderConversation",
+      "group": "conversation",
+      "type": "boolean",
+      "default": false,
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": false,
+        "url": "tiledesk_hideHeaderConversation"
+      },
+      "since": null,
+      "description": "Nasconde l'header della conversazione.",
+      "notes": "Forzato a true da embed. Settings: solo true esatto."
+    },
+    {
+      "name": "hideHeaderCloseButton",
+      "group": "conversation",
+      "type": "boolean",
+      "default": false,
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": false,
+        "url": "tiledesk_hideHeaderCloseButton"
+      },
+      "since": null,
+      "description": "Nasconde il pulsante di chiusura nell'header del widget.",
+      "notes": "Settings: solo true esatto."
+    },
+    {
+      "name": "hideHeaderConversationOptionsMenu",
+      "group": "conversation",
+      "type": "boolean",
+      "default": false,
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_hideHeaderConversationOptionsMenu"
+      },
+      "since": null,
+      "description": "Nasconde il menu opzioni nell'header della conversazione.",
+      "notes": "Attributo assegnato come stringa grezza (qualsiasi valore è truthy)."
+    },
+    {
+      "name": "hideCloseConversationOptionMenu",
+      "group": "conversation",
+      "type": "boolean",
+      "default": false,
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_hideCloseConversationOptionMenu"
+      },
+      "since": null,
+      "description": "Nasconde la voce \"chiudi conversazione\" del menu opzioni dell'header.",
+      "notes": "Attributo assegnato come stringa grezza (qualsiasi valore è truthy)."
+    },
+    {
+      "name": "closeChatInConversation",
+      "group": "conversation",
+      "type": "boolean",
+      "default": false,
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": false,
+        "url": "tiledesk_closeChatInConversation"
+      },
+      "since": null,
+      "description": "Mostra un'azione \"chiudi chat\" nel footer della conversazione.",
+      "notes": "Settings: solo true esatto."
+    },
+    {
+      "name": "openExternalLinkButton",
+      "group": "conversation",
+      "type": "boolean",
+      "default": true,
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_openExternalLinkButton"
+      },
+      "since": null,
+      "description": "Mostra il pulsante che apre la conversazione in una nuova finestra.",
+      "notes": "Valore di settings assegnato così com'è; attributo come stringa grezza (qualsiasi valore è truthy)."
+    },
+    {
+      "name": "allowTranscriptDownload",
+      "group": "conversation",
+      "type": "boolean",
+      "default": false,
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": false,
+        "url": "tiledesk_allowTranscriptDownload"
+      },
+      "since": null,
+      "description": "Permette al visitatore di scaricare la trascrizione quando la conversazione è chiusa.",
+      "notes": "Settings: solo true esatto."
+    },
+    {
+      "name": "allowReopen",
+      "group": "conversation",
+      "type": "boolean",
+      "default": false,
+      "sources": {
+        "dashboard": true,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_allowReopen"
+      },
+      "since": null,
+      "description": "Permette al visitatore di riaprire una conversazione chiusa.",
+      "notes": "Se true, aggiunge CHAT_CLOSED a showInfoMessage. Valore della Dashboard assegnato così com'è; settings solo true esatto; attributo stringa grezza (qualsiasi valore truthy)."
+    },
+    {
+      "name": "showInfoMessage",
+      "group": "conversation",
+      "type": "string",
+      "default": "MEMBER_JOINED_GROUP",
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_showInfoMessage"
+      },
+      "since": null,
+      "description": "Messaggi informativi mostrati come bubble nella conversazione (es. MEMBER_JOINED_GROUP, CHAT_CLOSED).",
+      "notes": "Stringa separata da virgole (es. \"MEMBER_JOINED_GROUP,CHAT_CLOSED\"); un array in tiledeskSettings genera un errore."
+    },
+    {
+      "name": "typingLocation",
+      "group": "conversation",
+      "type": "enum",
+      "values": [
+        "content",
+        "header"
+      ],
+      "default": "content",
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_typingLocation"
+      },
+      "since": null,
+      "description": "Dove compare l'indicatore di scrittura.",
+      "notes": "Valore non validato."
+    },
+    {
+      "name": "participants",
+      "group": "conversation",
+      "type": "string",
+      "default": "",
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_participants"
+      },
+      "since": null,
+      "description": "Bot/operatori (id) con cui parlare direttamente nelle nuove conversazioni.",
+      "notes": "Stringa di id separati da virgole; un array in tiledeskSettings genera un errore."
+    },
+    {
+      "name": "hiddenMessage",
+      "group": "conversation",
+      "type": "string",
+      "default": null,
+      "sources": {
+        "dashboard": false,
+        "settings": false,
+        "attribute": false,
+        "url": "tiledesk_hiddenMessage"
+      },
+      "since": null,
+      "description": "Primo messaggio nascosto inviato all'avvio di una nuova conversazione (crea la richiesta via /messages).",
+      "notes": "Solo URL; impostato anche da window.Tiledesk('startConversation', text). Con esso, onNewConversation non fa POST /events e voiceAutoStart non attende."
+    },
+    {
+      "name": "showEmojiFooterButton",
+      "group": "composer",
+      "type": "boolean",
+      "default": true,
+      "sources": {
+        "dashboard": true,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_showEmojiFooterButton"
+      },
+      "since": null,
+      "description": "Mostra il pulsante emoji nel composer.",
+      "notes": "Settings: solo true esatto. Attributo: getAttribute restituisce una stringa confrontata con === true, quindi qualsiasi valore dell'attributo imposta false."
+    },
+    {
+      "name": "showAttachmentFooterButton",
+      "group": "composer",
+      "type": "boolean",
+      "default": true,
+      "sources": {
+        "dashboard": true,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_showAttachmentFooterButton"
+      },
+      "since": null,
+      "description": "Mostra il pulsante allegati nel composer.",
+      "notes": "Settings: solo true esatto. Attributo: getAttribute restituisce una stringa confrontata con === true, quindi qualsiasi valore dell'attributo imposta false."
+    },
+    {
+      "name": "showAudioRecorderFooterButton",
+      "group": "composer",
+      "type": "boolean",
+      "default": true,
+      "sources": {
+        "dashboard": true,
+        "settings": true,
+        "attribute": true,
+        "url": null
+      },
+      "since": null,
+      "description": "Mostra il pulsante di registrazione dei messaggi vocali nel composer.",
+      "notes": "Non letto dall'URL. Settings: solo true esatto. Attributo: getAttribute restituisce una stringa confrontata con === true, quindi qualsiasi valore dell'attributo imposta false."
+    },
+    {
+      "name": "fileUploadAccept",
+      "group": "composer",
+      "type": "string",
+      "default": ".jpg,.jpeg,.png,.gif,.pdf,.txt",
+      "sources": {
+        "dashboard": true,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_fileUploadAccept"
+      },
+      "since": null,
+      "description": "Tipi di file che il visitatore può allegare (lista accept).",
+      "notes": "Dashboard: fileUploadAccept o allowedUploadExtentions (vince il secondo). Default cambiato su questo branch (prima image/*,.pdf,.txt,.mp3,.xls,.xlsx) per allinearlo a tiledesk-server."
+    },
+    {
+      "name": "showAudioStreamFooterButton",
+      "group": "voice",
+      "type": "boolean",
+      "default": false,
+      "sources": {
+        "dashboard": true,
+        "settings": true,
+        "attribute": false,
+        "url": "tiledesk_showAudioStreamFooterButton"
+      },
+      "since": null,
+      "description": "Mostra il pulsante voce (stream audio in tempo reale) nel composer; necessario per voiceLayout e voiceAutoStart.",
+      "notes": "Non letto dall'attributo. Settings: solo true esatto."
+    },
+    {
+      "name": "voiceLayout",
+      "group": "voice",
+      "type": "enum",
+      "values": [
+        "compact",
+        "immersive"
+      ],
+      "default": "compact",
+      "sources": {
+        "dashboard": true,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_voiceLayout"
+      },
+      "since": "v2",
+      "description": "Aspetto della modalità voce: compact (nel composer) o immersive (sfera di particelle su una schermata dedicata).",
+      "notes": "toVoiceLayout: qualsiasi valore diverso da 'immersive' (ignorando maiuscole e spazi) è compact."
+    },
+    {
+      "name": "voiceAutoStart",
+      "group": "voice",
+      "type": "boolean",
+      "default": false,
+      "sources": {
+        "dashboard": true,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_voiceAutoStart"
+      },
+      "since": "v2",
+      "description": "La conversazione singola si apre già in modalità voce; il suo primo messaggio va al bot con voice_mode true.",
+      "notes": "Solo con singleConversation e showAudioStreamFooterButton (isVoiceAutoStartOn). Dashboard/attributo/URL: true o 'true'/'yes'/'1'; settings solo true esatto. Attende al massimo 15 s la sessione vocale."
+    },
+    {
+      "name": "keyboardSoundVolume",
+      "group": "voice",
+      "type": "number",
+      "default": 0.0,
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_keyboardSoundVolume"
+      },
+      "since": null,
+      "description": "Volume (0.0-1.0) del suono di digitazione della tastiera durante le sessioni vocali.",
+      "notes": "Numero tramite + unario."
+    },
+    {
+      "name": "keyboardSoundFile",
+      "group": "voice",
+      "type": "url",
+      "default": "keyboard.mp3",
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_keyboardSoundFile"
+      },
+      "since": null,
+      "description": "Suono di digitazione della tastiera: un nome di file in assets/sounds/ o un URL http(s) assoluto.",
+      "notes": null
+    },
+    {
+      "name": "themeColor",
+      "group": "appearance",
+      "type": "color",
+      "default": "#0056BA",
+      "sources": {
+        "dashboard": true,
+        "settings": true,
+        "attribute": false,
+        "url": "tiledesk_themeColor"
+      },
+      "since": null,
+      "description": "Colore principale (header, launcher, accenti). Hex o rgb().",
+      "notes": "Imposta anche bubbleSentBackground, buttonTextColor, buttonHoverBackgroundColor; Dashboard e settings anche bubbleSentTextColor (invertito), l'URL no. Non letto dall'attributo. Default cambiato su questo branch (prima #2a6ac1). I colori sono convertiti in rgba(); dopo tutte le fonti, replaceLegacyDefaultColors converte i vecchi colori di default in quelli v2. Globals memorizza il default come rgba(), es. #0056BA -> rgba(0,86,186,1)."
+    },
+    {
+      "name": "themeColorOpacity",
+      "group": "appearance",
+      "type": "number",
+      "default": 100,
+      "sources": {
+        "dashboard": true,
+        "settings": true,
+        "attribute": false,
+        "url": "tiledesk_themeColorOpacity"
+      },
+      "since": null,
+      "description": "Opacità (0-100) del secondo stop del gradiente dell'header.",
+      "notes": "Settings/URL tramite + unario. Non letto dall'attributo."
+    },
+    {
+      "name": "themeForegroundColor",
+      "group": "appearance",
+      "type": "color",
+      "default": "#ffffff",
+      "sources": {
+        "dashboard": true,
+        "settings": true,
+        "attribute": false,
+        "url": "tiledesk_themeForegroundColor"
+      },
+      "since": null,
+      "description": "Colore di testo e icone sul colore principale.",
+      "notes": "L'URL imposta anche bubbleSentTextColor (settings e Dashboard no). Se personalizzato, sostituisce il foreground calcolato dalla luminanza di themeColor. I colori sono convertiti in rgba(); dopo tutte le fonti, replaceLegacyDefaultColors converte i vecchi colori di default in quelli v2. Globals memorizza il default come rgba(), es. #0056BA -> rgba(0,86,186,1)."
+    },
+    {
+      "name": "bubbleSentBackground",
+      "group": "appearance",
+      "type": "color",
+      "default": "#0056BA",
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": false,
+        "url": "tiledesk_bubbleSentBackground"
+      },
+      "since": null,
+      "description": "Sfondo delle bubble del visitatore.",
+      "notes": "Imposta anche bubbleSentTextColor (invertito), buttonTextColor, buttonHoverBackgroundColor. Reso come gradiente a 135grad. Default cambiato su questo branch. I colori sono convertiti in rgba(); dopo tutte le fonti, replaceLegacyDefaultColors converte i vecchi colori di default in quelli v2. Globals memorizza il default come rgba(), es. #0056BA -> rgba(0,86,186,1)."
+    },
+    {
+      "name": "bubbleSentTextColor",
+      "group": "appearance",
+      "type": "color",
+      "default": "#ffffff",
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": false,
+        "url": "tiledesk_bubbleSentTextColor"
+      },
+      "since": null,
+      "description": "Colore del testo delle bubble del visitatore.",
+      "notes": "I colori sono convertiti in rgba(); dopo tutte le fonti, replaceLegacyDefaultColors converte i vecchi colori di default in quelli v2. Globals memorizza il default come rgba(), es. #0056BA -> rgba(0,86,186,1)."
+    },
+    {
+      "name": "bubbleReceivedBackground",
+      "group": "appearance",
+      "type": "color",
+      "default": "#F4F6FA",
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": false,
+        "url": "tiledesk_bubbleReceivedBackground"
+      },
+      "since": null,
+      "description": "Sfondo delle bubble ricevute.",
+      "notes": "Imposta anche bubbleReceivedTextColor (invertito). Default cambiato su questo branch (prima #f5f5f5). I colori sono convertiti in rgba(); dopo tutte le fonti, replaceLegacyDefaultColors converte i vecchi colori di default in quelli v2. Globals memorizza il default come rgba(), es. #0056BA -> rgba(0,86,186,1)."
+    },
+    {
+      "name": "bubbleReceivedTextColor",
+      "group": "appearance",
+      "type": "color",
+      "default": "#292929",
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": false,
+        "url": "tiledesk_bubbleReceivedTextColor"
+      },
+      "since": null,
+      "description": "Colore del testo delle bubble ricevute.",
+      "notes": "Default cambiato su questo branch (prima #06132b). I colori sono convertiti in rgba(); dopo tutte le fonti, replaceLegacyDefaultColors converte i vecchi colori di default in quelli v2. Globals memorizza il default come rgba(), es. #0056BA -> rgba(0,86,186,1)."
+    },
+    {
+      "name": "buttonBackgroundColor",
+      "group": "appearance",
+      "type": "color",
+      "default": "#ffffff",
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_buttonBackgroundColor"
+      },
+      "since": null,
+      "description": "Sfondo dei pulsanti dei messaggi (pulsanti degli allegati).",
+      "notes": "Settings/URL impostano anche buttonTextColor, buttonHoverBackgroundColor (invertito) e buttonHoverTextColor. Attributo assegnato grezzo (nessuna conversione). Globals memorizza il default come rgba(), es. #0056BA -> rgba(0,86,186,1)."
+    },
+    {
+      "name": "buttonTextColor",
+      "group": "appearance",
+      "type": "color",
+      "default": "#0056BA",
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_buttonTextColor"
+      },
+      "since": null,
+      "description": "Colore del testo dei pulsanti dei messaggi.",
+      "notes": "Settings imposta anche buttonHoverBackgroundColor. Attributo grezzo. Default cambiato su questo branch. Globals memorizza il default come rgba(), es. #0056BA -> rgba(0,86,186,1)."
+    },
+    {
+      "name": "buttonHoverBackgroundColor",
+      "group": "appearance",
+      "type": "color",
+      "default": "#0056BA",
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_buttonHoverBackgroundColor"
+      },
+      "since": null,
+      "description": "Sfondo dei pulsanti dei messaggi al passaggio del mouse.",
+      "notes": "Attributo grezzo. Default cambiato su questo branch. Globals memorizza il default come rgba(), es. #0056BA -> rgba(0,86,186,1)."
+    },
+    {
+      "name": "buttonHoverTextColor",
+      "group": "appearance",
+      "type": "color",
+      "default": "#ffffff",
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_buttonHoverTextColor"
+      },
+      "since": null,
+      "description": "Colore del testo dei pulsanti dei messaggi al passaggio del mouse.",
+      "notes": "Attributo grezzo. Globals memorizza il default come rgba(), es. #0056BA -> rgba(0,86,186,1)."
+    },
+    {
+      "name": "buttonFontSize",
+      "group": "appearance",
+      "type": "string",
+      "default": "15px",
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_buttonFontSize"
+      },
+      "since": null,
+      "description": "Dimensione del carattere dei pulsanti dei messaggi.",
+      "notes": null
+    },
+    {
+      "name": "fontSize",
+      "group": "appearance",
+      "type": "string",
+      "default": "1.4em",
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_fontSize"
+      },
+      "since": null,
+      "description": "Dimensione del carattere dei messaggi.",
+      "notes": null
+    },
+    {
+      "name": "fontFamily",
+      "group": "appearance",
+      "type": "string",
+      "default": "'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_fontFamily"
+      },
+      "since": null,
+      "description": "Famiglia di caratteri del testo del widget.",
+      "notes": "Settings e attributo antepongono il valore allo stack di default; l'URL lo sostituisce. Default cambiato su questo branch (prima Roboto)."
+    },
+    {
+      "name": "fontFamilySource",
+      "group": "appearance",
+      "type": "url",
+      "default": null,
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": null
+      },
+      "since": null,
+      "description": "URL del foglio di stile che carica il font (es. Google Fonts); si usa con fontFamily.",
+      "notes": "Caricato solo se è impostato anche fontFamily."
+    },
+    {
+      "name": "cssSource",
+      "group": "appearance",
+      "type": "url",
+      "default": "",
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": false,
+        "url": null
+      },
+      "since": null,
+      "description": "URL di un file CSS aggiunto per ultimo nell'head, per sovrascrivere gli stili del widget.",
+      "notes": "Solo tiledeskSettings (mai da URL, per scelta)."
+    },
+    {
+      "name": "logoChat",
+      "group": "appearance",
+      "type": "url",
+      "default": "https://widget.tiledesk.com/v2/assets/images/tiledesk_logo_white_small.svg",
+      "sources": {
+        "dashboard": true,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_logoChat"
+      },
+      "since": null,
+      "description": "URL del logo nell'header della home.",
+      "notes": "Il valore da URL passa per stringToBoolean: 'true'/'yes'/'1' diventano true, 'false'/'no'/'0' diventano false."
+    },
+    {
+      "name": "widgetTitle",
+      "group": "appearance",
+      "type": "string",
+      "default": "",
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_widgetTitle"
+      },
+      "since": null,
+      "description": "Titolo nell'header del widget; vuoto usa il nome del progetto.",
+      "notes": "Il valore da URL passa per stringToBoolean: 'true'/'yes'/'1' diventano true, 'false'/'no'/'0' diventano false."
+    },
+    {
+      "name": "poweredBy",
+      "group": "appearance",
+      "type": "string",
+      "default": "<a target='_blank' rel='noopener noreferrer' href='https://www.tiledesk.com/?utm_source=widget'><img src='https://support-pre.tiledesk.com/dashboard/assets/img/logos/tiledesk-solo_logo_new_gray.svg' alt=''/><span>Powered by Tiledesk</span></a>",
+      "sources": {
+        "dashboard": true,
+        "settings": false,
+        "attribute": false,
+        "url": null
+      },
+      "since": null,
+      "description": "HTML del footer \"Powered by\".",
+      "notes": "Solo Dashboard (progetto/brand); svuotato da embed."
+    },
+    {
+      "name": "baloonImage",
+      "group": "appearance",
+      "type": "url",
+      "default": "",
+      "sources": {
+        "dashboard": true,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_baloonImage"
+      },
+      "since": null,
+      "description": "Immagine personalizzata del launcher (URL SVG).",
+      "notes": null
+    },
+    {
+      "name": "baloonShape",
+      "group": "appearance",
+      "type": "string",
+      "default": "50%",
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_baloonShape"
+      },
+      "since": null,
+      "description": "border-radius del launcher (CSS, anche angolo per angolo).",
+      "notes": null
+    },
+    {
+      "name": "align",
+      "group": "position-size",
+      "type": "enum",
+      "values": [
+        "right",
+        "left"
+      ],
+      "default": "",
+      "sources": {
+        "dashboard": true,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_align"
+      },
+      "since": null,
+      "description": "Lato dello schermo: right (default) o left.",
+      "notes": "Il default '' si comporta come right. Dashboard: solo 'left'/'right'. Settings/attributo/URL non validati."
+    },
+    {
+      "name": "marginX",
+      "group": "position-size",
+      "type": "string",
+      "default": "20px",
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_marginX"
+      },
+      "since": null,
+      "description": "Margine laterale (sinistro o destro secondo align) su desktop.",
+      "notes": null
+    },
+    {
+      "name": "marginY",
+      "group": "position-size",
+      "type": "string",
+      "default": "20px",
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_marginY"
+      },
+      "since": null,
+      "description": "Margine inferiore su desktop.",
+      "notes": "Solo un valore in px imposta anche --tiledesk-margin-y (altezza del pannello aperto)."
+    },
+    {
+      "name": "mobileMarginX",
+      "group": "position-size",
+      "type": "string",
+      "default": "0px",
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_mobileMarginX"
+      },
+      "since": null,
+      "description": "Margine laterale su mobile.",
+      "notes": null
+    },
+    {
+      "name": "mobileMarginY",
+      "group": "position-size",
+      "type": "string",
+      "default": "0px",
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_mobileMarginY"
+      },
+      "since": null,
+      "description": "Margine inferiore su mobile.",
+      "notes": null
+    },
+    {
+      "name": "launcherWidth",
+      "group": "position-size",
+      "type": "string",
+      "default": "56px",
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_launcherWidth"
+      },
+      "since": null,
+      "description": "Larghezza del launcher.",
+      "notes": "Chiave di default_settings scritta male 'lancherWidth'. Default cambiato su questo branch (prima 60px)."
+    },
+    {
+      "name": "launcherHeight",
+      "group": "position-size",
+      "type": "string",
+      "default": "56px",
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_launcherHeight"
+      },
+      "since": null,
+      "description": "Altezza del launcher.",
+      "notes": "Chiave di default_settings scritta male 'lancherHeight'. Default cambiato su questo branch (prima 60px)."
+    },
+    {
+      "name": "fullscreenMode",
+      "group": "position-size",
+      "type": "boolean",
+      "default": false,
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": false,
+        "url": "tiledesk_fullscreenMode"
+      },
+      "since": null,
+      "description": "Apre la finestra della chat a schermo intero.",
+      "notes": "Forzato a true da embed. Settings: solo true esatto."
+    },
+    {
+      "name": "size",
+      "group": "position-size",
+      "type": "enum",
+      "values": [
+        "min",
+        "max",
+        "top"
+      ],
+      "default": "min",
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": false,
+        "url": "tiledesk_size"
+      },
+      "since": null,
+      "description": "Dimensione della finestra su desktop: min, max o top.",
+      "notes": "Ignorato su mobile (sempre a schermo intero) e con fullscreenMode. Salvato anche in localStorage."
+    },
+    {
+      "name": "embed",
+      "group": "position-size",
+      "type": "boolean",
+      "default": false,
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_embed"
+      },
+      "since": "features-2612/generative-ui-v1",
+      "description": "Modalità embed per un'area della pagina o un iframe: direttamente nella conversazione, senza header, senza \"Powered by\", a piena dimensione, sempre aperto.",
+      "notes": "applyEmbed (dopo tutte le fonti) imposta singleConversation, hideHeaderConversation, fullscreenMode a true, onPageChangeVisibilityDesktop/Mobile a 'open', poweredBy a ''. Attributo/URL tramite stringToBoolean; settings solo true esatto."
+    },
+    {
+      "name": "preChatForm",
+      "group": "prechat",
+      "type": "boolean",
+      "default": false,
+      "sources": {
+        "dashboard": true,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_preChatForm"
+      },
+      "since": null,
+      "description": "Chiede nome ed email (o i campi personalizzati) prima del primo messaggio.",
+      "notes": "Settings: solo true esatto. Attributo: getAttribute restituisce una stringa confrontata con === true, quindi qualsiasi valore dell'attributo imposta false."
+    },
+    {
+      "name": "preChatFormJson",
+      "group": "prechat",
+      "type": "json",
+      "default": [
+        {
+          "name": "userFullname",
+          "type": "text",
+          "mandatory": true,
+          "label": "LABEL_FIELD_NAME"
+        },
+        {
+          "name": "userEmail",
+          "type": "text",
+          "mandatory": true,
+          "regex": "/^(?=.{1,254}$)(?=.{1,64}@)[-!#$%&'*+/0-9=?A-Z^_`a-z{|}~]+(.[-!#$%&'*+/0-9=?A-Z^_`a-z{|}~]+)*@[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/",
+          "label": "LABEL_FIELD_EMAIL",
+          "errorLabel": "LABEL_ERROR_FIELD_EMAIL"
+        }
+      ],
+      "sources": {
+        "dashboard": true,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_preChatFormJson"
+      },
+      "since": null,
+      "description": "Campi del form iniziale, come array JSON.",
+      "notes": "Dashboard solo se è impostato preChatFormCustomFieldsEnabled; settings solo se è un array JSON; attributo stringa grezza; URL JSON.parse. Anche window.Tiledesk('setPreChatFormJson', form)."
+    },
+    {
+      "name": "nativeRating",
+      "group": "rating",
+      "type": "boolean",
+      "default": true,
+      "sources": {
+        "dashboard": true,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_nativeRating"
+      },
+      "since": null,
+      "description": "Mostra la valutazione integrata quando la conversazione è chiusa.",
+      "notes": "Settings: solo true esatto. Attributo: getAttribute restituisce una stringa confrontata con === true, quindi qualsiasi valore dell'attributo imposta false."
+    },
+    {
+      "name": "whatsappNumber",
+      "group": "channels",
+      "type": "string",
+      "default": "",
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": false,
+        "url": null
+      },
+      "since": null,
+      "description": "Numero WhatsApp Business proposto come canale alternativo.",
+      "notes": "Solo tiledeskSettings."
+    },
+    {
+      "name": "messangerPageTitle",
+      "group": "channels",
+      "type": "string",
+      "default": "",
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": false,
+        "url": null
+      },
+      "since": null,
+      "description": "Pagina Facebook Messenger proposta come canale alternativo.",
+      "notes": "Scritto 'messangerPageTitle'. Solo tiledeskSettings."
+    },
+    {
+      "name": "telegramUsername",
+      "group": "channels",
+      "type": "string",
+      "default": "",
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": false,
+        "url": null
+      },
+      "since": null,
+      "description": "Username Telegram proposto come canale alternativo.",
+      "notes": "Solo tiledeskSettings."
+    },
+    {
+      "name": "calloutTimer",
+      "group": "callout",
+      "type": "number",
+      "default": -1,
+      "sources": {
+        "dashboard": true,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_calloutTimer"
+      },
+      "since": null,
+      "description": "Secondi prima che si apra il callout: -1 disattivato, 0 subito, n dopo n secondi.",
+      "notes": "Il callout è mostrato solo se la configurazione del widget del progetto sul server ha calloutTimer/calloutTitle/calloutMsg (hasCalloutInWidgetConfig). Attributo salvato come stringa, URL tramite Number()."
+    },
+    {
+      "name": "calloutTitle",
+      "group": "callout",
+      "type": "string",
+      "default": "",
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_calloutTitle"
+      },
+      "since": null,
+      "description": "Titolo del callout.",
+      "notes": "La chiave della Dashboard attiva solo hasCalloutInWidgetConfig; il suo valore non viene assegnato. Il valore da URL passa per stringToBoolean: 'true'/'yes'/'1' diventano true, 'false'/'no'/'0' diventano false."
+    },
+    {
+      "name": "calloutMsg",
+      "group": "callout",
+      "type": "string",
+      "default": "",
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_calloutMsg"
+      },
+      "since": null,
+      "description": "Messaggio del callout.",
+      "notes": "La chiave della Dashboard attiva solo hasCalloutInWidgetConfig; il suo valore non viene assegnato. Il valore da URL passa per stringToBoolean: 'true'/'yes'/'1' diventano true, 'false'/'no'/'0' diventano false."
+    },
+    {
+      "name": "isLogEnabled",
+      "group": "advanced",
+      "type": "boolean",
+      "default": false,
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_isLogEnabled"
+      },
+      "since": null,
+      "description": "Attiva i log del widget in console.",
+      "notes": "Valore di settings assegnato così com'è. Attributo: getAttribute restituisce una stringa confrontata con === true, quindi qualsiasi valore dell'attributo imposta false."
+    },
+    {
+      "name": "logLevel",
+      "group": "advanced",
+      "type": "enum",
+      "values": [
+        "ERROR",
+        "WARN",
+        "INFO",
+        "DEBUG"
+      ],
+      "default": null,
+      "sources": {
+        "dashboard": false,
+        "settings": false,
+        "attribute": true,
+        "url": "tiledesk_logLevel"
+      },
+      "since": null,
+      "description": "Livello di log: ERROR, WARN, INFO o DEBUG.",
+      "notes": "Default dalla config dell'app (logLevel). Non letto da tiledeskSettings."
+    },
+    {
+      "name": "tenant",
+      "group": "advanced",
+      "type": "string",
+      "default": null,
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_tenant"
+      },
+      "since": null,
+      "description": "Tenant del messaging (es. tilechat).",
+      "notes": "Default da firebaseConfig.tenant della config dell'app. Il valore da URL passa per stringToBoolean: 'true'/'yes'/'1' diventano true, 'false'/'no'/'0' diventano false."
+    },
+    {
+      "name": "recipientId",
+      "group": "advanced",
+      "type": "string",
+      "default": null,
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_recipientId"
+      },
+      "since": null,
+      "description": "Apre una conversazione specifica (id della richiesta) invece di quella salvata.",
+      "notes": "Valore a runtime impostato anche da openConversationById. Il valore da URL passa per stringToBoolean: 'true'/'yes'/'1' diventano true, 'false'/'no'/'0' diventano false."
+    },
+    {
+      "name": "channelType",
+      "group": "advanced",
+      "type": "enum",
+      "values": [
+        "group",
+        "direct"
+      ],
+      "default": "group",
+      "sources": {
+        "dashboard": false,
+        "settings": true,
+        "attribute": true,
+        "url": "tiledesk_channelType"
+      },
+      "since": null,
+      "description": "Tipo di canale di messaging delle nuove conversazioni.",
+      "notes": "Il valore da URL passa per stringToBoolean: 'true'/'yes'/'1' diventano true, 'false'/'no'/'0' diventano false."
+    },
+    {
+      "name": "isDevMode",
+      "group": "advanced",
+      "type": "boolean",
+      "default": false,
+      "sources": {
+        "dashboard": false,
+        "settings": false,
+        "attribute": false,
+        "url": "td_draft"
+      },
+      "since": null,
+      "description": "Modalità bozza/dev (usata dall'anteprima del Design Studio).",
+      "notes": "Il parametro URL è td_draft (senza prefisso tiledesk_)."
+    },
+    {
+      "name": "windowContext",
+      "group": "advanced",
+      "type": "enum",
+      "values": [
+        "window",
+        "window.parent"
+      ],
+      "default": "window",
+      "sources": {
+        "dashboard": false,
+        "settings": false,
+        "attribute": false,
+        "url": "windowcontext"
+      },
+      "since": null,
+      "description": "Finestra di cui si leggono tiledeskSettings e URL: la finestra dell'iframe o window.parent.",
+      "notes": "Parametro URL windowcontext=window.parent (senza prefisso), letto sull'URL dell'iframe stesso; l'iframe creato da launch.js usa già il parent (tiledesk_context='parent')."
+    }
+  ],
+  "methods": [
+    {
+      "name": "open",
+      "signature": "window.Tiledesk('open')",
+      "description": "Apre il widget; su un widget aperto lo chiude (chiama onOpenCloseWidget)."
+    },
+    {
+      "name": "close",
+      "signature": "window.Tiledesk('close')",
+      "description": "Chiude (riduce a icona) la finestra della chat."
+    },
+    {
+      "name": "show",
+      "signature": "window.Tiledesk('show')",
+      "description": "Mostra l'intero widget (launcher compreso); con startHidden la prima chiamata azzera solo startHidden."
+    },
+    {
+      "name": "hide",
+      "signature": "window.Tiledesk('hide')",
+      "description": "Nasconde l'intero widget."
+    },
+    {
+      "name": "dispose",
+      "signature": "window.Tiledesk('dispose')",
+      "description": "Rimuove il contenitore del widget dalla pagina."
+    },
+    {
+      "name": "restart",
+      "signature": "window.Tiledesk('restart')",
+      "description": "Rimuove il widget e lo ricarica (sessione mantenuta)."
+    },
+    {
+      "name": "reInit",
+      "signature": "window.Tiledesk('reInit')",
+      "description": "Esegue il logout, svuota lo storage, rimuove il widget e lo ricarica."
+    },
+    {
+      "name": "logout",
+      "signature": "window.Tiledesk('logout') -> Promise<boolean>",
+      "description": "Disconnette il visitatore e svuota lo storage del widget."
+    },
+    {
+      "name": "clearStorage",
+      "signature": "window.Tiledesk('clearStorage')",
+      "description": "Svuota localStorage/sessionStorage del widget."
+    },
+    {
+      "name": "recoverFromRejectedToken",
+      "signature": "window.Tiledesk('recoverFromRejectedToken') -> boolean",
+      "description": "Token salvato rifiutato: accede di nuovo come nuovo visitatore anonimo (non con jwt; una volta per pagina)."
+    },
+    {
+      "name": "signInWithCustomToken",
+      "signature": "window.Tiledesk('signInWithCustomToken', response) -> Promise<UserModel>",
+      "description": "Accede con la risposta di un custom token Tiledesk."
+    },
+    {
+      "name": "signInAnonymous",
+      "signature": "window.Tiledesk('signInAnonymous') -> Promise<UserModel>",
+      "description": "Accede come visitatore anonimo."
+    },
+    {
+      "name": "sendMessage",
+      "signature": "window.Tiledesk('sendMessage', {message, type, metadata, recipientId, recipientFullname, senderId, senderFullname, attributes, projectid, channelType, tenant})",
+      "description": "Invia un messaggio con pieno controllo dei campi; quelli mancanti da globals (messaggio 'hello', tipo 'text'); attributi voice_mode false + globals.attributes + i tuoi."
+    },
+    {
+      "name": "sendSupportMessage",
+      "signature": "window.Tiledesk('sendSupportMessage', {message, recipientId, recipientFullname, type, metadata, attributes})",
+      "description": "Invia un messaggio come visitatore corrente nella conversazione corrente (o in quella indicata)."
+    },
+    {
+      "name": "startConversation",
+      "signature": "window.Tiledesk('startConversation', text?)",
+      "description": "Avvia una nuova conversazione; il testo è inviato come hiddenMessage."
+    },
+    {
+      "name": "openConversationById",
+      "signature": "window.Tiledesk('openConversationById', requestId)",
+      "description": "Apre il widget sulla conversazione indicata (id della richiesta)."
+    },
+    {
+      "name": "showCallout",
+      "signature": "window.Tiledesk('showCallout')",
+      "description": "Mostra il callout, solo se il widget è chiuso, senza anteprima messaggi e con un callout nella configurazione del widget sul server."
+    },
+    {
+      "name": "setPreChatForm",
+      "signature": "window.Tiledesk('setPreChatForm', state: boolean)",
+      "description": "Attiva/disattiva il form iniziale (salvato)."
+    },
+    {
+      "name": "setPreChatFormJson",
+      "signature": "window.Tiledesk('setPreChatFormJson', form: Array)",
+      "description": "Sostituisce i campi del form iniziale."
+    },
+    {
+      "name": "getPreChatFormJson",
+      "signature": "window.Tiledesk('getPreChatFormJson') -> Array",
+      "description": "Restituisce i campi correnti del form iniziale."
+    },
+    {
+      "name": "setPrivacyPolicy",
+      "signature": "window.Tiledesk('setPrivacyPolicy')",
+      "description": "Segna la privacy come accettata (attributo privacyApproved) e disattiva il form iniziale."
+    },
+    {
+      "name": "setParameter",
+      "signature": "window.Tiledesk('setParameter', {key, value})",
+      "description": "Imposta qualsiasi campo di Globals a runtime (senza parsing); ammesso anche nella coda prima del caricamento (applicato a onLoadParams)."
+    },
+    {
+      "name": "setAttributeParameter",
+      "signature": "window.Tiledesk('setAttributeParameter', {key, value})",
+      "description": "Imposta un attributo del visitatore (globals.attributes) e lo salva."
+    },
+    {
+      "name": "on",
+      "signature": "window.Tiledesk('onXxx', handler) / window.tiledesk.on(eventName, handler)",
+      "description": "Registra un gestore di evento (CustomEvent sull'elemento chat-root)."
+    },
+    {
+      "name": "getBaseLocation",
+      "signature": "window.tiledesk.getBaseLocation() -> string",
+      "description": "URL di base da cui è stato caricato lo script del widget."
+    }
+  ],
+  "events": [
+    {
+      "name": "onLoadParams",
+      "description": "Emesso prima che i parametri vengano applicati: modifica qui window.tiledeskSettings. Le chiamate setParameter in coda vengono eseguite a questo evento.",
+      "detail": "{ default_settings }"
+    },
+    {
+      "name": "onBeforeInit",
+      "description": "Emesso dopo l'autenticazione, prima dell'avvio dell'interfaccia; qui vengono eseguite le chiamate window.Tiledesk(...) in coda.",
+      "detail": "{ global, default_settings, appConfigs }"
+    },
+    {
+      "name": "onInit",
+      "description": "Emesso quando la vista del widget è inizializzata.",
+      "detail": "{ global, default_settings, appConfigs }"
+    },
+    {
+      "name": "onAuthStateChanged",
+      "description": "Emesso ai cambi di stato login/logout; launch.js fa POST di auth_state_changed su /events (un 401 nasconde o recupera il widget).",
+      "detail": "{ event, isLogged, user_id, global, default_settings, appConfigs }"
+    },
+    {
+      "name": "onOpen",
+      "description": "Emesso quando si apre la finestra della chat.",
+      "detail": "{ default_settings }"
+    },
+    {
+      "name": "onClose",
+      "description": "Emesso quando si chiude la finestra della chat.",
+      "detail": "{ default_settings }"
+    },
+    {
+      "name": "onOpenEyeCatcher",
+      "description": "Emesso quando si apre il callout.",
+      "detail": "{ default_settings }"
+    },
+    {
+      "name": "onClosedEyeCatcher",
+      "description": "Emesso quando si chiude il callout.",
+      "detail": "{ }"
+    },
+    {
+      "name": "onNewConversation",
+      "description": "Emesso all'avvio di una nuova conversazione (con voiceAutoStart dopo che la sessione vocale si è stabilizzata); launch.js fa POST di new_conversation su /events, salvo con hiddenMessage.",
+      "detail": "{ global, default_settings, newConvId, appConfigs }"
+    },
+    {
+      "name": "onNewConversationComponentInit",
+      "description": "Emesso quando è inizializzato il componente conversazione di una nuova conversazione.",
+      "detail": "{ global, default_settings, newConvId, appConfigs }"
+    },
+    {
+      "name": "onBeforeMessageSend",
+      "description": "Emesso prima dell'invio di un messaggio: modifica qui message.attributes. (docs/sdk.md lo chiama beforeMessageSend.)",
+      "detail": "{ message }"
+    },
+    {
+      "name": "onAfterMessageSend",
+      "description": "Emesso dopo l'invio di un messaggio. (docs/sdk.md lo chiama afterMessageSend.)",
+      "detail": "{ message }"
+    },
+    {
+      "name": "onMessageCreated",
+      "description": "Emesso quando un nuovo messaggio è creato/ricevuto nella conversazione.",
+      "detail": "{ message }"
+    },
+    {
+      "name": "beforeMessageRender",
+      "description": "Emesso prima del rendering della bubble di un messaggio (senza prefisso 'on').",
+      "detail": "{ message, sanitizer, messageEl, component }"
+    },
+    {
+      "name": "afterMessageRender",
+      "description": "Emesso dopo il rendering della bubble di un messaggio (senza prefisso 'on').",
+      "detail": "{ message, sanitizer, messageEl, component }"
+    },
+    {
+      "name": "onConversationUpdated",
+      "description": "Emesso quando una conversazione è aggiunta/modificata; launch.js mostra l'anteprima del messaggio se il widget è chiuso.",
+      "detail": "{ conversation }"
+    },
+    {
+      "name": "onCloseMessagePreview",
+      "description": "Emesso quando si chiude l'anteprima del messaggio.",
+      "detail": "{ }"
+    },
+    {
+      "name": "onBeforeDepartmentsFormRender",
+      "description": "Emesso prima del rendering della scelta del dipartimento.",
+      "detail": "{ departments }"
+    },
+    {
+      "name": "getImageUrlThumb",
+      "description": "Definito in triggerHandler ma mai emesso dall'app.",
+      "detail": "{ message }"
+    },
+    {
+      "name": "onLoggedIn",
+      "description": "Deprecato: ascoltato da launch.js ma non più emesso.",
+      "detail": "{ global, default_settings, appConfigs }"
+    },
+    {
+      "name": "onLoggedOut",
+      "description": "Definito in triggerHandler ma mai emesso (chiamata commentata).",
+      "detail": "{ isLogged, global, default_settings, appConfigs }"
+    }
+  ]
+}

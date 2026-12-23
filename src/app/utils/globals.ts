@@ -25,6 +25,14 @@ export function toVoiceLayout(value: unknown): VoiceLayout {
   return typeof value === 'string' && value.trim().toLowerCase() === 'immersive' ? 'immersive' : 'compact';
 }
 
+/**
+ * voiceAutoStart: the single conversation opens already in voice mode (no press on the voice button) and its
+ * first message goes to the bot with voice_mode true. Only with singleConversation and the voice button on.
+ */
+export function isVoiceAutoStartOn(g: { voiceAutoStart?: boolean, singleConversation?: boolean, showAudioStreamFooterButton?: boolean } | null | undefined): boolean {
+  return !!g && g.voiceAutoStart === true && g.singleConversation === true && g.showAudioStreamFooterButton === true;
+}
+
 @Injectable({
     providedIn: 'root'
   })
@@ -205,6 +213,8 @@ export class Globals {
   suggestedQuestions: string[];
   /** v2 voice mode layout: 'compact' (in the composer, default) or 'immersive' (the particle sphere) */
   voiceLayout: VoiceLayout;
+  /** v2 voice: the single conversation starts in voice mode, first message included (off by default) */
+  voiceAutoStart: boolean;
   /** a suggested question picked in the home: sent as the first message of the new conversation (not a setting) */
   pendingFirstMessage: string;
   /** the new conversation the picked question belongs to (set when it is created): never sent anywhere else */
@@ -468,6 +478,7 @@ export class Globals {
     this.showSuggestedQuestions = false;
     this.suggestedQuestions = [];
     this.voiceLayout = 'compact';
+    this.voiceAutoStart = false;
     this.pendingFirstMessage = null;
     this.pendingFirstMessageRecipient = null;
 
@@ -611,6 +622,7 @@ export class Globals {
       'showAllConversations': this.showAllConversations, 'showAvailableAgents': this.showAvailableAgents,
       'showSuggestedQuestions': this.showSuggestedQuestions,
       'voiceLayout': this.voiceLayout,
+      'voiceAutoStart': this.voiceAutoStart,
       'showAttachmentFooterButton': this.showAttachmentFooterButton, 'showEmojiFooterButton': this.showEmojiFooterButton, 
       'showInfoMessage': this.showInfoMessage, 'showWaitTime': this.showWaitTime, 
       'showLogoutOption': this.showLogoutOption,

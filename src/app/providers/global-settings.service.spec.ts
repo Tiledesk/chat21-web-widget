@@ -5,7 +5,7 @@ import { AppStorageService } from '../../chat21-core/providers/abstract/app-stor
 import { LoggerInstance } from '../../chat21-core/providers/logger/loggerInstance';
 import { LoggerService } from '../../chat21-core/providers/abstract/logger.service';
 import { convertColorToRGBA } from '../utils/utils';
-import { Globals, toVoiceLayout } from '../utils/globals';
+import { Globals, isVoiceAutoStartOn, toVoiceLayout } from '../utils/globals';
 import { AppConfigService } from './app-config.service';
 import { GlobalSettingsService, cleanSuggestedQuestions } from './global-settings.service';
 
@@ -1156,6 +1156,69 @@ describe('GlobalSettingsService', () => {
         (svc as any).globals = g;
         svc.setVariablesFromService(g, { project: { widget: { voiceLayout: value } } });
         expect(g.voiceLayout).withContext(String(value)).toBe(expected as any);
+      }
+    });
+  });
+
+  describe('voiceAutoStart (v2: the single conversation starts in voice mode)', () => {
+    const service = () => TestBed.inject(GlobalSettingsService);
+    const fakeEl = (attrs: Record<string, string>) => ({ nativeElement: { getAttribute: (n: string) => (n in attrs ? attrs[n] : null) } }) as any;
+
+    it('default false, in default_settings', () => {
+      const g = newGlobalsWithContext(fakeWindowUrlOnly('https://host.example/page'));
+      expect(g.voiceAutoStart).toBe(false);
+      g.createDefaultSettingsObject();
+      expect(g.default_settings['voiceAutoStart']).toBe(false);
+    });
+
+    it('isVoiceAutoStartOn: only with singleConversation and the voice button on', () => {
+      expect(isVoiceAutoStartOn({ voiceAutoStart: true, singleConversation: true, showAudioStreamFooterButton: true })).toBe(true);
+      expect(isVoiceAutoStartOn({ voiceAutoStart: true, singleConversation: false, showAudioStreamFooterButton: true })).toBe(false);
+      expect(isVoiceAutoStartOn({ voiceAutoStart: true, singleConversation: true, showAudioStreamFooterButton: false })).toBe(false);
+      expect(isVoiceAutoStartOn({ voiceAutoStart: false, singleConversation: true, showAudioStreamFooterButton: true })).toBe(false);
+      expect(isVoiceAutoStartOn({ voiceAutoStart: 'true' as any, singleConversation: true, showAudioStreamFooterButton: true })).toBe(false);
+      expect(isVoiceAutoStartOn(null)).toBe(false);
+    });
+
+    it('from tiledeskSettings (only exactly true)', () => {
+      const g = newGlobalsWithContext(fakeWindowWithSettings({ voiceAutoStart: true }));
+      service().setVariablesFromSettings(g);
+      expect(g.voiceAutoStart).toBe(true);
+      const g2 = newGlobalsWithContext(fakeWindowWithSettings({ voiceAutoStart: 'yes' }));
+      service().setVariablesFromSettings(g2);
+      expect(g2.voiceAutoStart).toBe(false);
+    });
+
+    it('from URL tiledesk_voiceAutoStart', () => {
+      const cases: Array<[string, boolean]> = [
+        ['https://host.example/p?tiledesk_voiceAutoStart=true', true],
+        ['https://host.example/p?tiledesk_voiceAutoStart=false', false],
+        ['https://host.example/p?tiledesk_voiceAutoStart=abc', false],
+      ];
+      for (const [href, expected] of cases) {
+        const g = newGlobalsWithContext(fakeWindowUrlOnly(href));
+        service().setVariablesFromUrlParameters(g);
+        expect(g.voiceAutoStart).withContext(href).toBe(expected);
+      }
+    });
+
+    it('from the voiceAutoStart attribute of the element', () => {
+      const svc = service();
+      const g = newGlobalsWithContext(fakeWindowUrlOnly('https://host.example/page'));
+      (svc as any).globals = g;
+      svc.setVariablesFromAttributeHtml(g, fakeEl({ voiceAutoStart: 'true' }));
+      expect(g.voiceAutoStart).toBe(true);
+      svc.setVariablesFromAttributeHtml(g, fakeEl({ voiceAutoStart: 'false' }));
+      expect(g.voiceAutoStart).toBe(false);
+    });
+
+    it('from the widget configuration of the project', () => {
+      const svc = service();
+      for (const [value, expected] of [[true, true], ['true', true], [false, false], ['abc', false]] as Array<[any, boolean]>) {
+        const g = newGlobalsWithContext(fakeWindowUrlOnly('https://host.example/page'));
+        (svc as any).globals = g;
+        svc.setVariablesFromService(g, { project: { widget: { voiceAutoStart: value } } });
+        expect(g.voiceAutoStart).withContext(String(value)).toBe(expected);
       }
     });
   });

@@ -69,7 +69,9 @@
     // 23px lines, words 6px apart)
     --td-ai-font-weight: 400;
     --td-ai-line-height: var(--td-line-height-message);
-    --td-ai-word-spacing: normal;
+    // no extra space between words (= normal), as a length: the voice answer (audio-sync) adds it to the
+    // gap between its words with calc(), and calc() with 'normal' is invalid (the words were stuck together)
+    --td-ai-word-spacing: 0em;
     --td-message-text: var(--td-text);  // message text (AI answer, prompt field) (v1 #0D0D0D)
     --td-paragraph-gap: 0.75em;         // space between paragraphs, lists and headings in a message
 

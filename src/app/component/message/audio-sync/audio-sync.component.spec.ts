@@ -109,4 +109,29 @@ describe('AudioSyncComponent', () => {
       outputFormat: 'pcm_16000',
     });
   });
+
+  describe('space between the words of a voice answer', () => {
+    const gapWith = (wordSpacing: string | null): number => {
+      const host = fixture.nativeElement as HTMLElement;
+      if (wordSpacing === null) {
+        host.style.removeProperty('--td-message-word-spacing');
+      } else {
+        host.style.setProperty('--td-message-word-spacing', wordSpacing);
+      }
+      host.style.fontSize = '15px';
+      component.words = [{ text: 'Ciao!', state: 'past' }, { text: 'Come', state: 'past' }] as any;
+      fixture.detectChanges();
+      const lyrics = host.querySelector('.lyrics') as HTMLElement;
+      return parseFloat(getComputedStyle(lyrics).columnGap) || 0;
+    };
+
+    it('keeps a normal space with the v2 token (0em, i.e. no extra space)', () => {
+      expect(gapWith('0em')).toBeCloseTo(15 * 0.28, 1);
+    });
+
+    it('keeps the extra space of a customized spacing, and the default without the token', () => {
+      expect(gapWith('0.15em')).toBeCloseTo(15 * 0.43, 1);
+      expect(gapWith(null)).toBeCloseTo(15 * 0.43, 1);
+    });
+  });
 });
