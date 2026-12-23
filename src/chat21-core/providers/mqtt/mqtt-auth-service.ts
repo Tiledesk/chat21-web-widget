@@ -137,7 +137,7 @@ z
 
   /**
    * New visitor uid: close the MQTT client of the old uid (no BSSignOut), then connect as the new one.
-   * keycloak (visitor given): with the new visitor's token; legacy / dual: createCustomToken as today.
+   * dual / keycloak (visitor given): with the new visitor's token; legacy (no visitor): createCustomToken as today.
    */
   switchIdentity(tiledeskToken: string, visitor?: VisitorTokenSource): void {
     if (this.BSMessagingUnavailable.getValue()) {
@@ -160,7 +160,7 @@ z
   }
 
   /**
-   * keycloak: MQTT on the visitor token, no createCustomToken. Credentials are {userid: visitorId,
+   * dual / keycloak: MQTT on the visitor token, no createCustomToken. Credentials are {userid: visitorId,
    * token: raw visitor JWT}; the client gets a provider of fresh raw tokens (it reconnects with a
    * new one before exp and after every close) and goes 'online' as today. A connect superseded
    * meanwhile (switch, cancel, newer connect) never completes.
@@ -178,14 +178,17 @@ z
         return;
       }
       this.chat21Service.chatClient.setTokenProvider(provider);
-      this.connectMQTT({ userid: visitor.visitorId, token: token });
+      // registered before connecting: a broker refusing the very first CONNECT (e.g. started without
+      // the realm keys) reports 'refused' with no connect before it, and the notice must still show
+      this.onDisconnectMQTT();
+      this.connectMQTT({ userid: visitor.visitorId, token: token }, false);
     }).catch((error) => {
       // never log the error object (request details): its code only
       this.logger.warn('[MQTTAuthService] connectWithVisitorToken: no visitor token', error && error.code);
     });
   }
 
-  /** keycloak: a pending visitor connect never completes; a client not online (or dropped) stops reconnecting. */
+  /** dual / keycloak: a pending visitor connect never completes; a client not online (or dropped) stops reconnecting. */
   cancelVisitorConnect(): void {
     this.visitorConnectSeq++;
     const client = this.chat21Service.chatClient;
@@ -196,7 +199,7 @@ z
     }
   }
 
-  /** keycloak: close the old visitor's connection (cancels its pending reconnect), then connect the new one. */
+  /** dual / keycloak: close the old visitor's connection (cancels its pending reconnect), then connect the new one. */
   private switchVisitorIdentity(visitor: VisitorTokenSource): void {
     this.visitorConnectSeq++;
     const client = this.chat21Service.chatClient;
@@ -352,13 +355,16 @@ z
     });
   }
 
-  connectMQTT(credentials: any): any {
+  /** registerOnDisconnect false: the caller registered the close callback before connecting (visitor tokens). */
+  connectMQTT(credentials: any, registerOnDisconnect = true): any {
     this.logger.debug('[MQTTAuthService] connectMQTT: userid', credentials && credentials.userid);
     const userid = credentials.userid;
     this.chat21Service.chatClient.connect(userid, credentials.token, () => {
       this.logger.debug('[MQTTAuthService] connectMQTT: Chat connected');
       this.BSAuthStateChanged.next('online');
-      this.onDisconnectMQTT();
+      if (registerOnDisconnect) {
+        this.onDisconnectMQTT();
+      }
     });
   }
 

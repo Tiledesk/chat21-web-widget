@@ -717,18 +717,34 @@ describe('AppComponent sign-in on visitor tokens', () => {
 
   describe('dual mode', () => {
     beforeEach(() => initAuth('dual'));
+    // dual chat runs on Keycloak visitor tokens (Part C): never createCustomToken for a visitor
+    afterEach(() => expect(messaging.createCustomToken).not.toHaveBeenCalled());
 
-    it('stored legacy tiledeskToken and no credential → legacy signinWithCustomToken path unchanged', async () => {
+    it('stored legacy guest token → removed from storage, visitor().start, MQTT on the visitor token (Part B)', async () => {
       storage.setItem('tiledeskToken', LEGACY_TOKEN);
+      visitor.resolveWith('start', session('v-1', 1));
       (component as any).authenticate();
       await flush();
-      const req = http.expectOne(API + 'auth/signinWithCustomToken');
-      expect(req.request.headers.get('Authorization')).toBe(LEGACY_TOKEN);
-      req.flush({ success: true, token: LEGACY_TOKEN, user: { _id: 'guest-1' } });
+      http.expectNone(API + 'auth/signinWithCustomToken');
+      http.expectNone(API + 'auth/signinAnonymously');
+      expect(storage.getItem('tiledeskToken')).toBeNull();
+      expect(visitor.start).toHaveBeenCalledOnceWith(PROJECT);
+      expect(component.tiledeskAuthService.getCurrentUser().uid).toBe('v-1');
+      expect(component.g.tiledeskToken).toBe('Bearer jwt-1');
+      expect(messaging.connectWithVisitorToken).toHaveBeenCalledOnceWith(visitorSource('v-1'));
+    });
+
+    it('stored legacy guest token via the auth-state subscription → still a new visitor, token not copied to g', async () => {
+      storage.setItem('tiledeskToken', LEGACY_TOKEN);
+      visitor.resolveWith('start', session('v-1', 1));
+      (component as any).setAuthSubscription();
+      component.g.autoStart = true;
+      messaging.BSAuthStateChanged.next('offline');
       await flush();
-      expect(visitor.start).not.toHaveBeenCalled();
-      expect(messaging.createCustomToken).toHaveBeenCalledOnceWith(LEGACY_TOKEN);
-      expect(component.g.tiledeskToken).toBe(LEGACY_TOKEN);
+      http.expectNone(API + 'auth/signinWithCustomToken');
+      expect(visitor.start).toHaveBeenCalledOnceWith(PROJECT);
+      expect(storage.getItem('tiledeskToken')).toBeNull();
+      expect(component.g.tiledeskToken).toBe('Bearer jwt-1');
     });
 
     it('?tiledesk_jwt= in the host page URL → sourcePage carries no JWT', () => {
@@ -736,12 +752,22 @@ describe('AppComponent sign-in on visitor tokens', () => {
       expect((component as any).setAttributesFromStorageService().sourcePage).toBe('https://shop.example/p?x=1#h');
     });
 
-    it('no legacy token → visitor issue; createCustomToken called with the visitor bearer', async () => {
+    it('no legacy token → visitor issue; MQTT on the visitor token, no createCustomToken', async () => {
       visitor.resolveWith('start', session('v-1', 1));
       (component as any).authenticate();
       await flush();
       http.expectNone(API + 'auth/signinAnonymously');
-      expect(messaging.createCustomToken).toHaveBeenCalledOnceWith('Bearer jwt-1');
+      http.expectNone(API + 'chat21/native/auth/createCustomToken');
+      expect(messaging.connectWithVisitorToken).toHaveBeenCalledOnceWith(visitorSource('v-1'));
+    });
+
+    it('customer JWT → exchange as before; MQTT on the customer visitor token', async () => {
+      visitor.resolveWith('exchange', session('c-aaa', 2, 'customer'));
+      await (component as any).signInWithCustomToken(CUSTOMER_JWT_A);
+      expect(visitor.exchange).toHaveBeenCalledOnceWith(PROJECT, CUSTOMER_JWT_A);
+      expect(visitor.start).not.toHaveBeenCalled();
+      expect(component.g.tiledeskToken).toBe('Bearer jwt-2');
+      expect(messaging.connectWithVisitorToken).toHaveBeenCalledOnceWith(visitorSource('c-aaa'));
     });
 
     it('I1: custom JWT refused → authenticate() never resumes the stored legacy guest', async () => {
@@ -766,7 +792,7 @@ describe('AppComponent sign-in on visitor tokens', () => {
       expect((component as any).customerJwt).toBeNull();
     });
 
-    it('a visitor credential wins over a stored legacy token', async () => {
+    it('a visitor credential and a stored legacy token → visitor resumed, legacy token removed', async () => {
       storage.setItem('tiledeskToken', LEGACY_TOKEN);
       storage.setItem('visitorCredential', 'cred-x');
       visitor.resolveWith('start', session('v-1', 1));
@@ -774,6 +800,79 @@ describe('AppComponent sign-in on visitor tokens', () => {
       await flush();
       http.expectNone(API + 'auth/signinWithCustomToken');
       expect(visitor.start).toHaveBeenCalled();
+      expect(storage.getItem('tiledeskToken')).toBeNull();
+    });
+
+    it('idle reconnect → MQTT on a fresh visitor token', async () => {
+      visitor.resolveWith('start', session('v-1', 1));
+      (component as any).authenticate();
+      await flush();
+      messaging.connectWithVisitorToken.calls.reset();
+      visitor.token.and.returnValue(Promise.resolve('Bearer jwt-7'));
+      (component as any).reconnectMessaging();
+      await flush();
+      expect(messaging.connectWithVisitorToken).toHaveBeenCalledOnceWith(visitorSource('v-1'));
+    });
+
+    it('identity change → switchIdentity with the new visitor token source', async () => {
+      visitor.resolveWith('start', session('v-1', 1));
+      (component as any).authenticate();
+      await flush();
+      visitor.emit(session('v-2', 3));
+      await flush();
+      expect(messaging.switchIdentity).toHaveBeenCalledOnceWith('Bearer jwt-3', visitorSource('v-2'));
+    });
+
+    it('a session end cancels a pending visitor connect', () => {
+      (component as any).endAuthSession();
+      expect(messaging.cancelVisitorConnect).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('dual mode, real MQTT auth service, fake chat client (Review Focus 3)', () => {
+    let chatClient: any;
+    let tokenCalls: Array<{ resolve: (b: string) => void }>;
+
+    beforeEach(() => {
+      chatClient = jasmine.createSpyObj('chatClient', ['connect', 'onDisconnect', 'close', 'setTokenProvider']);
+      chatClient.close.and.callFake((cb: any) => { chatClient.topic_inbox = null; if (cb) { cb(); } });
+      const real = new MQTTAuthService(TestBed.inject(HttpClient), { chatClient } as any, storage as any);
+      real.setBaseUrl(API);
+      real.initialize();
+      component.messagingAuthService = real;
+      spyOn(component as any, 'initConversationsHandler').and.stub();
+      spyOn(component as any, 'startUI').and.stub();
+      spyOn(component as any, 'initAudioNotification').and.stub();
+      component.typingService = jasmine.createSpyObj('TypingService', ['initialize']);
+      spyOn((component as any).tiledeskRequestsService, 'initialize').and.stub();
+      component.uploadService = jasmine.createSpyObj('UploadService', ['initialize']);
+      initAuth('dual');
+      component.g.autoStart = false;
+      (component as any).setAuthSubscription();
+      tokenCalls = [];
+      visitor.token.and.callFake(() => new Promise<string>((resolve) => tokenCalls.push({ resolve })));
+    });
+
+    it('connects with the visitor token itself (no createCustomToken request)', async () => {
+      visitor.resolveWith('start', session('v-1', 1));
+      (component as any).authenticate();
+      await flush();
+      http.expectNone(API + 'chat21/native/auth/createCustomToken');
+      tokenCalls.shift().resolve('Bearer jwt-1');
+      await flush();
+      expect(chatClient.connect).toHaveBeenCalledOnceWith('v-1', 'jwt-1', jasmine.any(Function));
+      expect(loggedText()).not.toContain('jwt-1');
+    });
+
+    it('a refused CONNACK (broker without Keycloak keys) → LIVE_MESSAGES_UNAVAILABLE notice', async () => {
+      visitor.resolveWith('start', session('v-1', 1));
+      (component as any).authenticate();
+      await flush();
+      tokenCalls.shift().resolve('Bearer jwt-1');
+      await flush();
+      chatClient.onDisconnect.calls.mostRecent().args[0]('refused');
+      expect(component.isShowErrorMessage).toBeTrue();
+      expect(component.errorKeyMessage).toBe('LIVE_MESSAGES_UNAVAILABLE');
     });
   });
 

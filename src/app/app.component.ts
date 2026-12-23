@@ -374,7 +374,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         this.g.tiledeskToken = bearer;
         const visitor = this.keycloakVisitorSource();
         if (visitor) {
-            // keycloak: close the old visitor's MQTT connection, connect with the new visitor's token
+            // dual / keycloak: close the old visitor's MQTT connection, connect with the new visitor's token
             this.messagingAuthService.switchIdentity(bearer, visitor);
             return;
         }
@@ -382,8 +382,8 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     /**
-     * Chat21 sign-in for a visitor bearer. keycloak: MQTT on the visitor token itself (no
-     * createCustomToken); legacy / dual: createCustomToken as today.
+     * Chat21 sign-in for a visitor bearer. dual / keycloak: MQTT on the visitor token itself (no
+     * createCustomToken, Part C); legacy: createCustomToken as today.
      */
     private connectMessaging(bearer: string) {
         const visitor = this.keycloakVisitorSource();
@@ -395,13 +395,13 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     /**
-     * keycloak and a live visitor session: the visitor whose token goes on MQTT. Its token() reads
+     * dual / keycloak and a live visitor session: the visitor whose token goes on MQTT. Its token() reads
      * the session's current (renewed) token on every call, and refuses a token that belongs to
      * another visitor (the identity changed meanwhile), so it never connects as the previous one.
-     * null in legacy / dual (and with no visitor session).
+     * null in legacy (and with no visitor session).
      */
     private keycloakVisitorSource(): VisitorTokenSource | null {
-        if (this.authMode() !== 'keycloak' || !this.tiledeskAuthService.isVisitorSession()) {
+        if (this.authMode() === 'legacy' || !this.tiledeskAuthService.isVisitorSession()) {
             return null;
         }
         const session = this.injector.get(VisitorSessionService);
@@ -812,7 +812,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         }
     }
 
-    /** dual / keycloak: customer JWT → exchange; dual legacy guest → today's path; else visitor start */
+    /** dual / keycloak: customer JWT → exchange; else visitor start (a stored legacy guest is dropped in dual) */
     private authenticateVisitor() {
         // custom auth in force for this page (?tiledesk_jwt= or the window API): retry the exchange;
         // never an anonymous visitor, never a legacy guest (as legacy retries the same JWT today)
@@ -820,15 +820,9 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
             this.signInWithCustomToken(this.customerJwt).catch(() => { /* logged, signed out */ });
             return;
         }
-        // dual: a stored legacy guest token and no visitor credential keeps working on legacy tokens
-        const legacyToken = this.tiledeskAuthService.storedLegacyToken();
-        if (legacyToken) {
-            this.logger.debug('[APP-COMP] authenticate: dual mode, resuming the stored legacy guest');
-            this.g.tiledeskToken = legacyToken;
-            this.signInWithLegacyToken(legacyToken, (t) => this.tiledeskAuthService.signInWithLegacyToken(t))
-                .catch(() => { /* logged, signed out */ });
-            return;
-        }
+        // dual: a stored legacy guest token is not resumed (signinAnonymously is retired, anonymous
+        // conversations are not preserved): it is removed from storage and a Keycloak visitor starts
+        this.tiledeskAuthService.storedLegacyToken();
         if (this.visitorSignInPending && Date.now() - this.visitorSignInSince < VISITOR_SIGN_IN_STALE_MS) {
             // a sign-in is in flight (first request, or waiting for / running the session's scheduled
             // retry): it completes once; a sign-out or another sign-in releases it
@@ -897,7 +891,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
     /** Ends the auth session (visitor: VisitorSessionService.end(); legacy: today's logOut). */
     private endAuthSession(): void {
         this.releaseVisitorSignIn();
-        if (this.authMode() === 'keycloak') {
+        if (this.isVisitorMode()) {
             // a visitor MQTT connect still in progress belongs to the session being ended
             this.messagingAuthService.cancelVisitorConnect();
         }
@@ -1404,7 +1398,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         // and must not block the next sign-in (also when no logOut follows below)
         this.releaseVisitorSignIn();
         if (this.g.isLogged !== true && this.tiledeskAuthService.isVisitorSession()) {
-            // visitor session not (yet) online on MQTT — keycloak 410, or dual before 'online':
+            // visitor session not (yet) online on MQTT — refused CONNECT or not yet 'online':
             // still end it, so a shared device never resumes this visitor
             this.logger.debug('[APP-COMP] SIGNOUT: visitor session not online, ending it');
             this.appStorageService.clear();
@@ -1498,7 +1492,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         return true;
     }
 
-    /** Chat21 reconnect after an idle disconnect: legacy as today, visitor session with a fresh token (keycloak: on MQTT) */
+    /** Chat21 reconnect after an idle disconnect: legacy as today, visitor session with a fresh token (dual / keycloak: on MQTT) */
     private reconnectMessaging() {
         if (!this.tiledeskAuthService.isVisitorSession()) {
             this.messagingAuthService.createCustomToken(this.g.tiledeskToken);

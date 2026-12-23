@@ -78,7 +78,7 @@ describe('TiledeskAuthService', () => {
 
   const dummyResponseSignInAnonymously = {
     success:true,
-    token:"JWT eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJfaWQiOiIxNmE2ZWQzMy1lYTU1LTRmYTUtYWQwYi03MGE4OTc3ODI5YWQiLCJmaXJzdG5hbWUiOiJHdWVzdCIsImlkIjoiMTZhNmVkMzMtZWE1NS00ZmE1LWFkMGItNzBhODk3NzgyOWFkIiwiZnVsbE5hbWUiOiJHdWVzdCAiLCJpYXQiOjE2Mjk3MDY3OTQsImF1ZCI6Imh0dHBzOi8vdGlsZWRlc2suY29tIiwiaXNzIjoiaHR0cHM6Ly90aWxlZGVzay5jb20iLCJzdWIiOiJndWVzdCIsImp0aSI6ImE0ZjgzMWM0LThhYWEtNDY2YS1hMjVhLTBlOTEyNWU0ODk3MSJ9.oD6MuYz71zOhQ8lSt464wj0SA7NPxpCrKFI_A95gM0E",
+    token:"JWT e30.e30.c2lnbmF0dXJl",
     user: {
       _id:"16a6ed33-ea55-4fa5-ad0b-70a8977829ad",
       firstname:"Guest",

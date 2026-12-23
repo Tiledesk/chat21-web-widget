@@ -28,7 +28,7 @@ export class TiledeskAuthService {
   /** widget-config.json authMode; dual / keycloak run sign-in on Keycloak visitor tokens. */
   private authMode: WidgetAuthMode = 'legacy';
   private projectId: string;
-  /** true while the current session runs on legacy guest JWTs (always in legacy mode; in dual for a stored legacy guest). */
+  /** true while the current session runs on legacy JWTs (legacy mode; never for a visitor in dual / keycloak). */
   private legacySession = true;
   private visitorTokenUnsubscribe: (() => void) | null = null;
   private tokenListeners = new Set<(token: string | null) => void>();
@@ -65,18 +65,16 @@ export class TiledeskAuthService {
   }
 
   /**
-   * dual mode only: the stored legacy guest token when there is no visitor credential
-   * (legacy guests keep working in dual). keycloak never reads it; legacy mode does not use this.
+   * A stored legacy guest token is never resumed in visitor-token modes (Part B: dual retires
+   * signinAnonymously, the visitor starts on Keycloak tokens). dual drops it from storage, so a
+   * customer page that had a legacy guest gets a new Keycloak visitor; keycloak never reads it;
+   * legacy mode does not use this (its own path reads the token). Always null.
    */
   storedLegacyToken(): string | null {
-    if (this.authMode !== 'dual') {
-      return null;
+    if (this.authMode === 'dual') {
+      this.appStorage.removeItem(LOCALSTORAGE_KEYS.TILEDESK_TOKEN);
     }
-    if (this.appStorage.getItem(VISITOR_CREDENTIAL_KEY)) {
-      return null;
-    }
-    const token = this.appStorage.getItem(LOCALSTORAGE_KEYS.TILEDESK_TOKEN);
-    return typeof token === 'string' && token ? token : null;
+    return null;
   }
 
   /** Called with every new visitor token (memory only), and with null when the visitor session ends. */

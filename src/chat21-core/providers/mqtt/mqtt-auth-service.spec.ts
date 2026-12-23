@@ -179,6 +179,17 @@ describe('MQTTAuthService keycloak: MQTT on the visitor token', () => {
     expect(chatClient.connect).not.toHaveBeenCalled();
   });
 
+  it('CONNACK refused before the first connect (broker without Keycloak keys) → live messages unavailable', async () => {
+    const unavailable: boolean[] = [];
+    service.BSMessagingUnavailable.subscribe(s => unavailable.push(s));
+    await service.connectWithVisitorToken({ visitorId: 'v-1', token: () => Promise.resolve('Bearer kc-visitor-1') });
+    // the connected callback never runs: the close callback must already be registered
+    expect(chatClient.onDisconnect).toHaveBeenCalled();
+    expect(chatClient.onDisconnect).toHaveBeenCalledBefore(chatClient.connect);
+    chatClient.onDisconnect.calls.mostRecent().args[0]('refused');
+    expect(unavailable).toEqual([false, true]);
+  });
+
   it('a token failure is logged by code only, nothing connects', async () => {
     const token = () => Promise.reject(Object.assign(new Error('x'), { code: 'visitor_unavailable' }));
     await service.connectWithVisitorToken({ visitorId: 'v-1', token });

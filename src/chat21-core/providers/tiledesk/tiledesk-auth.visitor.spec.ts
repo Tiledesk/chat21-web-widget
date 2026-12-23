@@ -188,15 +188,26 @@ describe('TiledeskAuthService on visitor tokens', () => {
   describe('dual mode', () => {
     beforeEach(() => service.initialize(API, 'dual', PROJECT));
 
-    it('storedLegacyToken(): stored legacy tiledeskToken and no visitor credential → the legacy token', () => {
+    it('storedLegacyToken(): stored legacy guest token → null, and the token is removed from storage (Part B)', () => {
       storage.data['tiledeskToken'] = LEGACY_GUEST;
-      expect(service.storedLegacyToken()).toBe(LEGACY_GUEST);
+      expect(service.storedLegacyToken()).toBeNull();
+      expect(storage.data['tiledeskToken']).toBeUndefined();
     });
 
-    it('storedLegacyToken(): a visitor credential exists → null (the visitor session wins)', () => {
+    it('storedLegacyToken(): a visitor credential exists → null; the stored legacy token is removed too', () => {
       storage.data['tiledeskToken'] = LEGACY_GUEST;
       storage.data['visitorCredential'] = 'cred-1';
       expect(service.storedLegacyToken()).toBeNull();
+      expect(storage.data['tiledeskToken']).toBeUndefined();
+      expect(storage.data['visitorCredential']).toBe('cred-1');
+    });
+
+    it('signInAnonymously → visitor().start, never auth/signinAnonymously (retired in dual)', async () => {
+      visitor.resolveWith('start', session('v-1', 1));
+      expect(await service.signInAnonymously(PROJECT)).toBe('Bearer jwt-1');
+      expect(visitor.start).toHaveBeenCalledOnceWith(PROJECT);
+      http.expectNone(API + 'auth/signinAnonymously');
+      expect(service.isVisitorSession()).toBeTrue();
     });
 
     it('signInWithLegacyToken → today\'s auth/signinWithCustomToken; the session stays legacy', async () => {
@@ -223,6 +234,12 @@ describe('TiledeskAuthService on visitor tokens', () => {
 
   describe('legacy mode: today\'s endpoints and headers, no visitor session', () => {
     beforeEach(() => service.initialize(API));
+
+    it('storedLegacyToken() → null and the stored guest token stays (legacy reads it through its own path)', () => {
+      storage.data['tiledeskToken'] = LEGACY_GUEST;
+      expect(service.storedLegacyToken()).toBeNull();
+      expect(storage.data['tiledeskToken']).toBe(LEGACY_GUEST);
+    });
 
     it('signInAnonymously → POST auth/signinAnonymously {id_project}, no Authorization; token stored', async () => {
       const p = service.signInAnonymously(PROJECT);
