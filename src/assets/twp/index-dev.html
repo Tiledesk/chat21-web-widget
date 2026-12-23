@@ -1763,6 +1763,14 @@
 </head>
 
 <body class="website white" >
+    <!-- link to the new test bench (index-dev2.html), same project id -->
+    <a id="td-link-dev2" href="./index-dev2.html" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:1000000;background:#0056BA;color:#fff;font:600 13px/1 system-ui,-apple-system,'Segoe UI',sans-serif;padding:8px 14px;border-radius:999px;text-decoration:none">Banco di prova con tutti i parametri (index-dev2) &rarr;</a>
+    <script>
+        (function () {
+            var pid = new URL(window.location.href).searchParams.get('tiledesk_projectid');
+            if (pid) { document.getElementById('td-link-dev2').href = './index-dev2.html?tiledesk_projectid=' + encodeURIComponent(pid); }
+        })();
+    </script>
     <!-- <div id="preloader">
         <div class="logo"></div>
     </div> -->

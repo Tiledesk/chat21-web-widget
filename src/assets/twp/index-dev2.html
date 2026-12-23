@@ -75,7 +75,7 @@ pre{margin:0;background:var(--surface);border-radius:8px;padding:10px;overflow:a
 <div class="app">
   <aside aria-label="Parametri del widget">
     <div class="top">
-      <h1>Banco di prova del widget</h1>
+      <div class="row" style="justify-content:space-between"><h1 style="flex:0 1 auto">Banco di prova del widget</h1><a id="linkDev" href="./index-dev.html" style="flex:0 0 auto;font-size:12px;color:var(--accent)">&larr; Pagina di prova classica (index-dev)</a></div>
       <div class="row">
         <label class="sr" for="projectid" style="flex:0 0 auto;font-weight:600">Id del progetto</label>
         <input id="projectid" type="text" placeholder="tiledesk_projectid (obbligatorio)" autocomplete="off" spellcheck="false">
@@ -135,7 +135,8 @@ pre{margin:0;background:var(--surface);border-radius:8px;padding:10px;overflow:a
         <div class="panel">
           <h2>Eventi</h2>
           <div id="log" role="log" aria-live="polite"></div>
-          <div class="row" style="margin-top:8px"><button class="btn" id="clearLog" type="button">Svuota</button></div>
+          <div class="row" style="margin-top:8px"><button class="btn" id="clearLog" type="button">Svuota</button>
+            <label class="hint" style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="logRender"> anche beforeMessageRender e afterMessageRender (partono a ogni aggiornamento della vista)</label></div>
         </div>
       </div>
     </div>
@@ -154,10 +155,21 @@ pre{margin:0;background:var(--surface);border-radius:8px;padding:10px;overflow:a
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function md(s) { return esc(s || '').replace(/`([^`]+)`/g, '<code>$1</code>'); }
+  // riquadro Eventi: righe in memoria (al massimo LOG_MAX), scritte una volta per fotogramma; lo stesso evento
+  // ripetuto di seguito diventa una riga sola con il conteggio (×N), così una raffica non blocca la pagina
+  var LOG_MAX = 300, logLines = [], logLast = null, logPending = false;
   function log(line) {
-    var el = $('log'); var t = new Date();
+    var t = new Date();
     var hh = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0') + ':' + String(t.getSeconds()).padStart(2, '0');
-    el.textContent += hh + '  ' + line + '\n'; el.scrollTop = el.scrollHeight;
+    if (logLast && logLast.line === line) { logLast.count++; logLast.time = hh; }
+    else { logLast = { line: line, count: 1, time: hh }; logLines.push(logLast); if (logLines.length > LOG_MAX) { logLines.splice(0, logLines.length - LOG_MAX); } }
+    if (!logPending) { logPending = true; requestAnimationFrame(flushLog); }
+  }
+  function flushLog() {
+    logPending = false;
+    var el = $('log');
+    el.textContent = logLines.map(function (l) { return l.time + '  ' + l.line + (l.count > 1 ? '  ×' + l.count : ''); }).join('\n');
+    el.scrollTop = el.scrollHeight;
   }
   function copy(text, btn) {
     var done = function () { var o = btn.textContent; btn.textContent = 'Copiato'; setTimeout(function () { btn.textContent = o; }, 1200); };
@@ -191,13 +203,15 @@ pre{margin:0;background:var(--surface);border-radius:8px;padding:10px;overflow:a
   }
   DEFAULT_EVENTS.forEach(function (name) { window.Tiledesk(name, function (ev) { log(name + summary(ev)); }); });
   window.Tiledesk('onInit', function () {
-    LATE_EVENTS.forEach(function (name) { if (window.tiledesk && window.tiledesk.on) { window.tiledesk.on(name, function (ev) { log(name + summary(ev)); }); } });
+    // partono a ogni aggiornamento della vista (con la voce accesa decine al secondo): solo con la casella spuntata
+    LATE_EVENTS.forEach(function (name) { if (window.tiledesk && window.tiledesk.on) { window.tiledesk.on(name, function (ev) { if ($('logRender').checked) { log(name + summary(ev)); } }); } });
   });
   window.Tiledesk('onInit', function () { $('loaded').innerHTML = 'Widget caricato · <b>' + esc(url.searchParams.get('tiledesk_projectid') || 'nessun id di progetto') + '</b>'; });
 
   // ---------- 3. caricamento del widget (serve l'id del progetto) ----------
   var pid = url.searchParams.get('tiledesk_projectid') || '';
   $('projectid').value = pid;
+  if (pid) { $('linkDev').href = './index-dev.html?tiledesk_projectid=' + encodeURIComponent(pid); }   // stesso progetto nella pagina classica
   if (pid) {
     var js = d.createElement('script'); js.id = 'tiledesk-jssdk'; js.async = true; js.src = '../../launch.js';
     d.getElementsByTagName('script')[0].parentNode.insertBefore(js, d.getElementsByTagName('script')[0]);
@@ -412,7 +426,7 @@ pre{margin:0;background:var(--surface);border-radius:8px;padding:10px;overflow:a
     if (window.tiledesk && typeof window.tiledesk.sendSupportMessage === 'function') { window.tiledesk.sendSupportMessage({ message: text }); log('sendSupportMessage ' + JSON.stringify(text)); $('msgText').value = ''; }
     else { log('sendSupportMessage: il widget non è ancora caricato'); }
   });
-  $('clearLog').addEventListener('click', function () { $('log').textContent = ''; });
+  $('clearLog').addEventListener('click', function () { logLines = []; logLast = null; $('log').textContent = ''; });
 
   fetch('./widget-params.json', { cache: 'no-cache' })
     .then(function (r) { if (!r.ok) { throw new Error('HTTP ' + r.status); } return r.json(); })
