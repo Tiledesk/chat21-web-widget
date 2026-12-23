@@ -6,6 +6,19 @@
 ### **Copyrigth**: 
 *Tiledesk SRL*
 
+# 5.5.0-rc14
+- **bug-fixed** (master-pre): production build broken by an unresolved merge conflict in the translation keys of the conversation (the 5.5.0-rc13 image was never published); keeps both the accessibility keys and VOICE_TRANSCRIBED
+
+# 5.5.0-rc13
+- **changed** (features-2612/generative-ui-v2): pre-chat form and topic choice: 56px bar in the customer color (a customized theme keeps its gradient) titled "Nuova conversazione" (the widget title without the label), titles in Space Grotesk, close as an X
+- **changed** (features-2612/generative-ui-v2): pre-chat form: label 13px above the field, active field as the composer (dark grey border and soft halo, never the customer's color), 44px button, privacy note 12px on the left
+- **changed** (features-2612/generative-ui-v2): topic choice: flat 56px rows, icon in a soft color circle, name 15px regular
+- **added** (features-2612/generative-ui-v2): voice mode in two layouts, new setting voiceLayout: compact (default) or immersive (widget configuration, tiledeskSettings, attribute, URL tiledesk_voiceLayout)
+- **changed** (features-2612/generative-ui-v2): compact voice mode inside the composer: state, a wave following the microphone, mute and "Termina", transcript on two lines; no panel over the composer
+- **added** (features-2612/generative-ui-v2): immersive voice mode: a sphere of 170 dots that listens, thinks and speaks with the real audio level, only the last line under it, "Oppure scrivi un messaggio", mute and "Termina"; still with reduced motion
+- **added** (features-2612/generative-ui-v2): mute in a voice session (the session stays on); "Trascritto dalla voce" under the messages said by voice
+- **added** (features-2612/generative-ui-v2): translation keys VOICE_SPEAKING, VOICE_END, VOICE_MUTE, VOICE_UNMUTE, VOICE_MUTED, VOICE_WRITE_INSTEAD, VOICE_TRANSCRIBED, VOICE_CONVERSATION (it, en, es, fr)
+
 # 5.5.0-rc12
 - **changed** (features-2612/generative-ui-v2): composer with 20px corners, 1px grey border and no shadow; text 15/22; round hover on attach, emoji and mic; the voice / send button stays the only colored element
 - **changed** (features-2612/generative-ui-v2): composer active state, also from the keyboard: dark grey border (#4F5868, 7:1) and a soft 4px halo, never the customer's color; placeholder still --td-text-muted (5.3:1, WCAG 1.4.3)
