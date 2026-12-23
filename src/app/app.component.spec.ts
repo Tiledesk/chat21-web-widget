@@ -238,6 +238,114 @@ describe('AppComponent', () => {
     });
   });
 
+  describe('singleConversation retention validation', () => {
+    let storage: LocalSessionStorage;
+
+    beforeEach(() => {
+      localStorage.clear();
+      storage = new LocalSessionStorage();
+      storage.initialize('widget_sv5', 'local', 'proj-123');
+      (component as any).appStorageService = storage;
+      component.g.singleConversation = true;
+      component.g.recipientId = null;
+      component.g.senderId = 'user-A';
+      component.g.attributes = {};
+      spyOn(component as any, 'startUI').and.stub();
+      spyOn(component as any, 'showWidget').and.stub();
+    });
+
+    afterEach(() => {
+      localStorage.clear();
+    });
+
+    it('manageWidgetSingleConversation() discards old conversation when deleted from Tiledesk DB', async () => {
+      storage.setItem('recipientId', 'support-group-proj-123-old');
+      storage.setItem('recipientIdOwner', 'user-A');
+      (component as any).conversationsHandlerService = {
+        getLastConversation: (cb: any) => cb({ uid: 'support-group-proj-123-old' }, null),
+      };
+      spyOn((component as any).tiledeskRequestsService, 'getMyRequests').and.resolveTo({ requests: [] });
+
+      component.manageWidgetSingleConversation();
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(component.g.recipientId).toBeNull();
+      expect(storage.getItem('recipientId')).toBeNull();
+      expect((component as any).startUI).toHaveBeenCalled();
+    });
+
+    it('manageWidgetSingleConversation() reopens conversation when still active on Tiledesk DB', async () => {
+      (component as any).conversationsHandlerService = {
+        getLastConversation: (cb: any) => cb({ uid: 'support-group-proj-123-active' }, null),
+      };
+      spyOn((component as any).tiledeskRequestsService, 'getMyRequests').and.resolveTo({
+        requests: [{ request_id: 'support-group-proj-123-active' }],
+      });
+
+      component.manageWidgetSingleConversation();
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(component.g.recipientId).toBe('support-group-proj-123-active');
+      expect(storage.getItem('recipientId')).toBe('support-group-proj-123-active');
+      expect((component as any).startUI).toHaveBeenCalled();
+    });
+
+    describe('openCloseWidget() with a stored conversation', () => {
+      const old = 'support-group-proj-123-old';
+      let answer: (res: { requests: any[] }) => void;
+      let newConversation: jasmine.Spy;
+
+      beforeEach(() => {
+        storage.setItem('recipientId', old);
+        storage.setItem('recipientIdOwner', 'user-A');
+        component.g.isOpen = false;
+        component.g.isLogged = true;
+        component.loading = false;
+        spyOn(component as any, 'getCurrentUid').and.returnValue('user-A');
+        spyOn(component as any, 'enforceMobileFullscreenOnOpen').and.stub();
+        spyOn(component as any, 'triggerOnOpenEvent').and.stub();
+        spyOn(component as any, 'triggerOnCloseEvent').and.stub();
+        spyOn(component.g, 'setIsOpen').and.callFake((val: boolean) => { component.g.isOpen = val; });
+        newConversation = spyOn(component, 'onNewConversation').and.stub();
+        spyOn((component as any).tiledeskRequestsService, 'getMyRequests').and.returnValue(
+          new Promise((resolve) => (answer = resolve)),
+        );
+      });
+
+      it('shows the loading until the check ends, then starts a new conversation if it was deleted', fakeAsync(() => {
+        component.openCloseWidget();
+        expect(component.loading).toBeTrue();
+        expect(newConversation).not.toHaveBeenCalled();
+        answer({ requests: [] });
+        tick(100);
+        expect(component.loading).toBeFalse();
+        expect(storage.getItem('recipientId')).toBeNull();
+        expect(newConversation).toHaveBeenCalledTimes(1);
+      }));
+
+      it('reopens it if it still exists', fakeAsync(() => {
+        component.openCloseWidget();
+        answer({ requests: [{ request_id: old }] });
+        tick(100);
+        expect((component as any).startUI).toHaveBeenCalled();
+        expect(newConversation).not.toHaveBeenCalled();
+      }));
+
+      it('does not start a conversation if the widget is closed before the check ends', fakeAsync(() => {
+        component.openCloseWidget();
+        component.openCloseWidget();
+        answer({ requests: [] });
+        tick(100);
+        expect(component.loading).toBeFalse();
+        expect(newConversation).not.toHaveBeenCalled();
+      }));
+    });
+  });
+
   describe('keyboard: Esc closes the widget (WCAG 2.1.2)', () => {
     const esc = (target: HTMLElement) => {
       const event = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });

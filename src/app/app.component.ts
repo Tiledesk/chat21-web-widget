@@ -747,6 +747,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
     /** the conversation in memory and in storage belongs to the previous user: drop it */
     private resetRecipientIdForNewIdentity() {
         this.recipientIdLegacyAllowed = false;
+        this.g.newlyCreatedConversationId = null;
         clearStoredRecipientId(this.appStorageService);
         if (this.g.recipientId && this.chatManager.getConversationHandlerByConversationId(this.g.recipientId)) {
             this.chatManager.removeConversationHandler(this.g.recipientId);
@@ -894,6 +895,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
     private startNewConversation() {
         this.logger.debug('[APP-COMP] AppComponent::startNewConversation');
         const newConvId = this.generateNewUidConversation();
+        this.g.newlyCreatedConversationId = newConvId;
         this.g.setParameter('recipientId', newConvId);
         this.setStoredRecipientId(newConvId)
         this.logger.debug('[APP-COMP]  recipientId: ', this.g.recipientId);
@@ -1099,6 +1101,21 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
         this.marginBottom = +this.g.marginY + 70;
     }
 
+    private async isRequestActiveOnTiledesk(conversationId: string): Promise<boolean> {
+        if (!conversationId) {
+            return false;
+        }
+        try {
+            const res = await this.tiledeskRequestsService.getMyRequests();
+            const requests = res && Array.isArray(res.requests) ? res.requests : [];
+            return requests.some((request) => request.request_id === conversationId);
+        } catch (error) {
+            this.logger.error('[APP-COMP] isRequestActiveOnTiledesk: error checking request on Tiledesk', error);
+            // Fail-safe on transient network/API errors: do not discard the conversation
+            return true;
+        }
+    }
+
     /**
      * @description 
      * -if recipientId from tiledesk settings IS SET, not get last active conversation
@@ -1115,17 +1132,25 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
             }).then((res)=> { this.showWidget() });
             return;
         }
-        this.conversationsHandlerService.getLastConversation((conv, error)=> {
+        this.conversationsHandlerService.getLastConversation(async (conv, error)=> {
             this.logger.debug('[APP-COMP] getConverationRESTApi: conversation from rest API --> ', conv)
             if(error){
                 this.logger.error("[APP-COMP] getConverationRESTApi: ERORR while retriving data", error)
             }
 
             if(conv){
-                //start widget from this conversation
-                const recipientId : string = conv.uid
-                this.g.setParameter('recipientId', recipientId);
-                this.setStoredRecipientId(recipientId)
+                const isActive = await this.isRequestActiveOnTiledesk(conv.uid);
+                if (isActive) {
+                    //start widget from this conversation
+                    const recipientId : string = conv.uid
+                    this.g.setParameter('recipientId', recipientId);
+                    this.setStoredRecipientId(recipientId)
+                } else {
+                    // conversation no longer exists on Tiledesk DB (e.g. deleted by retention): start a new one
+                    this.logger.debug("[APP-COMP] getConverationRESTApi: last conversation not found on Tiledesk, starting new conversation", conv.uid)
+                    clearStoredRecipientId(this.appStorageService);
+                    this.g.setParameter('recipientId', null, false);
+                }
             } else {
                 //start widget with NEW CONVERSATION
                 this.logger.debug("[APP-COMP] getConverationRESTApi: NO active conversations")
@@ -1929,6 +1954,26 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
                     this.onNewConversation()
                     // this.startNwConversation();
                 }
+            } else if (this.g.singleConversation && !this.hostRecipientId) {
+                // In singleConversation mode, validate the stored recipientId against Tiledesk
+                // before reopening it (it may have been deleted by DB retention)
+                this.isOpenHome = false;
+                this.loading = true; // until the check ends
+                this.isRequestActiveOnTiledesk(recipientId).then((isActive) => {
+                    this.loading = false;
+                    // closed meanwhile (the next opening checks again), or already replaced by a previous check
+                    if (!this.g.isOpen || this.getStoredRecipientId() !== recipientId) {
+                        return;
+                    }
+                    if (isActive) {
+                        this.isOpenConversation = true;
+                        this.startUI();
+                    } else {
+                        clearStoredRecipientId(this.appStorageService);
+                        this.g.setParameter('recipientId', null, false);
+                        this.onNewConversation();
+                    }
+                });
             } else { //conversation is present in localstorage
                 this.isOpenHome = false;
                 this.isOpenConversation = true;

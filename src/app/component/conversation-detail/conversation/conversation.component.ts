@@ -565,12 +565,14 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
       return this.isConversationArchived;
     }
 
-    // FALLBACK TO TILEDESK
-    let requests_list: { requests: any[] };
-    try {
-      requests_list = await this.tiledeskRequestService.getMyRequests();
-    } catch (err) {
+    //   //FALLBACK TO TILEDESK
+    let requestsFetchFailed = false;
+    const requests_list = await this.tiledeskRequestService.getMyRequests().catch(err => {
       this.logger.error('[CONV-COMP] getConversationDetail: error getting request from Tiledesk', err);
+      requestsFetchFailed = true;
+      return { requests: [] }
+    });
+    if (requestsFetchFailed) {
       this.isConversationArchived = true;
       return this.isConversationArchived;
     }
@@ -587,12 +589,19 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
       return this.isConversationArchived;
     }
 
-    // Not found in the live list, the archived list, or Tiledesk's request list at all —
-    // this is a brand-new conversation that hasn't sent its first message yet (no request
-    // record exists server-side until then), not an archived one. Defaulting to archived
-    // here hides the compose box and makes it impossible to ever send that first message.
-    this.isConversationArchived = false;
-    return null;
+    const isNewlyCreated = !!this.g.newlyCreatedConversationId && this.g.newlyCreatedConversationId === this.conversationId;
+    if (isNewlyCreated) {
+      // Brand-new conversation that hasn't sent its first message yet (no request
+      // record exists server-side until then): keep compose box open.
+      this.isConversationArchived = false;
+      return null;
+    }
+
+    // Restored conversation not found in live list, archived list, or Tiledesk's request list
+    // (e.g. deleted from DB by retention): mark as archived and clear stored recipientId.
+    this.isConversationArchived = true;
+    clearStoredRecipientId(this.appStorageService);
+    return this.isConversationArchived;
   }
 
   /**

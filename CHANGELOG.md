@@ -6,6 +6,18 @@
 ### **Copyrigth**: 
 *Tiledesk SRL*
 
+# 5.5.0-rc17
+- **bug-fixed** (features/double-support-group): in `singleConversation` mode, a returning user whose previous conversation was deleted from the Tiledesk DB (e.g. by retention) could reopen and write on the same `support-group` id, causing duplicate conversations without the `/start` message. Stored and last-active conversations are now validated against Tiledesk (`GET /requests/me`) before reopening; if missing, the stored `recipientId` is cleared and a new conversation is started
+- **bug-fixed** (features/double-support-group): `getConversationDetail()` now distinguishes newly created conversations (`newlyCreatedConversationId`) from restored ones: restored conversations not found on Tiledesk are always marked as archived and cleared from storage (even when `requests` is empty), while newly created conversations stay open even when the user has other requests
+- **bug-fixed** (features/double-support-group): show the loading spinner while validating a stored conversation on open in `singleConversation` mode, and abort starting a new conversation if the widget is closed before the check completes
+
+# 5.5.0-rc16
+- **changed** (features-2612/generative-ui-v2): voiceAutoStart with the immersive layout: the conversation opens straight on the sphere, without showing the chat first
+- **bug-fixed** (features-2612/generative-ui-v2): voice session opened without a click on the page: when the browser keeps the sound off the answer is not played and the session goes back to listening at once (was stuck 5-10 s); the first click or key turns the sound on
+- **changed** (features-2612/generative-ui-v2): immersive voice screen: the sphere in the middle of the free room, growing with the widget; state and last line at the bottom (4 lines, the last ones when longer); state 12px with a dot animated by phase
+- **changed** (features-2612/generative-ui-v2): immersive voice screen: no "Oppure scrivi un messaggio" and no "Powered by"; the microphone button is red while muted
+- **added** (features-2612/generative-ui-v2): index-dev2.html: ready configuration that opens the widget straight in immersive voice
+
 # 5.5.0-rc15
 - **bug-fixed** (features-2612/generative-ui-v2): voice answers with the words stuck together: word gap back to 0em, as before
 - **bug-fixed** (features-2612/generative-ui-v2): text heavier than in the design on macOS: antialiased text now also in the widget stylesheet
