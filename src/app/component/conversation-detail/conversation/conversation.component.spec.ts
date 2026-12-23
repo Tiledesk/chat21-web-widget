@@ -304,6 +304,28 @@ describe('ConversationComponent', () => {
       tick();
       expect(result).toBe(false);
     }));
+
+    it('should mark restored conversation as archived when getMyRequests returns empty list (retention deleted)', async () => {
+      chatManagerStub.conversationsHandlerService.getConversationDetail.and.callFake((id: string, cb: any) => cb(null));
+      chatManagerStub.archivedConversationsService.getConversationDetail.and.callFake((id: string, cb: any) => cb(null));
+      tiledeskStub.getMyRequests.and.resolveTo({ requests: [] });
+      component.g.newlyCreatedConversationId = null;
+
+      const result = await component.getConversationDetail();
+      expect(result).toBe(true);
+      expect(component.isConversationArchived).toBe(true);
+    });
+
+    it('should keep newly created conversation open when getMyRequests returns empty list', async () => {
+      chatManagerStub.conversationsHandlerService.getConversationDetail.and.callFake((id: string, cb: any) => cb(null));
+      chatManagerStub.archivedConversationsService.getConversationDetail.and.callFake((id: string, cb: any) => cb(null));
+      tiledeskStub.getMyRequests.and.resolveTo({ requests: [] });
+      component.g.newlyCreatedConversationId = component.conversationId;
+
+      const result = await component.getConversationDetail();
+      expect(result).toBeNull();
+      expect(component.isConversationArchived).toBe(false);
+    });
   });
 
   describe('emitter handlers', () => {

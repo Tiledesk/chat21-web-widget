@@ -159,6 +159,7 @@ export class Globals {
   welcomeTitle: string;
   welcomeMsg: string;
   recipientId: string;
+  newlyCreatedConversationId: string;
   newConversationStart: boolean;
   recipientFullname: string;
   //  userId: string;

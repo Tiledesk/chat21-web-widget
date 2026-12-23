@@ -149,6 +149,63 @@ describe('AppComponent', () => {
     });
   });
 
+  describe('singleConversation retention validation', () => {
+    let storage: LocalSessionStorage;
+
+    beforeEach(() => {
+      localStorage.clear();
+      storage = new LocalSessionStorage();
+      storage.initialize('widget_sv5', 'local', 'proj-123');
+      (component as any).appStorageService = storage;
+      component.g.singleConversation = true;
+      component.g.recipientId = null;
+      component.g.senderId = 'user-A';
+      component.g.attributes = {};
+      spyOn(component as any, 'startUI').and.stub();
+      spyOn(component as any, 'showWidget').and.stub();
+    });
+
+    afterEach(() => {
+      localStorage.clear();
+    });
+
+    it('manageWidgetSingleConversation() discards old conversation when deleted from Tiledesk DB', async () => {
+      storage.setItem('recipientId', 'support-group-proj-123-old');
+      storage.setItem('recipientIdOwner', 'user-A');
+      (component as any).conversationsHandlerService = {
+        getLastConversation: (cb: any) => cb({ uid: 'support-group-proj-123-old' }, null),
+      };
+      spyOn((component as any).tiledeskRequestsService, 'getMyRequests').and.resolveTo({ requests: [] });
+
+      component.manageWidgetSingleConversation();
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(component.g.recipientId).toBeNull();
+      expect(storage.getItem('recipientId')).toBeNull();
+      expect((component as any).startUI).toHaveBeenCalled();
+    });
+
+    it('manageWidgetSingleConversation() reopens conversation when still active on Tiledesk DB', async () => {
+      (component as any).conversationsHandlerService = {
+        getLastConversation: (cb: any) => cb({ uid: 'support-group-proj-123-active' }, null),
+      };
+      spyOn((component as any).tiledeskRequestsService, 'getMyRequests').and.resolveTo({
+        requests: [{ request_id: 'support-group-proj-123-active' }],
+      });
+
+      component.manageWidgetSingleConversation();
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(component.g.recipientId).toBe('support-group-proj-123-active');
+      expect(storage.getItem('recipientId')).toBe('support-group-proj-123-active');
+      expect((component as any).startUI).toHaveBeenCalled();
+    });
+  });
+
   // it(`should have as title 'widget'`, () => {
   //   expect(component.title).toEqual('widget');
   // });

@@ -533,11 +533,16 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
     }
 
     //   //FALLBACK TO TILEDESK
+    let requestsFetchFailed = false;
     const requests_list = await this.tiledeskRequestService.getMyRequests().catch(err => {
       this.logger.error('[CONV-COMP] getConversationDetail: error getting request from Tiledesk', err);
-      this.isConversationArchived=true
+      requestsFetchFailed = true;
       return { requests: [] }
     });
+    if (requestsFetchFailed) {
+      this.isConversationArchived = true;
+      return this.isConversationArchived;
+    }
     if (requests_list && requests_list.requests.length > 0) {
       this.logger.debug('[CONV-COMP] getConversationDetail: request exist on Tiledesk', requests_list);
       let conversation = requests_list.requests.find((request)=> request.request_id === this.conversationId)
@@ -550,12 +555,19 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
       return this.isConversationArchived
     }
 
-    // Not found in the live list, the archived list, or Tiledesk's request list at all —
-    // this is a brand-new conversation that hasn't sent its first message yet (no request
-    // record exists server-side until then), not an archived one. Defaulting to archived
-    // here hides the compose box and makes it impossible to ever send that first message.
-    this.isConversationArchived = false;
-    return null;
+    const isNewlyCreated = !!this.g.newlyCreatedConversationId && this.g.newlyCreatedConversationId === this.conversationId;
+    if (isNewlyCreated) {
+      // Brand-new conversation that hasn't sent its first message yet (no request
+      // record exists server-side until then): keep compose box open.
+      this.isConversationArchived = false;
+      return null;
+    }
+
+    // Restored conversation not found in live list, archived list, or Tiledesk's request list
+    // (e.g. deleted from DB by retention): mark as archived and clear stored recipientId.
+    this.isConversationArchived = true;
+    clearStoredRecipientId(this.appStorageService);
+    return this.isConversationArchived;
   }
 
   /**
