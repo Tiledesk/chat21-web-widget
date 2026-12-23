@@ -1,20 +1,28 @@
 <section class="td-voice-immersive" [attr.aria-label]="labelConversation">
-  <chat-voice-orb class="td-voice-immersive__orb" [state]="orbState"></chat-voice-orb>
+  <!-- the sphere in the middle of the free room, as large as it allows -->
+  <div class="td-voice-immersive__stage">
+    <chat-voice-orb class="td-voice-immersive__orb" [state]="orbState"></chat-voice-orb>
+  </div>
 
-  <!-- state and the last line: one block, room for five lines so the sphere never moves -->
+  <!-- state and the last line, at the bottom over the controls: room for four lines (the last ones
+       when longer), so the sphere never moves -->
   <div class="td-voice-immersive__text">
     <p class="td-voice-immersive__status" role="status" aria-live="polite">
       <span class="td-voice-immersive__dot"
-        [class.td-voice-immersive__dot--connecting]="connecting"
-        [class.td-voice-immersive__dot--muted]="!connecting && muted && phase === 'listening'"
+        [class.td-voice-immersive__dot--connecting]="dotPhase === 'connecting'"
+        [class.td-voice-immersive__dot--muted]="dotPhase === 'muted'"
+        [class.td-voice-immersive__dot--listening]="dotPhase === 'listening'"
+        [class.td-voice-immersive__dot--thinking]="dotPhase === 'thinking'"
+        [class.td-voice-immersive__dot--speaking]="dotPhase === 'speaking'"
         aria-hidden="true"></span>
       <span class="td-voice-immersive__status-label">{{ statusLabel }}</span>
     </p>
-    <p class="td-voice-immersive__line">{{ lastLine }}</p>
+    <div #lineBox class="td-voice-immersive__line-box" [class.td-voice-immersive__line-box--overflow]="lineOverflow">
+      <p #lineText class="td-voice-immersive__line">{{ lastLine }}</p>
+    </div>
   </div>
 
   <div class="td-voice-immersive__bottom">
-    <button type="button" class="td-voice-immersive__write c21-button-clean" (click)="write()">{{ labelWrite }}</button>
     <div class="td-voice-immersive__controls">
       <button type="button" class="td-voice-immersive__mute c21-button-clean"
         [class.td-voice-immersive__mute--on]="muted"
@@ -27,8 +35,5 @@
       </button>
       <button #endButton type="button" class="td-voice-immersive__end c21-button-clean" (click)="end()">{{ labelEnd }}</button>
     </div>
-    @if (poweredBy) {
-      <div class="c21-powered-by td-voice-immersive__powered" [innerHTML]="poweredBy" (click)="onPoweredByClick.emit($event)"></div>
-    }
   </div>
 </section>

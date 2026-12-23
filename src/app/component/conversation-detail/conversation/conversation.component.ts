@@ -29,6 +29,7 @@ import { takeUntil } from 'rxjs/operators';
 import { AppConfigService } from 'src/app/providers/app-config.service';
 import { StarRatingWidgetService } from 'src/app/providers/star-rating-widget.service';
 import { Globals, isVoiceAutoStartOn } from 'src/app/utils/globals';
+import { VOICE_AUTO_START_WAIT_MS } from 'src/app/providers/voice/voice-auto-start.service';
 import { AppStorageService } from 'src/chat21-core/providers/abstract/app-storage.service';
 import { ArchivedConversationsHandlerService } from 'src/chat21-core/providers/abstract/archivedconversations-handler.service';
 import { ConversationHandlerBuilderService } from 'src/chat21-core/providers/abstract/conversation-handler-builder.service';
@@ -167,6 +168,13 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
   // ========== begin:: stream audio ======= //
   public isStreamAudioActive = false;
   public isStreamAudioConnecting = false;
+  /**
+   * v2 voiceAutoStart with the immersive layout: the sphere screen is on from the first frame of the
+   * conversation, before the composer opens the voice session (no chat in between); off once the composer
+   * has tried (opened or not, see onVoiceAutoStartSettled), never later than the first message waits.
+   */
+  public voiceAutoStartPending = false;
+  private voiceAutoStartPendingTimer?: ReturnType<typeof setTimeout>;
   // ========== end:: stream audio ======= //
 
   @ViewChild(ConversationFooterComponent) conversationFooter: ConversationFooterComponent
@@ -206,6 +214,8 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
     // this.initAll();
     this.logger.debug('[CONV-COMP] ngOnInit: ', this.senderId);
     this.showMessageWelcome = false;
+    // voiceAutoStart + immersive: the sphere from the first frame (the conversation id comes later, in initAll)
+    this.armVoiceAutoStartPending();
     // const subscriptionEndRenderMessage = this.appComponent.obsEndRenderMessage.subscribe(() => {
     //   this.ngZone.run(() => {
     //     // that.scrollToBottom();
@@ -587,7 +597,11 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
     this.logger.debug('[CONV-COMP] setConversation recipientId::: ', recipientId, channelType, this.g.recipientId);
     if ( !recipientId ) { this.g.setParameter('recipientId', this.setRecipientId()); }
     if ( !channelType ) { this.g.setParameter('channelType', this.setChannelType()); }
+    const previousConversationWith = this.conversationWith;
     this.conversationWith = recipientId as string;
+    if (this.conversationWith !== previousConversationWith) {
+      this.armVoiceAutoStartPending();
+    }
     this.logger.debug('[CONV-COMP] setConversation conversation::: ', this.conversation);
     if (!this.conversation) {
       // this.conversation = new ConversationModel(
@@ -1492,7 +1506,26 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
   /** v2 immersive voice mode: the sphere screen is on while the voice session is (connecting included) */
   get isVoiceImmersive(): boolean {
     return this.g?.voiceLayout === 'immersive' && !!this.g?.showAudioStreamFooterButton
-      && (this.isStreamAudioActive || this.isStreamAudioConnecting);
+      && (this.isStreamAudioActive || this.isStreamAudioConnecting || this.voiceAutoStartPending);
+  }
+
+  /** v2 voiceAutoStart + immersive: the sphere waits for the session the composer is about to open */
+  private armVoiceAutoStartPending() {
+    clearTimeout(this.voiceAutoStartPendingTimer);
+    this.voiceAutoStartPending = this.voiceAutoStartOn && this.g?.voiceLayout === 'immersive';
+    if (this.voiceAutoStartPending) {
+      this.voiceAutoStartPendingTimer = setTimeout(() => this.onVoiceAutoStartSettled(this.conversationWith), VOICE_AUTO_START_WAIT_MS);
+    }
+  }
+
+  /** CALLED BY: conv-footer, voiceAutoStart has tried to open the voice session of the conversation */
+  onVoiceAutoStartSettled(conversationWith: string) {
+    if (conversationWith !== this.conversationWith) {
+      return;
+    }
+    clearTimeout(this.voiceAutoStartPendingTimer);
+    this.voiceAutoStartPendingTimer = undefined;
+    this.voiceAutoStartPending = false;
   }
 
   /**
@@ -1555,6 +1588,7 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
   /** elimino tutte le sottoscrizioni */
   ngOnDestroy() {
     this.logger.debug('[CONV-COMP] ngOnDestroy ------------------> this.subscriptions', this.subscriptions);
+    clearTimeout(this.voiceAutoStartPendingTimer);
     //this.storageService.removeItem(LOCALSTORAGE_KEYS.ACTIVE_CONVERSATION);
     this.isConversationArchived = false;
     this.hideTextAreaContent = false;

@@ -212,6 +212,18 @@ export class VoiceService {
   private _keyboardSoundEl: HTMLAudioElement | null = null;
   // ─────────────────────────────────────────────────────────────────────────────────────────────
 
+  // ── Sound blocked by the browser (autoplay policy) ────────────────────────────────────────────
+  // A session opened without a touch on the page (voiceAutoStart) may get audio contexts the browser
+  // keeps suspended. Then the answers are not played: their turn ends at once, so the session goes back
+  // to listening instead of waiting for audio that never plays. The first touch or key unlocks the sound
+  // for the next answers. A session opened from the voice button is never blocked: nothing changes there.
+  private _ttsAudioBlocked = false;
+  /** The current answer is not played (the sound was blocked when it started) */
+  private _ttsSkipTurn = false;
+  private _audioUnlockCleanup?: () => void;
+  private static readonly AUDIO_CHECK_MS = 300;
+  // ─────────────────────────────────────────────────────────────────────────────────────────────
+
   private readonly logger: LoggerService = LoggerInstance.getInstance();
 
   private readonly bufferTime = 200000; // used as max safety timer duration for long TTS messages
@@ -328,6 +340,7 @@ export class VoiceService {
     // 🎧 AUDIO ANALYSER INIT
     this.initAudioAnalyser(this.stream);
     this.startVolumeLoop();
+    await this._checkSoundAllowed();
 
     try {
       // Subscribe before start() so early events (e.g. proxy 'error') are not lost.
@@ -436,6 +449,7 @@ export class VoiceService {
         }
         // If TTS never arrived (edge case) the keyboard sound would still be looping — stop it.
         this._stopKeyboardSound();
+        this._ttsSkipTurn = false;
         this._isAcquisitionBlocked$.next(false);
         this.voiceStreaming.resumeRecording();
         this._stopBargeInMonitoring();
@@ -477,6 +491,11 @@ export class VoiceService {
         // flowing to the proxy so Flux can fire StartOfTurn when the user
         // speaks, enabling server-side barge-in detection.
         this._cancelAllTtsAudio();
+        // Sound blocked by the browser: this answer is not played (its text is still shown).
+        this._ttsSkipTurn = this._ttsAudioBlocked;
+        if (this._ttsSkipTurn) {
+          this.logger.warn('[VoiceService] speaking – sound blocked by the browser, the answer is not played');
+        }
         // Reset TTS scheduling so new chunks play from now, not a stale future time.
         this.ttsNextPlayTime = this.ttsPlayContext?.currentTime ?? 0;
         // Reset expected end time for new TTS stream
@@ -503,6 +522,12 @@ export class VoiceService {
         break;
       }
       case 'done':
+        if (this._ttsSkipTurn || this._ttsAudioBlocked) {
+          // Nothing was played (sound blocked by the browser): back to listening at once.
+          this._ttsSkipTurn = false;
+          this._flushTtsUnblock(false);
+          break;
+        }
         // Do not unblock immediately — the audio binary may still be decoding/playing.
         // _activeTtsSources tracks pending sources; when the last one ends, acquisition unblocks.
         if (this._activeTtsSources > 0) {
@@ -533,6 +558,7 @@ export class VoiceService {
         }
         break;
       case 'barge_in':
+        this._ttsSkipTurn = false;
         // The user spoke over the bot: the proxy has stopped TTS and is back in LISTENING.
         // Drop all scheduled/in-flight audio and any pending unblock for this turn — it was
         // interrupted, not completed, so no tts_playback_complete. The 'listening' event the
@@ -570,6 +596,11 @@ export class VoiceService {
    * expected sequence slot is present, guaranteeing arrival-order playback regardless of decode speed.
    */
   private async playWsTtsChunk(buf: ArrayBuffer): Promise<void> {
+    if (this._ttsSkipTurn || this._ttsAudioBlocked) {
+      // Sound blocked by the browser: the chunk is not played; 'done' ends the turn at once.
+      this.logger.log('[VoiceService] TTS chunk not played – sound blocked by the browser', { bytes: buf.byteLength });
+      return;
+    }
     // Assign arrival-order sequence number SYNCHRONOUSLY before any await.
     const seq = this._ttsChunkSeq++;
     // Capture the current generation BEFORE the synchronous increment so that
@@ -966,6 +997,9 @@ export class VoiceService {
       /* ignore */
     }
     this._cancelAllTtsAudio();
+    this._releaseSoundUnlock();
+    this._ttsAudioBlocked = false;
+    this._ttsSkipTurn = false;
     this.ttsPlayContext = undefined;
     this._ttsGain = undefined;
     this._ttsAnalyser = undefined;
@@ -1090,6 +1124,61 @@ export class VoiceService {
       this.logger.log('[VoiceService] safety timeout: re-enabling VAD acquisition');
       this.resumeVadAfterResponse();
     }, 30_000);
+  }
+
+  /**
+   * The browser keeps the audio contexts of a page nobody has touched yet suspended (autoplay policy).
+   * Checked once at the start of the session, on the microphone's context: if it cannot run, the answers
+   * are not played (see _ttsAudioBlocked) until the first touch or key, here or in the page of the widget.
+   */
+  private async _checkSoundAllowed(): Promise<void> {
+    this._releaseSoundUnlock();
+    this._ttsAudioBlocked = false;
+    this._ttsSkipTurn = false;
+    const ctx = this.audioContext;
+    if (!ctx || ctx.state !== 'suspended' || typeof ctx.resume !== 'function') {
+      return;
+    }
+    await Promise.race([
+      ctx.resume().catch(() => undefined),
+      new Promise((resolve) => setTimeout(resolve, VoiceService.AUDIO_CHECK_MS)),
+    ]);
+    if ((ctx.state as AudioContextState) === 'running') {
+      return;
+    }
+    this._ttsAudioBlocked = true;
+    this.logger.warn('[VoiceService] sound blocked by the browser until the first touch: the answers are not played, the session stays listening');
+    this._armSoundUnlock();
+  }
+
+  /** First touch or key (in the widget or in its page): resumes the audio contexts, the next answers are played. */
+  private _armSoundUnlock(): void {
+    const events = ['pointerdown', 'keydown', 'touchend'];
+    const docs: Document[] = [document];
+    try {
+      const parentDoc = window.parent && window.parent !== window ? window.parent.document : null;
+      if (parentDoc) { docs.push(parentDoc); }
+    } catch {
+      /* page of another origin: only the widget listens */
+    }
+    const unlock = () => {
+      const contexts = [this.audioContext, this.ttsPlayContext].filter((c): c is AudioContext => !!c && c.state === 'suspended');
+      void Promise.all(contexts.map((c) => c.resume().catch(() => undefined))).then(() => {
+        if (this.audioContext && this.audioContext.state !== 'running') {
+          return;
+        }
+        this._ttsAudioBlocked = false;
+        this._releaseSoundUnlock();
+        this.logger.info('[VoiceService] sound unlocked by a touch: the next answers are played');
+      });
+    };
+    docs.forEach((d) => events.forEach((e) => d.addEventListener(e, unlock, true)));
+    this._audioUnlockCleanup = () => docs.forEach((d) => events.forEach((e) => d.removeEventListener(e, unlock, true)));
+  }
+
+  private _releaseSoundUnlock(): void {
+    this._audioUnlockCleanup?.();
+    this._audioUnlockCleanup = undefined;
   }
 
   /**

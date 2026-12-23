@@ -8,10 +8,14 @@ import { translatedLabel } from 'src/app/utils/utils';
 import { voiceLabel, voiceStatusText } from 'src/app/utils/voice-labels';
 import { VoiceOrbComponent, VoiceOrbState } from '../voice-orb/voice-orb.component';
 
+/** What the dot of the state shows: grey while connecting or muted, animated in the other phases */
+export type VoiceDotPhase = 'connecting' | 'muted' | 'listening' | 'thinking' | 'speaking' | 'off';
+
 /**
  * v2 immersive voice mode (specs 3.6, voiceLayout 'immersive'): the conversation gives way to the sphere,
- * with the state and only the last line said under it (room kept for five lines, so the sphere never moves);
- * at the bottom "Oppure scrivi un messaggio", the microphone and "Termina".
+ * in the middle of the free room and as large as it allows; at the bottom the state and only the last line
+ * said (room kept for four lines, the last ones when longer, so the sphere never moves), then the
+ * microphone (red when muted) and "Termina", which brings back the chat and its composer.
  * The session stays in the composer (conversation-footer): this screen only shows it and asks to end it.
  */
 @Component({
@@ -26,20 +30,21 @@ export class VoiceImmersiveComponent implements OnInit, AfterViewInit, OnDestroy
   /** True until the session is on (microphone and proxy) */
   @Input() connecting = false;
   @Input() translationMap: Map<string, string>;
-  @Input() poweredBy: string;
   /** "Termina": the session has to end, back to the chat with its history */
   @Output() onEnd = new EventEmitter<void>();
-  /** "Oppure scrivi un messaggio": end the session and go to the composer */
-  @Output() onWrite = new EventEmitter<void>();
-  @Output() onPoweredByClick = new EventEmitter<Event>();
 
   @ViewChild(VoiceOrbComponent) private orb: VoiceOrbComponent;
   @ViewChild('endButton') private endButton: ElementRef<HTMLButtonElement>;
+  @ViewChild('lineBox') private lineBox: ElementRef<HTMLElement>;
+  @ViewChild('lineText') private lineText: ElementRef<HTMLElement>;
 
   phase: VoicePhase = 'off';
   muted = false;
   /** Only the last line: the user's words while listening, the agent's while it speaks */
   lastLine = '';
+  /** The last line is longer than its four lines: the first ones fade at the top */
+  lineOverflow = false;
+  private overflowFrame: number | null = null;
   private leaving = false;
   private subscriptions: Subscription[] = [];
 
@@ -57,12 +62,12 @@ export class VoiceImmersiveComponent implements OnInit, AfterViewInit, OnDestroy
       service.micMuted$?.subscribe((muted) => { this.muted = muted; }),
       service.voiceTranscript$?.subscribe(({ text }) => {
         if (text) {
-          this.lastLine = text;
+          this.setLastLine(text);
         }
       }),
       service.voiceTtsText$?.subscribe((text) => {
         if (text) {
-          this.lastLine = text;
+          this.setLastLine(text);
         }
       }),
     );
@@ -76,6 +81,39 @@ export class VoiceImmersiveComponent implements OnInit, AfterViewInit, OnDestroy
   ngOnDestroy(): void {
     this.subscriptions.forEach((s) => s?.unsubscribe());
     this.subscriptions = [];
+    if (this.overflowFrame !== null) {
+      cancelAnimationFrame(this.overflowFrame);
+      this.overflowFrame = null;
+    }
+  }
+
+  /** A new last line; once it is drawn, whether it needs more than its four lines */
+  private setLastLine(text: string): void {
+    this.lastLine = text;
+    if (this.overflowFrame !== null || typeof requestAnimationFrame !== 'function') {
+      return;
+    }
+    this.overflowFrame = requestAnimationFrame(() => {
+      this.overflowFrame = null;
+      this.updateLineOverflow();
+    });
+  }
+
+  /** The text sits at the bottom of its box and overflows at the top (not scrollable): compare the heights */
+  updateLineOverflow(): void {
+    const box = this.lineBox?.nativeElement;
+    const text = this.lineText?.nativeElement;
+    this.lineOverflow = !!box && !!text && text.offsetHeight > box.clientHeight + 1;
+  }
+
+  get dotPhase(): VoiceDotPhase {
+    if (this.connecting) {
+      return 'connecting';
+    }
+    if (this.phase === 'listening' && this.muted) {
+      return 'muted';
+    }
+    return this.phase;
   }
 
   get orbState(): VoiceOrbState {
@@ -94,10 +132,6 @@ export class VoiceImmersiveComponent implements OnInit, AfterViewInit, OnDestroy
 
   get labelConversation(): string {
     return translatedLabel(this.translationMap, 'VOICE_CONVERSATION', 'Voice conversation');
-  }
-
-  get labelWrite(): string {
-    return translatedLabel(this.translationMap, 'VOICE_WRITE_INSTEAD', 'Or write a message');
   }
 
   get labelEnd(): string {
@@ -120,12 +154,6 @@ export class VoiceImmersiveComponent implements OnInit, AfterViewInit, OnDestroy
   async end(): Promise<void> {
     if (await this.leave()) {
       this.onEnd.emit();
-    }
-  }
-
-  async write(): Promise<void> {
-    if (await this.leave()) {
-      this.onWrite.emit();
     }
   }
 
