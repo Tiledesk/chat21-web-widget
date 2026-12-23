@@ -77,6 +77,35 @@ describe('VoiceOrbComponent (v2 immersive voice mode)', () => {
     expect(performance.now() - start).toBeGreaterThanOrEqual(250);
   });
 
+  it('follows the size of its host: a larger room, a larger canvas', async () => {
+    reducedMotion(true);
+    const host = fixture.nativeElement as HTMLElement;
+    host.style.width = '200px';
+    host.style.height = '200px';
+    fixture.detectChanges();
+    const canvas = host.querySelector('canvas') as HTMLCanvasElement;
+    const dpr = window.devicePixelRatio || 1;
+    expect(canvas.width).toBe(Math.round(200 * dpr));
+    host.style.width = '360px';
+    host.style.height = '360px';
+    await new Promise((r) => setTimeout(r, 80));
+    expect(canvas.width).toBe(Math.round(360 * dpr));
+    expect(canvas.height).toBe(Math.round(360 * dpr));
+  });
+
+  it('without ResizeObserver keeps the size read at the start', () => {
+    reducedMotion(true);
+    const saved = (window as any).ResizeObserver;
+    (window as any).ResizeObserver = undefined;
+    try {
+      expect(() => fixture.detectChanges()).not.toThrow();
+      const canvas = fixture.nativeElement.querySelector('canvas') as HTMLCanvasElement;
+      expect(canvas.width).toBeGreaterThan(0);
+    } finally {
+      (window as any).ResizeObserver = saved;
+    }
+  });
+
   it('stops its frames when destroyed', () => {
     reducedMotion(false);
     fixture.detectChanges();

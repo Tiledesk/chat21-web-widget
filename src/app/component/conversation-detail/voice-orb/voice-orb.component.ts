@@ -67,6 +67,9 @@ export class VoiceOrbComponent implements AfterViewInit, OnChanges, OnDestroy {
 
   private ctx: CanvasRenderingContext2D | null = null;
   private size = 200;
+  /** the dots grow with the sphere (square root of its size against the 200px of the specs) */
+  private dotScale = 1;
+  private resizeObserver?: ResizeObserver;
   private color = FALLBACK_COLOR;
   private reducedMotion = false;
   private rafId: number | null = null;
@@ -95,13 +98,8 @@ export class VoiceOrbComponent implements AfterViewInit, OnChanges, OnDestroy {
   ngAfterViewInit(): void {
     const canvas = this.canvasRef?.nativeElement;
     this.ctx = canvas?.getContext?.('2d') ?? null;
-    this.size = this.host.nativeElement.clientWidth || 200;
-    const dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
-    if (canvas) {
-      canvas.width = Math.round(this.size * dpr);
-      canvas.height = Math.round(this.size * dpr);
-    }
-    this.ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.applySize();
+    this.observeSize();
     this.readColor();
     this.reducedMotion = prefersReducedMotion();
     this.targetIndex = indexOf(this.state);
@@ -136,6 +134,8 @@ export class VoiceOrbComponent implements AfterViewInit, OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = undefined;
     this.stop();
     this.closeDone?.();
     this.closeDone = null;
@@ -165,6 +165,41 @@ export class VoiceOrbComponent implements AfterViewInit, OnChanges, OnDestroy {
       this.closeDone = finish;
       // the frames can be throttled (hidden tab): never wait longer than the closing itself
       setTimeout(finish, CLOSE_MS + 60);
+    });
+  }
+
+  /**
+   * The canvas follows the size of the host (the immersive screen makes it as large as the room allows):
+   * true when the size has changed. A new size clears the canvas: the next frame draws it again.
+   */
+  private applySize(): boolean {
+    const canvas = this.canvasRef?.nativeElement;
+    const next = Math.round(this.host.nativeElement.clientWidth || this.size || 200);
+    const dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
+    const px = Math.round(next * dpr);
+    if (!canvas || next <= 0 || (next === this.size && canvas.width === px)) {
+      return false;
+    }
+    this.size = next;
+    this.dotScale = Math.max(0.7, Math.min(1.8, Math.sqrt(next / 200)));
+    canvas.width = px;
+    canvas.height = px;
+    this.ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return true;
+  }
+
+  /** Without ResizeObserver the size read at the start stays (as before). */
+  private observeSize(): void {
+    if (typeof ResizeObserver === 'undefined') {
+      return;
+    }
+    this.zone.runOutsideAngular(() => {
+      this.resizeObserver = new ResizeObserver(() => {
+        if (this.applySize() && this.reducedMotion) {
+          this.drawStill();
+        }
+      });
+      this.resizeObserver.observe(this.host.nativeElement);
     });
   }
 
@@ -285,7 +320,7 @@ export class VoiceOrbComponent implements AfterViewInit, OnChanges, OnDestroy {
       }
       ctx.globalAlpha = alpha;
       ctx.beginPath();
-      ctx.arc(x, y, particle.size * (0.9 + 0.2 * (1 - particle.r0)), 0, Math.PI * 2);
+      ctx.arc(x, y, particle.size * (0.9 + 0.2 * (1 - particle.r0)) * this.dotScale, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.globalAlpha = 1;

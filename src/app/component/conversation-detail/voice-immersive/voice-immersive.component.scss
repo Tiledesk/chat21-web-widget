@@ -19,18 +19,39 @@
     animation: td-voice-immersive-in var(--td-duration-base, 220ms) var(--td-ease-out, ease-out);
 }
 
-// the sphere: 60px from the header and 60px from the state line (the canvas has 20px of air around the
-// cloud at rest, so 40px of margin each side)
-.td-voice-immersive__orb {
-    flex: 0 0 auto;
-    margin-top: 40px;
+// the sphere in the middle of the free room between the header and the state: a square as large as the
+// room allows (the smaller of its width and height), so it grows with the widget; 200px without container
+// queries. The canvas keeps 20px of air around the cloud at rest.
+.td-voice-immersive__stage {
+    flex: 1 1 auto;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 120px;
+    padding: 16px 0;
+    container-type: size;
 }
 
+.td-voice-immersive__orb {
+    flex: 0 0 auto;
+    width: 200px;
+    height: 200px;
+}
+
+@supports (width: 1cqmin) {
+    .td-voice-immersive__orb {
+        width: 100cqmin;
+        height: 100cqmin;
+    }
+}
+
+// the state and the last line, at the bottom over the microphone and "Termina"
 .td-voice-immersive__text {
     flex: 0 0 auto;
     width: 100%;
-    max-width: 340px;
-    margin-top: 40px;
+    max-width: 480px;
     text-align: center;
 }
 
@@ -38,34 +59,71 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: 7px;
     margin: 0;
     color: var(--td-accent-ink, var(--td-accent, #0056BA));
-    font-size: var(--td-text-row, 13px);
+    font-size: var(--td-text-sm, 12px);
     font-weight: 600;
-    line-height: 18px;
+    line-height: 16px;
 }
 
+// the dot of the state: grey and still while connecting (blinks) or muted; in the brand color and moving
+// while something happens: a soft halo while listening, a quick blink while thinking, a wider pulse while
+// speaking. Only transform and opacity; with reduced motion a still halo.
 .td-voice-immersive__dot {
+    position: relative;
     flex: 0 0 auto;
-    width: 7px;
-    height: 7px;
+    width: 6px;
+    height: 6px;
     border-radius: 50%;
     background: currentColor;
+    &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        background: currentColor;
+        opacity: 0;
+    }
     &--connecting,
     &--muted {
         background: var(--td-text-muted, #5B6475);
     }
+    &--connecting {
+        animation: td-voice-dot-blink 1.1s ease-in-out infinite;
+    }
+    &--listening::after {
+        animation: td-voice-dot-halo 1.6s ease-out infinite;
+    }
+    &--thinking {
+        animation: td-voice-dot-blink 0.9s ease-in-out infinite;
+    }
+    &--speaking {
+        animation: td-voice-dot-beat 1.2s ease-in-out infinite;
+        &::after {
+            animation: td-voice-dot-wave 1.2s ease-out infinite;
+        }
+    }
 }
 
-// only the last line, with room for five lines (15/22): the sphere never moves while it grows
-.td-voice-immersive__line {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 5;
+// only the last line, in a box of four lines (15/22) with the text at its bottom: the sphere never moves
+// while it grows; a longer text shows its last four lines, the one at the top fading
+.td-voice-immersive__line-box {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    height: calc(22px * 4);
+    margin-top: 8px;
     overflow: hidden;
-    min-height: calc(22px * 5);
-    margin: 8px 0 0;
+    &--overflow {
+        -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 22px);
+        mask-image: linear-gradient(to bottom, transparent 0, #000 22px);
+    }
+}
+
+.td-voice-immersive__line {
+    flex: 0 0 auto;
+    margin: 0;
     color: var(--td-ink, #0E1525);
     font-size: var(--td-text-message, 15px);
     line-height: 22px;
@@ -77,31 +135,9 @@
     align-items: center;
     gap: 12px;
     width: 100%;
-    margin-top: auto;
     padding-top: 16px;
 }
 
-.td-voice-immersive__write {
-    padding: 4px 8px;
-    border: none;
-    border-radius: var(--td-radius-sm, 8px);
-    background: transparent;
-    color: var(--td-text-muted, #5B6475);
-    font-family: inherit;
-    font-size: var(--td-text-row, 13px);
-    line-height: 18px;
-    cursor: pointer;
-    transition: color var(--td-duration-fast, 120ms) var(--td-ease-out, ease-out);
-    &:hover {
-        color: var(--td-ink, #0E1525);
-        text-decoration: underline;
-        text-underline-offset: 2px;
-    }
-    &:focus-visible {
-        outline: none;
-        box-shadow: var(--td-focus-ring);
-    }
-}
 
 .td-voice-immersive__controls {
     display: flex;
@@ -128,9 +164,14 @@
     &:hover {
         background: var(--td-surface-2, #F4F6FA);
     }
+    // muted: red, with a white icon
     &--on {
-        background: var(--td-surface-2, #F4F6FA);
-        border-color: var(--td-field-active, #4F5868);
+        background: var(--td-danger, #C2283B);
+        border-color: var(--td-danger, #C2283B);
+        color: #fff;
+        &:hover {
+            background: color-mix(in srgb, var(--td-danger, #C2283B) 88%, #000);
+        }
     }
     &:disabled {
         opacity: 0.45;
@@ -165,48 +206,45 @@
     }
 }
 
-.td-voice-immersive__powered {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--td-text-muted, #5B6475);
-    ::ng-deep a {
-        display: inline-block;
-        padding: 0 4px;
-        color: var(--td-text-muted, #5B6475);
-        font-size: var(--td-text-xs, 11px);
-        line-height: 16px;
-        text-decoration: none;
-        cursor: pointer;
-        img {
-            width: 14px;
-            height: auto;
-            padding-right: 5px;
-            vertical-align: middle;
-            opacity: 0.75;
-        }
-    }
-}
-
-// short panels: a smaller sphere, the same order
-@media (max-height: 600px) {
-    .td-voice-immersive__orb {
-        width: 160px;
-        height: 160px;
-        margin-top: 20px;
-    }
-    .td-voice-immersive__text {
-        margin-top: 24px;
-    }
-}
 
 @keyframes td-voice-immersive-in {
     from { opacity: 0; }
     to   { opacity: 1; }
 }
 
+@keyframes td-voice-dot-blink {
+    0%, 100% { opacity: 1; }
+    50%      { opacity: 0.3; }
+}
+
+@keyframes td-voice-dot-halo {
+    0%   { transform: scale(1);   opacity: 0.45; }
+    100% { transform: scale(2.8); opacity: 0; }
+}
+
+@keyframes td-voice-dot-beat {
+    0%, 100% { transform: scale(1); }
+    30%      { transform: scale(1.3); }
+}
+
+@keyframes td-voice-dot-wave {
+    0%   { transform: scale(1);   opacity: 0.55; }
+    100% { transform: scale(3.2); opacity: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .td-voice-immersive {
         animation: none;
+    }
+    .td-voice-immersive__dot,
+    .td-voice-immersive__dot::after {
+        animation: none !important;
+    }
+    // something is happening: a still halo instead of the movement
+    .td-voice-immersive__dot--listening::after,
+    .td-voice-immersive__dot--thinking::after,
+    .td-voice-immersive__dot--speaking::after {
+        transform: scale(2.4);
+        opacity: 0.25;
     }
 }

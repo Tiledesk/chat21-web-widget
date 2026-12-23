@@ -181,6 +181,7 @@
     (onNewConversationButtonClicked)="onNewConversationButtonClickedFN($event)"
     (onStreamAudioActiveChange)="onStreamAudioActiveChange($event)"
     (onStreamAudioConnectingChange)="onStreamAudioConnectingChange($event)"
+    (onVoiceAutoStartSettled)="onVoiceAutoStartSettled($event)"
     (onCloseChatButtonClicked)="onCloseChatButtonClickedFN($event)">
   </chat-conversation-footer>
 
@@ -190,12 +191,9 @@
      which stay under it (inert); the session itself stays in the composer -->
 @if (isVoiceImmersive) {
   <chat-voice-immersive class="td-voice-immersive-host"
-    [connecting]="isStreamAudioConnecting && !isStreamAudioActive"
+    [connecting]="(isStreamAudioConnecting || voiceAutoStartPending) && !isStreamAudioActive"
     [translationMap]="translationMapFooter"
-    [poweredBy]="$safeNavigationMigration(g?.poweredBy)"
-    (onEnd)="onVoiceImmersiveEnd(false)"
-    (onWrite)="onVoiceImmersiveEnd(true)"
-    (onPoweredByClick)="conversationFooter?.managePoweredBy($event)">
+    (onEnd)="onVoiceImmersiveEnd(false)">
   </chat-voice-immersive>
 }
 

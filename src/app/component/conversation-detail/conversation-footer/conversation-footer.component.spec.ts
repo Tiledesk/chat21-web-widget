@@ -330,6 +330,18 @@ describe('ConversationFooterComponent', () => {
       expect(autoStart.settle).toHaveBeenCalledTimes(2);
     }));
 
+    it('tells the conversation it has tried, opened or not (the immersive screen waits for it)', fakeAsync(() => {
+      spyOn(component, 'initVoice').and.returnValue(Promise.reject(new Error('mic denied')));
+      const settled: string[] = [];
+      component.onVoiceAutoStartSettled.subscribe((id: string) => settled.push(id));
+      component.voiceAutoStart = true;
+      component.showAudioStreamFooterButton = true;
+      component.conversationWith = 'support-group-new';
+      open('support-group-new');
+      tick();
+      expect(settled).toEqual(['support-group-new']);
+    }));
+
     it('off (the default): nothing starts, nothing settles', fakeAsync(() => {
       const init = spyOn(component, 'initVoice').and.returnValue(Promise.resolve());
       component.showAudioStreamFooterButton = true;

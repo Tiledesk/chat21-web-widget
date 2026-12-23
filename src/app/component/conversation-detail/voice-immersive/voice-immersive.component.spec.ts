@@ -52,22 +52,22 @@ describe('VoiceImmersiveComponent (v2 immersive voice mode)', () => {
     fixture = TestBed.createComponent(VoiceImmersiveComponent);
     component = fixture.componentInstance;
     component.translationMap = labels;
-    component.poweredBy = '<a href="https://tiledesk.com">Powered by Tiledesk</a>';
   });
 
   afterEach(() => fixture.destroy());
 
   const el = (sel: string) => fixture.nativeElement.querySelector(sel) as HTMLElement;
 
-  it('the sphere, the state, the bottom controls and powered by', () => {
+  it('the sphere, the state and the bottom controls, without powered by', () => {
     fixture.detectChanges();
     expect(el('section.td-voice-immersive').getAttribute('aria-label')).toBe('Conversazione vocale');
     expect(el('chat-voice-orb')).toBeTruthy();
     expect(el('.td-voice-immersive__status').getAttribute('role')).toBe('status');
     expect(el('.td-voice-immersive__status-label').textContent.trim()).toBe('In ascolto');
-    expect(el('.td-voice-immersive__write').textContent.trim()).toBe('Oppure scrivi un messaggio');
+    expect(el('.td-voice-immersive__write')).toBeNull();
     expect(el('.td-voice-immersive__end').textContent.trim()).toBe('Termina');
-    expect(el('.td-voice-immersive__powered').textContent).toContain('Powered by Tiledesk');
+    expect(el('.td-voice-immersive__powered')).toBeNull();
+    expect(el('.c21-powered-by')).toBeNull();
   });
 
   it('only the last line: the user while listening, then the agent while it speaks', () => {
@@ -94,9 +94,53 @@ describe('VoiceImmersiveComponent (v2 immersive voice mode)', () => {
     expect(component.orbState).toBe('idle');
   });
 
+  it('the dot of the state: grey while connecting or muted, one class per phase while something happens', () => {
+    fixture.detectChanges();
+    const dot = () => el('.td-voice-immersive__dot');
+    expect(component.dotPhase).toBe('listening');
+    expect(dot().classList).toContain('td-voice-immersive__dot--listening');
+    phase$.next('thinking');
+    fixture.detectChanges();
+    expect(dot().classList).toContain('td-voice-immersive__dot--thinking');
+    expect(dot().classList).not.toContain('td-voice-immersive__dot--listening');
+    phase$.next('speaking');
+    fixture.detectChanges();
+    expect(dot().classList).toContain('td-voice-immersive__dot--speaking');
+    phase$.next('listening');
+    muted$.next(true);
+    fixture.detectChanges();
+    expect(component.dotPhase).toBe('muted');
+    expect(dot().classList).toContain('td-voice-immersive__dot--muted');
+    component.connecting = true;
+    fixture.detectChanges();
+    expect(component.dotPhase).toBe('connecting');
+    expect(dot().classList).toContain('td-voice-immersive__dot--connecting');
+    expect(dot().classList).not.toContain('td-voice-immersive__dot--muted');
+  });
+
+  it('the last line sits at the bottom in a box of four lines; a longer one shows its end, fading at the top', () => {
+    fixture.detectChanges();
+    const box = el('.td-voice-immersive__line-box');
+    expect(box.clientHeight).toBe(88);
+    transcript$.next({ text: 'Ciao', isFinal: false });
+    fixture.detectChanges();
+    component.updateLineOverflow();
+    fixture.detectChanges();
+    expect(box.classList).not.toContain('td-voice-immersive__line-box--overflow');
+    ttsText$.next('Tiledesk offre una piattaforma no-code per creare chatbot AI e integrare agenti umani, '.repeat(6) + 'fine.');
+    fixture.detectChanges();
+    component.updateLineOverflow();
+    fixture.detectChanges();
+    expect(box.classList).toContain('td-voice-immersive__line-box--overflow');
+    // the end of the text is the part in view: its bottom edge is the bottom of the box
+    const line = el('.td-voice-immersive__line').getBoundingClientRect();
+    expect(Math.abs(line.bottom - box.getBoundingClientRect().bottom)).toBeLessThan(1);
+  });
+
   it('the microphone button mutes and unmutes (aria-pressed, label)', () => {
     fixture.detectChanges();
     const mute = el('.td-voice-immersive__mute');
+    mute.style.transition = 'none'; // read the colors at once
     expect(mute.getAttribute('aria-pressed')).toBe('false');
     expect(mute.getAttribute('aria-label')).toBe('Disattiva il microfono');
     mute.click();
@@ -104,23 +148,24 @@ describe('VoiceImmersiveComponent (v2 immersive voice mode)', () => {
     expect(voiceService.setMicMuted).toHaveBeenCalledWith(true);
     expect(mute.getAttribute('aria-pressed')).toBe('true');
     expect(mute.getAttribute('aria-label')).toBe('Riattiva il microfono');
+    // muted: red with a white icon
+    expect(mute.classList).toContain('td-voice-immersive__mute--on');
+    const style = getComputedStyle(mute);
+    expect(style.backgroundColor).toBe('rgb(194, 40, 59)');
+    expect(style.color).toBe('rgb(255, 255, 255)');
   });
 
-  it('"Termina" and "Oppure scrivi" emit once, after the closing of the sphere', fakeAsync(() => {
+  it('"Termina" emits once, after the closing of the sphere', fakeAsync(() => {
     fixture.detectChanges();
     const orb = (component as any).orb as VoiceOrbComponent;
     spyOn(orb, 'collapse').and.returnValue(Promise.resolve());
     let ends = 0;
-    let writes = 0;
     component.onEnd.subscribe(() => ends++);
-    component.onWrite.subscribe(() => writes++);
     el('.td-voice-immersive__end').click();
     el('.td-voice-immersive__end').click();
-    el('.td-voice-immersive__write').click();
     tick(10);
     expect(orb.collapse).toHaveBeenCalledTimes(1);
     expect(ends).toBe(1);
-    expect(writes).toBe(0);
   }));
 
   it('moves the focus to "Termina" when it opens', fakeAsync(() => {

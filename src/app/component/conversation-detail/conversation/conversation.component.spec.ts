@@ -20,6 +20,7 @@ import { MessageModel } from 'src/chat21-core/models/message';
 import { HEADER_MENU_OPTION } from 'src/app/utils/constants';
 import { LoggerInstance } from 'src/chat21-core/providers/logger/loggerInstance';
 import { CustomLogger } from 'src/chat21-core/providers/logger/customLogger';
+import { VOICE_AUTO_START_WAIT_MS } from 'src/app/providers/voice/voice-auto-start.service';
 describe('ConversationComponent', () => {
   let component: ConversationComponent;
   let fixture: ComponentFixture<ConversationComponent>;
@@ -501,6 +502,73 @@ describe('ConversationComponent', () => {
       tick(1000);
       expect(component.conversationFooter.sendMessage).not.toHaveBeenCalled();
     }));
+  });
+
+  describe('voiceAutoStart with the immersive layout (the sphere from the first frame)', () => {
+    const on = () => {
+      globals.voiceAutoStart = true;
+      globals.singleConversation = true;
+      globals.showAudioStreamFooterButton = true;
+      globals.voiceLayout = 'immersive';
+    };
+    const arm = (id: string) => {
+      component.conversationWith = undefined as any;
+      globals.recipientId = id;
+      (component as any).setConversation();
+    };
+    afterEach(() => { clearTimeout((component as any).voiceAutoStartPendingTimer); });
+
+    it('shows the sphere, connecting, before the voice session starts', () => {
+      on();
+      arm('support-group-p1-auto');
+      expect(component.voiceAutoStartPending).toBe(true);
+      expect(component.isVoiceImmersive).toBe(true);
+    });
+
+    it('stays on the sphere once the session is open, back to the chat if it could not open', () => {
+      on();
+      arm('support-group-p1-auto');
+      component.onStreamAudioActiveChange(true);
+      component.onVoiceAutoStartSettled('support-group-p1-auto');
+      expect(component.isVoiceImmersive).toBe(true);
+      component.onStreamAudioActiveChange(false);
+      expect(component.isVoiceImmersive).toBe(false);
+    });
+
+    it('is on from ngOnInit, before the conversation has its id (no chat in the first frame)', () => {
+      on();
+      component.voiceAutoStartPending = false;
+      component.ngOnInit();
+      expect(component.voiceAutoStartPending).toBe(true);
+      expect(component.isVoiceImmersive).toBe(true);
+    });
+
+    it('ignores the answer for another conversation', () => {
+      on();
+      arm('support-group-p1-auto');
+      component.onVoiceAutoStartSettled('support-group-p1-other');
+      expect(component.voiceAutoStartPending).toBe(true);
+    });
+
+    it('never waits longer than the first message does', fakeAsync(() => {
+      on();
+      arm('support-group-p1-auto');
+      tick(VOICE_AUTO_START_WAIT_MS);
+      expect(component.voiceAutoStartPending).toBe(false);
+      expect(component.isVoiceImmersive).toBe(false);
+    }));
+
+    it('not with the compact layout, nor without voiceAutoStart (the default)', () => {
+      on();
+      globals.voiceLayout = 'compact';
+      arm('support-group-p1-a');
+      expect(component.voiceAutoStartPending).toBe(false);
+      globals.voiceLayout = 'immersive';
+      globals.voiceAutoStart = false;
+      arm('support-group-p1-b');
+      expect(component.voiceAutoStartPending).toBe(false);
+      expect(component.isVoiceImmersive).toBe(false);
+    });
   });
 
   describe('onAttachmentButtonClicked', () => {

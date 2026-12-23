@@ -73,6 +73,8 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
   @Output() onNewConversationButtonClicked = new EventEmitter();
   @Output() onStreamAudioActiveChange = new EventEmitter<boolean>();
   @Output() onStreamAudioConnectingChange = new EventEmitter<boolean>();
+  /** v2 voiceAutoStart: the composer has tried to open the voice session of this conversation (opened or not) */
+  @Output() onVoiceAutoStartSettled = new EventEmitter<string>();
   @Output() onCloseChatButtonClicked = new EventEmitter();
 
   @ViewChild('chat21_file') public chat21_file: ElementRef;
@@ -926,6 +928,7 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
       this.logger.error('[CONV-FOOTER] autoStartVoice failed', e);
     } finally {
       this.voiceAutoStartService.settle(conversationWith);
+      this.onVoiceAutoStartSettled.emit(conversationWith);
     }
   }
 
