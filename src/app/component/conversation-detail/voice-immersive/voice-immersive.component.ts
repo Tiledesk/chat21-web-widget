@@ -3,6 +3,7 @@ import {
   Optional, Output, ViewChild,
 } from '@angular/core';
 import { Subscription } from 'rxjs';
+import { VoiceTtsKaraokeFrame, VoiceTtsKaraokeWord } from 'src/app/providers/voice/voice-streaming.types';
 import { VoicePhase, VoiceService } from 'src/app/providers/voice/voice.service';
 import { translatedLabel } from 'src/app/utils/utils';
 import { voiceLabel, voiceStatusText } from 'src/app/utils/voice-labels';
@@ -11,10 +12,15 @@ import { VoiceOrbComponent, VoiceOrbState } from '../voice-orb/voice-orb.compone
 /** What the dot of the state shows: grey while connecting or muted, animated in the other phases */
 export type VoiceDotPhase = 'connecting' | 'muted' | 'listening' | 'thinking' | 'speaking' | 'off';
 
+/** The box of the last line: four lines of 22px */
+const LINE_HEIGHT = 22;
+const VISIBLE_LINES = 4;
+
 /**
  * v2 immersive voice mode (specs 3.6, voiceLayout 'immersive'): the conversation gives way to the sphere,
  * in the middle of the free room and as large as it allows; at the bottom the state and only the last line
- * said (room kept for four lines, the last ones when longer, so the sphere never moves), then the
+ * said (room kept for four lines, the last ones when longer, so the sphere never moves; the agent's answer
+ * starts from its first lines and moves up one line at a time with the voice), then the
  * microphone (red when muted) and "Termina", which brings back the chat and its composer.
  * The session stays in the composer (conversation-footer): this screen only shows it and asks to end it.
  */
@@ -44,6 +50,14 @@ export class VoiceImmersiveComponent implements OnInit, AfterViewInit, OnDestroy
   lastLine = '';
   /** The last line is longer than its four lines: the first ones fade at the top */
   lineOverflow = false;
+  /**
+   * The agent's answer while it is spoken (karaoke of the voice service), word by word: the text then starts
+   * at the top of the box and moves up one line at a time, so the word being said is on the last line shown.
+   * Null for the user's words and with no karaoke: the text sits at the bottom, the last four lines shown.
+   */
+  karaokeWords: VoiceTtsKaraokeWord[] | null = null;
+  /** How far the answer has moved up (whole lines of 22px) */
+  scrollOffset = 0;
   private overflowFrame: number | null = null;
   private leaving = false;
   private subscriptions: Subscription[] = [];
@@ -70,6 +84,7 @@ export class VoiceImmersiveComponent implements OnInit, AfterViewInit, OnDestroy
           this.setLastLine(text);
         }
       }),
+      service.voiceTtsKaraoke$?.subscribe((frame) => this.onKaraokeFrame(frame)),
     );
   }
 
@@ -87,15 +102,35 @@ export class VoiceImmersiveComponent implements OnInit, AfterViewInit, OnDestroy
     }
   }
 
-  /** A new last line; once it is drawn, whether it needs more than its four lines */
+  /** A new last line, at the bottom of its box until the karaoke of the agent's voice takes it */
   private setLastLine(text: string): void {
     this.lastLine = text;
+    this.karaokeWords = null;
+    this.scrollOffset = 0;
+    this.scheduleLineLayout();
+  }
+
+  /** Only the karaoke of the line shown: the words said and to say, then where the text has to be */
+  private onKaraokeFrame(frame: VoiceTtsKaraokeFrame): void {
+    if (!frame?.text || frame.text !== this.lastLine || !frame.words?.length) {
+      return;
+    }
+    this.karaokeWords = frame.words.map(({ text, state }) => ({ text, state }));
+    this.scheduleLineLayout();
+  }
+
+  /** Once the text is drawn: its overflow at the bottom, or how far the answer moves up */
+  private scheduleLineLayout(): void {
     if (this.overflowFrame !== null || typeof requestAnimationFrame !== 'function') {
       return;
     }
     this.overflowFrame = requestAnimationFrame(() => {
       this.overflowFrame = null;
-      this.updateLineOverflow();
+      if (this.karaokeWords) {
+        this.updateReadingScroll();
+      } else {
+        this.updateLineOverflow();
+      }
     });
   }
 
@@ -104,6 +139,32 @@ export class VoiceImmersiveComponent implements OnInit, AfterViewInit, OnDestroy
     const box = this.lineBox?.nativeElement;
     const text = this.lineText?.nativeElement;
     this.lineOverflow = !!box && !!text && text.offsetHeight > box.clientHeight + 1;
+  }
+
+  /**
+   * The answer starts at the top of the box: the line of the last word said (the first word before the sound)
+   * stays the last one shown, so the text moves up by the lines past the fourth. It never moves back down
+   * during an answer: the words are only said, never unsaid.
+   */
+  updateReadingScroll(): void {
+    const words = this.karaokeWords;
+    const text = this.lineText?.nativeElement;
+    if (!words || !text) {
+      return;
+    }
+    let index = 0;
+    words.forEach((w, i) => {
+      if (w.state !== 'future') {
+        index = i;
+      }
+    });
+    const span = text.querySelectorAll<HTMLElement>('.td-voice-immersive__word')[index];
+    if (!span) {
+      return;
+    }
+    const line = Math.floor((span.offsetTop + 1) / LINE_HEIGHT);
+    this.scrollOffset = Math.max(this.scrollOffset, Math.max(0, line - (VISIBLE_LINES - 1)) * LINE_HEIGHT);
+    this.lineOverflow = this.scrollOffset > 0;
   }
 
   get dotPhase(): VoiceDotPhase {

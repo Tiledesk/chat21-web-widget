@@ -196,10 +196,16 @@ export class VoiceService {
   // ── WSS TTS Karaoke ──────────────────────────────────────────────────────────────────────────
   private _kText = '';
   private _kWords: Array<VoiceTtsKaraokeWord & { start: number; end: number }> = [];
-  private _kStartContextTime = 0;
   private _kDuration = 0;
   private _kRafId?: number;
   private _kLastActiveIndex = -2;
+  // The karaoke follows the audio actually played: its clock starts with the first chunk of the answer,
+  // its length is the audio queued (the estimate until then, the real length once 'done' has come).
+  private _kAudioStart: number | null = null;
+  private _kAudioEnd = 0;
+  private _kAudioDone = false;
+  private _kEstimate = 0;
+  private static readonly KARAOKE_SECONDS_PER_WORD = 0.43; // ~140 WPM, as audio-sync
 
   private readonly _voiceTtsKaraokeSubject = new Subject<VoiceTtsKaraokeFrame>();
   /** Emits word-state frames while WebSocket TTS audio plays; drives the karaoke highlight in bubble-message. */
@@ -522,6 +528,8 @@ export class VoiceService {
         break;
       }
       case 'done':
+        // all the audio of the answer is in: the karaoke now knows its real length
+        this._kAudioDone = true;
         if (this._ttsSkipTurn || this._ttsAudioBlocked) {
           // Nothing was played (sound blocked by the browser): back to listening at once.
           this._ttsSkipTurn = false;
@@ -672,6 +680,13 @@ export class VoiceService {
       this._ttsExpectedEndTime = Date.now() + audioEndDelayMs;
       const isFirstChunk = this._activeTtsSourceNodes.length === 0;
       this._activeTtsSourceNodes.push(src);
+      if (this._kWords.length > 0) {
+        // karaoke: the words start with the first sound and last as long as the audio queued
+        if (this._kAudioStart === null) {
+          this._kAudioStart = t0;
+        }
+        this._kAudioEnd = this.ttsNextPlayTime;
+      }
       if (isFirstChunk) {
         // First real audio about to play — stop the keyboard typing sound immediately.
         this._stopKeyboardSound();
@@ -873,19 +888,32 @@ export class VoiceService {
     this._kText = text;
     const rawWords = text.trim().split(/\s+/).filter((w) => w.length > 0);
     if (rawWords.length === 0) return;
-    // ~140 WPM → ~0.43 s/word (same estimate as audio-sync)
-    const duration = Math.max(1, rawWords.length * 0.43);
-    this._kDuration = duration;
-    const step = duration / rawWords.length;
-    this._kWords = rawWords.map((w, i) => ({
-      text: w,
-      start: i * step,
-      end: (i + 1) * step,
-      state: 'future' as const,
-    }));
-    this._kStartContextTime = this.ttsPlayContext?.currentTime ?? 0;
+    this._kEstimate = Math.max(1, rawWords.length * VoiceService.KARAOKE_SECONDS_PER_WORD);
+    this._kAudioStart = null;
+    this._kAudioEnd = 0;
+    this._kAudioDone = false;
+    this._kWords = rawWords.map((w) => ({ text: w, start: 0, end: 0, state: 'future' as const }));
+    this._layoutKaraoke(this._kEstimate);
     this._kLastActiveIndex = -2;
     this._rafKaraokeLoop();
+  }
+
+  /** The length of the answer: the audio queued once 'done' has come, never less than the estimate before. */
+  private _karaokeDuration(): number {
+    const queued = this._kAudioStart === null ? 0 : Math.max(0, this._kAudioEnd - this._kAudioStart);
+    return this._kAudioDone && queued > 0 ? queued : Math.max(this._kEstimate, queued);
+  }
+
+  /** Spreads the words over the duration by their length (a long word takes longer to say). */
+  private _layoutKaraoke(duration: number): void {
+    this._kDuration = duration;
+    const total = this._kWords.reduce((sum, w) => sum + w.text.length + 1, 0) || 1;
+    let acc = 0;
+    for (const w of this._kWords) {
+      w.start = (acc / total) * duration;
+      acc += w.text.length + 1;
+      w.end = (acc / total) * duration;
+    }
   }
 
   private _stopTtsKaraoke(markAllPast: boolean): void {
@@ -906,15 +934,22 @@ export class VoiceService {
   }
 
   private _rafKaraokeLoop(): void {
-    const elapsed = (this.ttsPlayContext?.currentTime ?? 0) - this._kStartContextTime;
+    this._kRafId = undefined;
+    // before the first sound no word is said yet
+    const started = this._kAudioStart !== null;
+    const duration = this._karaokeDuration();
+    if (duration !== this._kDuration) {
+      this._layoutKaraoke(duration);
+    }
+    const elapsed = started ? (this.ttsPlayContext?.currentTime ?? 0) - (this._kAudioStart as number) : -1;
     let activeIndex = -1;
 
-    this._kWords.forEach((w) => {
+    this._kWords.forEach((w, i) => {
       if (elapsed >= w.end) {
         w.state = 'past';
       } else if (elapsed >= w.start && elapsed < w.end) {
         w.state = 'active';
-        activeIndex = this._kWords.indexOf(w);
+        activeIndex = i;
       } else {
         w.state = 'future';
       }
@@ -929,7 +964,8 @@ export class VoiceService {
       });
     }
 
-    if (elapsed < this._kDuration) {
+    // goes on until the audio has played to the end (more chunks may still come before 'done')
+    if (this._kWords.length > 0 && (!started || !this._kAudioDone || elapsed < duration)) {
       this._kRafId = requestAnimationFrame(() => this._rafKaraokeLoop());
     }
   }

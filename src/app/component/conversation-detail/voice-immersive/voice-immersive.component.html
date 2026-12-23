@@ -5,7 +5,8 @@
   </div>
 
   <!-- state and the last line, at the bottom over the controls: room for four lines (the last ones
-       when longer), so the sphere never moves -->
+       when longer), so the sphere never moves. The agent's answer, while spoken, starts from its first
+       lines and moves up one line at a time with the voice; the words still to say are lighter -->
   <div class="td-voice-immersive__text">
     <p class="td-voice-immersive__status" role="status" aria-live="polite">
       <span class="td-voice-immersive__dot"
@@ -17,8 +18,21 @@
         aria-hidden="true"></span>
       <span class="td-voice-immersive__status-label">{{ statusLabel }}</span>
     </p>
-    <div #lineBox class="td-voice-immersive__line-box" [class.td-voice-immersive__line-box--overflow]="lineOverflow">
-      <p #lineText class="td-voice-immersive__line">{{ lastLine }}</p>
+    <div #lineBox class="td-voice-immersive__line-box"
+      [class.td-voice-immersive__line-box--overflow]="lineOverflow"
+      [class.td-voice-immersive__line-box--reading]="!!karaokeWords">
+      <p #lineText class="td-voice-immersive__line"
+        [class.td-voice-immersive__line--scrolled]="!!karaokeWords && scrollOffset > 0"
+        [style.transform]="karaokeWords && scrollOffset > 0 ? 'translateY(-' + scrollOffset + 'px)' : null">
+        @if (karaokeWords) {
+          @for (word of karaokeWords; track $index) {
+            <span class="td-voice-immersive__word"
+              [class.td-voice-immersive__word--future]="word.state === 'future'">{{ word.text + ' ' }}</span>
+          }
+        } @else {
+          {{ lastLine }}
+        }
+      </p>
     </div>
   </div>
 
