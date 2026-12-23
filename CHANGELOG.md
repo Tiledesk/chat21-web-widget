@@ -6,6 +6,11 @@
 ### **Copyrigth**: 
 *Tiledesk SRL*
 
+# 5.5.0-rc17
+- **bug-fixed** (features/double-support-group): in `singleConversation` mode, a returning user whose previous conversation was deleted from the Tiledesk DB (e.g. by retention) could reopen and write on the same `support-group` id, causing duplicate conversations without the `/start` message. Stored and last-active conversations are now validated against Tiledesk (`GET /requests/me`) before reopening; if missing, the stored `recipientId` is cleared and a new conversation is started
+- **bug-fixed** (features/double-support-group): `getConversationDetail()` now distinguishes newly created conversations (`newlyCreatedConversationId`) from restored ones: restored conversations not found on Tiledesk are always marked as archived and cleared from storage (even when `requests` is empty), while newly created conversations stay open even when the user has other requests
+- **bug-fixed** (features/double-support-group): show the loading spinner while validating a stored conversation on open in `singleConversation` mode, and abort starting a new conversation if the widget is closed before the check completes
+
 # 5.5.0-rc16
 - **changed** (features-2612/generative-ui-v2): voiceAutoStart with the immersive layout: the conversation opens straight on the sphere, without showing the chat first
 - **bug-fixed** (features-2612/generative-ui-v2): voice session opened without a click on the page: when the browser keeps the sound off the answer is not played and the session goes back to listening at once (was stuck 5-10 s); the first click or key turns the sound on
