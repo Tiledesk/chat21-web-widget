@@ -6,6 +6,9 @@
 ### **Copyrigth**: 
 *Tiledesk SRL*
 
+# 5.5.0-rc19
+- **added** (features-2612/generative-ui-v2): new voiceIdleTimeout setting (seconds, off by default): the voice session ends by itself after that time without messages while listening, with a "Termino tra N s" countdown in the last 10 s
+
 # 5.5.0-rc18
 - **changed** (features-2612/generative-ui-v2): immersive voice screen: the agent's answer starts from its first lines and moves up one line at a time with the voice; the words still to say are lighter
 - **changed** (features-2612/generative-ui-v2): voice karaoke in sync with the audio: it starts with the first sound and follows the real length of the answer (also in the compact voice bubble)
