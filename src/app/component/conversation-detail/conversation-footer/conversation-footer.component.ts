@@ -20,7 +20,7 @@ import { Subscription } from 'rxjs';
 import { VoicePhase, VoiceService } from 'src/app/providers/voice/voice.service';
 import { VoiceLayout } from 'src/app/utils/globals';
 import { translatedLabel } from 'src/app/utils/utils';
-import { voiceLabel, voiceStatusText } from 'src/app/utils/voice-labels';
+import { voiceIdleText, voiceLabel, voiceStatusText } from 'src/app/utils/voice-labels';
 import { VoiceStreamingSessionConfig } from 'src/app/providers/voice/voice-streaming.types';
 import { TtsAudioPlaybackCoordinator } from 'src/app/providers/tts-audio-playback-coordinator.service';
 import { VoiceAutoStartService } from 'src/app/providers/voice/voice-auto-start.service';
@@ -75,6 +75,8 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
   @Output() onStreamAudioConnectingChange = new EventEmitter<boolean>();
   /** v2 voiceAutoStart: the composer has tried to open the voice session of this conversation (opened or not) */
   @Output() onVoiceAutoStartSettled = new EventEmitter<string>();
+  /** v2 voiceIdleTimeout: no messages for that time while listening, the session has to end ("Termina") */
+  @Output() onVoiceIdleTimeout = new EventEmitter<void>();
   @Output() onCloseChatButtonClicked = new EventEmitter();
 
   @ViewChild('chat21_file') public chat21_file: ElementRef;
@@ -146,6 +148,9 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
   micMuted = false;
   private voicePhaseSub?: Subscription;
   private micMutedSub?: Subscription;
+  /** v2 voiceIdleTimeout: the last seconds before the session ends for lack of messages (null otherwise) */
+  voiceIdleSecondsLeft: number | null = null;
+  private voiceIdleSubs: Subscription[] = [];
 
   get voiceStatusLabel(): string {
     // without a phase from the service, "blocked" stands for thinking, as before
@@ -154,7 +159,13 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
       connecting: this.isStreamAudioConnecting && !this.isStreamAudioActive,
       phase,
       muted: this.micMuted,
+      idleSecondsLeft: this.voiceIdleSecondsLeft,
     });
+  }
+
+  /** v2 voiceIdleTimeout: what a screen reader hears once when the countdown starts (the seconds are not read out) */
+  get voiceIdleNotice(): string {
+    return voiceIdleText(this.translationMap, VoiceService.IDLE_WARNING_SECONDS);
   }
 
   /** v2: the dark pill that ends the voice session */
@@ -294,6 +305,7 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
     this.micMutedSub?.unsubscribe();
     this.voicePhaseSub = this.voiceService.voicePhase$?.subscribe((phase) => { this.voicePhase = phase; });
     this.micMutedSub = this.voiceService.micMuted$?.subscribe((muted) => { this.micMuted = muted; });
+    this.subscribeVoiceIdle();
     await this.voiceService.startSession(voiceIngress ? { voiceIngressStream: voiceIngress } : {});
   }
 
@@ -408,6 +420,9 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
     this.micMutedSub = undefined;
     this.voicePhase = 'off';
     this.micMuted = false;
+    this.voiceIdleSubs.forEach((s) => s?.unsubscribe());
+    this.voiceIdleSubs = [];
+    this.voiceIdleSecondsLeft = null;
 
     await this.voiceService.stopSession(options);
     if (this.translationMap && this.project) {
@@ -439,6 +454,20 @@ export class ConversationFooterComponent implements OnInit, OnChanges, OnDestroy
    * Messaggio in arrivo da un altro mittente mentre lo stream è attivo: con VAD legacy scarta il segmento in corso.
    * Con sola sessione WSS non ha effetto sul mic (nessun recorder a segmenti locale).
    */
+  /** v2 voiceIdleTimeout: the countdown for the state line, and the end of the time without messages */
+  private subscribeVoiceIdle(): void {
+    this.voiceIdleSubs.forEach((s) => s?.unsubscribe());
+    this.voiceIdleSubs = [
+      this.voiceService.idleSecondsLeft$?.subscribe((seconds) => { this.voiceIdleSecondsLeft = seconds; }),
+      this.voiceService.idleTimeout$?.subscribe(() => this.onVoiceIdleTimeout.emit()),
+    ];
+  }
+
+  /** v2 voiceIdleTimeout: a message received during the voice session, the time without messages starts again */
+  noteVoiceActivity(): void {
+    this.voiceService?.noteVoiceActivity?.();
+  }
+
   interruptStreamDueToPeerMessage(): void {
     if (!this.isStreamAudioActive) {
       return;

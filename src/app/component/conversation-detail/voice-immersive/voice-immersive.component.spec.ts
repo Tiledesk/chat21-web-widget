@@ -14,6 +14,7 @@ describe('VoiceImmersiveComponent (v2 immersive voice mode)', () => {
   let transcript$: Subject<{ text: string; isFinal: boolean }>;
   let ttsText$: Subject<string>;
   let karaoke$: Subject<VoiceTtsKaraokeFrame>;
+  let idleLeft$: BehaviorSubject<number | null>;
   let voiceService: any;
 
   const labels = new Map<string, string>([
@@ -24,6 +25,7 @@ describe('VoiceImmersiveComponent (v2 immersive voice mode)', () => {
     ['VOICE_MUTE', 'Disattiva il microfono'],
     ['VOICE_UNMUTE', 'Riattiva il microfono'],
     ['VOICE_CONVERSATION', 'Conversazione vocale'],
+    ['VOICE_IDLE_ENDING', 'Termino tra {{seconds}} s'],
   ]);
 
   beforeEach(async () => {
@@ -36,6 +38,7 @@ describe('VoiceImmersiveComponent (v2 immersive voice mode)', () => {
     transcript$ = new Subject();
     ttsText$ = new Subject();
     karaoke$ = new Subject();
+    idleLeft$ = new BehaviorSubject<number | null>(null);
     voiceService = {
       voicePhase: 'listening',
       isMicMuted: false,
@@ -44,6 +47,7 @@ describe('VoiceImmersiveComponent (v2 immersive voice mode)', () => {
       voiceTranscript$: transcript$.asObservable(),
       voiceTtsText$: ttsText$.asObservable(),
       voiceTtsKaraoke$: karaoke$.asObservable(),
+      idleSecondsLeft$: idleLeft$.asObservable(),
       setMicMuted: jasmine.createSpy('setMicMuted').and.callFake((m: boolean) => muted$.next(m)),
       getInputLevel: () => 0,
       getOutputLevel: () => 0,
@@ -237,6 +241,27 @@ describe('VoiceImmersiveComponent (v2 immersive voice mode)', () => {
       const line = el('.td-voice-immersive__line').getBoundingClientRect();
       expect(Math.abs(line.bottom - box.getBoundingClientRect().bottom)).toBeLessThan(1);
     });
+  });
+
+  it('voiceIdleTimeout: the countdown in the state, its notice heard once', () => {
+    fixture.detectChanges();
+    const label = () => el('.td-voice-immersive__status-label');
+    expect(el('.td-voice-immersive__sr')).toBeNull();
+    idleLeft$.next(10);
+    fixture.detectChanges();
+    expect(label().textContent.trim()).toBe('Termino tra 10 s');
+    expect(label().getAttribute('aria-hidden')).toBe('true');
+    expect(el('.td-voice-immersive__sr').textContent.trim()).toBe('Termino tra 10 s');
+    expect(el('.td-voice-immersive__sr').getBoundingClientRect().width).toBeLessThanOrEqual(1);
+    idleLeft$.next(2);
+    fixture.detectChanges();
+    expect(label().textContent.trim()).toBe('Termino tra 2 s');
+    expect(el('.td-voice-immersive__sr').textContent.trim()).toBe('Termino tra 10 s');
+    idleLeft$.next(null);
+    fixture.detectChanges();
+    expect(label().textContent.trim()).toBe('In ascolto');
+    expect(label().hasAttribute('aria-hidden')).toBeFalse();
+    expect(el('.td-voice-immersive__sr')).toBeNull();
   });
 
   it('the microphone button mutes and unmutes (aria-pressed, label)', () => {

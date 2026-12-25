@@ -611,6 +611,64 @@ describe('ConversationComponent', () => {
     });
   });
 
+  describe('voiceIdleTimeout (the voice session ends after a time without messages)', () => {
+    let footer: any;
+    beforeEach(() => {
+      footer = {
+        onStreamPressed: jasmine.createSpy('onStreamPressed').and.returnValue(Promise.resolve()),
+        noteVoiceActivity: jasmine.createSpy('noteVoiceActivity'),
+        interruptStreamDueToPeerMessage: jasmine.createSpy('interruptStreamDueToPeerMessage'),
+      };
+      component.conversationFooter = footer;
+      globals.showAudioStreamFooterButton = true;
+    });
+
+    it('immersive: the sphere closes as with "Termina" (then the session ends)', async () => {
+      globals.voiceLayout = 'immersive';
+      component.isStreamAudioActive = true;
+      const immersive = { end: jasmine.createSpy('end').and.returnValue(Promise.resolve()) };
+      (component as any).voiceImmersive = immersive;
+      await component.onVoiceIdleTimeout();
+      expect(immersive.end).toHaveBeenCalledTimes(1);
+      expect(footer.onStreamPressed).not.toHaveBeenCalled();
+    });
+
+    it('compact: the composer ends the session, as its "Termina"', async () => {
+      globals.voiceLayout = 'compact';
+      component.isStreamAudioActive = true;
+      await component.onVoiceIdleTimeout();
+      expect(footer.onStreamPressed).toHaveBeenCalledTimes(1);
+    });
+
+    it('nothing to end when the session is already off', async () => {
+      globals.voiceLayout = 'compact';
+      component.isStreamAudioActive = false;
+      component.isStreamAudioConnecting = false;
+      await component.onVoiceIdleTimeout();
+      expect(footer.onStreamPressed).not.toHaveBeenCalled();
+    });
+
+    it('a message from the agent during the voice session starts the time again', () => {
+      component.conversationHandlerService = conversationHandlerMock as any;
+      component.subscriptions = [];
+      component.senderId = 'me';
+      spyOn(component, 'newMessageAdded');
+      spyOn(component as any, 'refreshLastServerSenderBadge');
+      spyOn(component as any, 'checkMessagesLegntForTranscriptDownloadMenuOption');
+      spyOn(component, 'resetTimeout');
+      component.setSubscriptions();
+      component.isStreamAudioActive = true;
+      conversationHandlerMock.messageAdded.next({ sender: 'bot_1', text: 'Ciao', status: 100 } as any);
+      expect(footer.noteVoiceActivity).toHaveBeenCalledTimes(1);
+      conversationHandlerMock.messageAdded.next({ sender: 'me', text: 'io', status: 100 } as any);
+      expect(footer.noteVoiceActivity).toHaveBeenCalledTimes(1);
+      component.isStreamAudioActive = false;
+      conversationHandlerMock.messageAdded.next({ sender: 'bot_1', text: 'Dopo', status: 100 } as any);
+      expect(footer.noteVoiceActivity).toHaveBeenCalledTimes(1);
+      component.unsubscribe();
+    });
+  });
+
   describe('onAttachmentButtonClicked', () => {
     beforeEach(() => {
       component.conversationFooter = {

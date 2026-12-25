@@ -25,6 +25,13 @@ export function toVoiceLayout(value: unknown): VoiceLayout {
   return typeof value === 'string' && value.trim().toLowerCase() === 'immersive' ? 'immersive' : 'compact';
 }
 
+/** voiceIdleTimeout: seconds (a number or a numeric text); anything else, zero or less is 0, that is off. */
+export function toVoiceIdleTimeout(value: unknown): number {
+  const seconds = typeof value === 'number' ? value
+    : (typeof value === 'string' && value.trim() !== '' ? Number(value) : NaN);
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : 0;
+}
+
 /**
  * voiceAutoStart: the single conversation opens already in voice mode (no press on the voice button) and its
  * first message goes to the bot with voice_mode true. Only with singleConversation and the voice button on.
@@ -216,6 +223,8 @@ export class Globals {
   voiceLayout: VoiceLayout;
   /** v2 voice: the single conversation starts in voice mode, first message included (off by default) */
   voiceAutoStart: boolean;
+  /** v2 voice: the session ends by itself after these seconds without messages while listening (0 = off, default) */
+  voiceIdleTimeout: number;
   /** a suggested question picked in the home: sent as the first message of the new conversation (not a setting) */
   pendingFirstMessage: string;
   /** the new conversation the picked question belongs to (set when it is created): never sent anywhere else */
@@ -480,6 +489,7 @@ export class Globals {
     this.suggestedQuestions = [];
     this.voiceLayout = 'compact';
     this.voiceAutoStart = false;
+    this.voiceIdleTimeout = 0;
     this.pendingFirstMessage = null;
     this.pendingFirstMessageRecipient = null;
 
@@ -624,6 +634,7 @@ export class Globals {
       'showSuggestedQuestions': this.showSuggestedQuestions,
       'voiceLayout': this.voiceLayout,
       'voiceAutoStart': this.voiceAutoStart,
+      'voiceIdleTimeout': this.voiceIdleTimeout,
       'showAttachmentFooterButton': this.showAttachmentFooterButton, 'showEmojiFooterButton': this.showEmojiFooterButton, 
       'showInfoMessage': this.showInfoMessage, 'showWaitTime': this.showWaitTime, 
       'showLogoutOption': this.showLogoutOption,

@@ -2,6 +2,7 @@ import { ChatManager } from 'src/chat21-core/providers/chat-manager';
 import { EventsService } from './../../../providers/events.service';
 
 import { ConversationFooterComponent } from './../conversation-footer/conversation-footer.component';
+import { VoiceImmersiveComponent } from '../voice-immersive/voice-immersive.component';
 
 // tslint:disable-next-line:max-line-length
 import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges, ViewChild, ChangeDetectionStrategy } from '@angular/core';
@@ -180,6 +181,7 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
 
   @ViewChild(ConversationFooterComponent) conversationFooter: ConversationFooterComponent
   @ViewChild(ConversationContentComponent) conversationContent: ConversationContentComponent
+  @ViewChild(VoiceImmersiveComponent) private voiceImmersive?: VoiceImmersiveComponent
   conversationHandlerService: ConversationHandlerService
   conversationsHandlerService: ConversationsHandlerService
   archivedConversationsHandlerService: ArchivedConversationsHandlerService
@@ -285,6 +287,7 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
       'VOICE_MUTE',
       'VOICE_UNMUTE',
       'VOICE_MUTED',
+      'VOICE_IDLE_ENDING',
       'VOICE_WRITE_INSTEAD',
       'VOICE_CONVERSATION',
       'STREAM_AUDIO',
@@ -924,6 +927,8 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
 
           if (this.isStreamAudioActive && msg.sender !== this.senderId) {
             this.conversationFooter?.interruptStreamDueToPeerMessage();
+            // voiceIdleTimeout: a message received, the time without messages starts again
+            this.conversationFooter?.noteVoiceActivity();
           }
 
           that.newMessageAdded(msg);
@@ -1590,6 +1595,20 @@ export class ConversationComponent implements OnInit, AfterViewInit, OnChanges {
       }
       (document.getElementById('chat21-button-stream') as HTMLElement | null)?.focus();
     }, 0);
+  }
+
+  /**
+   * v2 voiceIdleTimeout: no messages for that time while listening, so the session ends as with "Termina":
+   * in the immersive layout the sphere closes and the chat comes back, in the compact one the composer.
+   */
+  async onVoiceIdleTimeout() {
+    if (this.isVoiceImmersive && this.voiceImmersive) {
+      await this.voiceImmersive.end();
+      return;
+    }
+    if (this.isStreamAudioActive || this.isStreamAudioConnecting) {
+      await this.conversationFooter?.onStreamPressed(new Event('voice-idle'));
+    }
   }
 
   onStreamAudioConnectingChange(event: boolean){

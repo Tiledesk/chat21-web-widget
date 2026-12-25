@@ -646,6 +646,18 @@ textarea:active{
         line-height: 18px;
         white-space: nowrap;
     }
+    // voiceIdleTimeout: the notice for screen readers, not seen
+    .voice-inline-sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+        border: 0;
+    }
 }
 
 // the wave takes the room left between the state and the buttons, centred

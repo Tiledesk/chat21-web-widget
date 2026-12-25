@@ -147,6 +147,7 @@
   "VOICE_MUTE": "Disattiva il microfono",
   "VOICE_UNMUTE": "Riattiva il microfono",
   "VOICE_MUTED": "Microfono disattivato",
+  "VOICE_IDLE_ENDING": "Termino tra {{seconds}} s",
   "VOICE_WRITE_INSTEAD": "Oppure scrivi un messaggio",
   "VOICE_TRANSCRIBED": "Trascritto dalla voce",
   "VOICE_CONVERSATION": "Conversazione vocale",

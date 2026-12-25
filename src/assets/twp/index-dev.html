@@ -1180,6 +1180,14 @@
             window.Tiledesk('restart')
         }
 
+        // v2 voiceIdleTimeout: the voice session ends by itself after these seconds without messages (0 = off)
+        function onClickVoiceIdleTimeout(){
+            let seconds = Number(document.getElementById('voiceIdleTimeout').value) || 0
+            window.tiledeskSettings['voiceIdleTimeout'] = seconds
+            console.log('onClickVoiceIdleTimeout:', window.tiledeskSettings)
+            window.Tiledesk('restart')
+        }
+
         function onClickLauncherWidth(){
             let text = document.getElementById('launcherWidth').value
             text === ""? text= 60 : text //set default value if user not write a value
@@ -2239,6 +2247,16 @@
                             </div>
                             <div class="col-md-2">
                                 <button class="btn btn-light" onclick="onClickVoiceAutoStart()">Test this setting <i class="fa fa-magic" aria-hidden="true"></i></button>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-5 formElement"><span><em><strong>voiceIdleTimeout</strong></em> (seconds, 0 = off)</span></div>
+                            <div class="col-md-5">
+                                <input class="form-control" type="number" id="voiceIdleTimeout" name="voiceIdleTimeout" min="0" step="5" value="0" style="width: 50%;">
+                                <script>if (window.tiledeskSettings.voiceIdleTimeout > 0) { document.getElementById('voiceIdleTimeout').value = window.tiledeskSettings.voiceIdleTimeout; }</script>
+                            </div>
+                            <div class="col-md-2">
+                                <button class="btn btn-light" onclick="onClickVoiceIdleTimeout()">Test this setting <i class="fa fa-magic" aria-hidden="true"></i></button>
                             </div>
                         </div>
                         <div class="row">
