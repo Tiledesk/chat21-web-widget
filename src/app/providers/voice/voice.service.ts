@@ -99,6 +99,9 @@ export class VoiceService {
   // while listening (muted too) and starts again with the user's words, any answer of the agent and any
   // message received; in its last seconds the UI shows a countdown, then the session has to end ("Termina").
   static readonly IDLE_WARNING_SECONDS = 10;
+  /** Partial transcripts this close together are someone talking; a lone one in the silence is not (STT noise) */
+  private static readonly IDLE_SPEECH_GAP_MS = 5000;
+  private _lastPartialTranscriptAt = 0;
   private _idleTimer: ReturnType<typeof setTimeout> | null = null;
   private _idleDeadline = 0;
   private readonly _idleSecondsLeft$ = new BehaviorSubject<number | null>(null);
@@ -287,6 +290,20 @@ export class VoiceService {
   /** A message received in the conversation while listening: the time without messages starts again. */
   noteVoiceActivity(): void {
     if (this._voicePhase$.getValue() === 'listening') {
+      this._armIdle();
+    }
+  }
+
+  /**
+   * The user is talking: the time without messages starts again with a final transcript, or with a partial one
+   * close to the previous (words keep coming). The STT also sends a lone short partial now and then in the
+   * silence (e.g. "Sim." about every 35 s, never final): that one does not count, or the session would never end.
+   */
+  private _onTranscriptForIdle(isFinal: boolean): void {
+    const now = Date.now();
+    const talking = isFinal || now - this._lastPartialTranscriptAt < VoiceService.IDLE_SPEECH_GAP_MS;
+    this._lastPartialTranscriptAt = isFinal ? 0 : now;
+    if (talking) {
       this._armIdle();
     }
   }
@@ -549,8 +566,7 @@ export class VoiceService {
         }
         this.logger.log('[VoiceService] transcript', { text, isFinal });
         this.voiceTranscriptSubject.next({ text, isFinal });
-        // the user is talking: the time without messages starts again
-        this._armIdle();
+        this._onTranscriptForIdle(isFinal);
         break;
       }
       case 'thinking':
@@ -1086,6 +1102,7 @@ export class VoiceService {
     this._turnSpeaking = false;
     this._refreshVoicePhase();
     this._clearIdle();
+    this._lastPartialTranscriptAt = 0;
     this.setMicMuted(false);
 
     this.wsControlSub?.unsubscribe();

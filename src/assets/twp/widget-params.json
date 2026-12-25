@@ -831,7 +831,7 @@
       },
       "since": "v2",
       "description": "Secondi senza messaggi, mentre il widget è in ascolto, dopo i quali la sessione vocale termina da sola come con «Termina» (0 = spento).",
-      "notes": "toVoiceIdleTimeout: un numero o un testo numerico maggiore di 0, altrimenti 0. Il tempo riparte quando l'utente parla, l'agente risponde o arriva un messaggio; si ferma mentre l'agente elabora o parla. Negli ultimi 10 s lo stato mostra «Termino tra N s»."
+      "notes": "toVoiceIdleTimeout: un numero o un testo numerico maggiore di 0, altrimenti 0. Il tempo riparte quando l'utente parla (frase finita o parole una dopo l'altra; una parola isolata nel silenzio, rumore del riconoscimento vocale, non conta), l'agente risponde o arriva un messaggio; si ferma mentre l'agente elabora o parla. Negli ultimi 10 s lo stato mostra «Termino tra N s»."
     },
     {
       "name": "keyboardSoundVolume",

@@ -712,16 +712,41 @@ describe('VoiceService', () => {
       expect(ends).toBe(1);
     }));
 
-    it('the user talking starts the time again, also in the countdown', fakeAsync(() => {
+    it('the user talking (words coming one after another) starts the time again, also in the countdown', fakeAsync(() => {
       TestBed.inject(Globals).voiceIdleTimeout = 60;
       listen();
-      tick(55_000);
-      expect(service.idleSecondsLeft).toBe(5);
+      tick(54_000);
       proxy({ event: 'transcript', text: 'Ciao', isFinal: false });
+      expect(service.idleSecondsLeft).toBe(6); // a first word alone does not count yet
+      tick(1000);
+      proxy({ event: 'transcript', text: 'Ciao vorrei', isFinal: false });
       expect(service.idleSecondsLeft).toBeNull();
       tick(59_999);
       expect(ends).toBe(0);
       tick(1);
+      expect(ends).toBe(1);
+    }));
+
+    it('a final transcript starts the time again', fakeAsync(() => {
+      TestBed.inject(Globals).voiceIdleTimeout = 60;
+      listen();
+      tick(50_000);
+      proxy({ event: 'transcript', text: 'Sì', isFinal: true });
+      tick(59_999);
+      expect(ends).toBe(0);
+      tick(1);
+      expect(ends).toBe(1);
+    }));
+
+    it('a lone word in the silence now and then (STT noise, never final) does not keep the session on', fakeAsync(() => {
+      TestBed.inject(Globals).voiceIdleTimeout = 60;
+      listen();
+      for (let t = 0; t < 2; t++) {
+        tick(35_000);
+        proxy({ event: 'listening' });
+        proxy({ event: 'transcript', text: 'Sim.', isFinal: false });
+      }
+      // 70 s from the start: ended at 60 s as if nothing had been said
       expect(ends).toBe(1);
     }));
 
