@@ -1,4 +1,4 @@
-import { voiceLabel, voiceStatusText } from './voice-labels';
+import { voiceIdleText, voiceLabel, voiceStatusText } from './voice-labels';
 
 describe('voice labels (v2 voice layouts)', () => {
   const it_ = new Map<string, string>([
@@ -22,6 +22,17 @@ describe('voice labels (v2 voice layouts)', () => {
     expect(voiceStatusText(it_, { connecting: false, phase: 'thinking', muted: false })).toBe('Elaborazione');
     expect(voiceStatusText(it_, { connecting: false, phase: 'listening', muted: true })).toBe('Microfono disattivato');
     expect(voiceStatusText(it_, { connecting: false, phase: 'listening', muted: false })).toBe('In ascolto');
+  });
+
+  it('voiceIdleTimeout: the countdown while listening (muted too), not while connecting, thinking or speaking', () => {
+    const map = new Map([...it_, ['VOICE_IDLE_ENDING', 'Termino tra {{seconds}} s']]);
+    expect(voiceIdleText(map, 9)).toBe('Termino tra 9 s');
+    expect(voiceIdleText(undefined, 3)).toBe('Ending in 3 s');
+    expect(voiceStatusText(map, { connecting: false, phase: 'listening', muted: false, idleSecondsLeft: 7 })).toBe('Termino tra 7 s');
+    expect(voiceStatusText(map, { connecting: false, phase: 'listening', muted: true, idleSecondsLeft: 7 })).toBe('Termino tra 7 s');
+    expect(voiceStatusText(map, { connecting: true, phase: 'listening', muted: false, idleSecondsLeft: 7 })).toBe('Connessione...');
+    expect(voiceStatusText(map, { connecting: false, phase: 'speaking', muted: false, idleSecondsLeft: 7 })).toBe('Sto parlando');
+    expect(voiceStatusText(map, { connecting: false, phase: 'listening', muted: false, idleSecondsLeft: null })).toBe('In ascolto');
   });
 
   it('voiceStatusText without translations: English fallbacks', () => {

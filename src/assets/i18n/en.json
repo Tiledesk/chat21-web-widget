@@ -135,6 +135,7 @@
   "VOICE_MUTE": "Mute microphone",
   "VOICE_UNMUTE": "Unmute microphone",
   "VOICE_MUTED": "Microphone muted",
+  "VOICE_IDLE_ENDING": "Ending in {{seconds}} s",
   "VOICE_WRITE_INSTEAD": "Or write a message",
   "VOICE_TRANSCRIBED": "Transcribed from voice",
   "VOICE_CONVERSATION": "Voice conversation",

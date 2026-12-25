@@ -1,4 +1,5 @@
-import { TestBed } from '@angular/core/testing';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { Globals } from 'src/app/utils/globals';
 import { Subject } from 'rxjs';
 import { NGXLogger } from 'ngx-logger';
 
@@ -665,6 +666,102 @@ describe('VoiceService', () => {
       expect((service as any)._ttsAudioBlocked).toBe(false);
       expect((service as any)._audioUnlockCleanup).toBeUndefined();
     });
+  });
+
+  describe('end after a time without messages (voiceIdleTimeout)', () => {
+    let ends: number;
+    let left: Array<number | null>;
+    const s = () => service as any;
+    /** The session on and listening, as after startSession (microphone and proxy are not needed here) */
+    const listen = () => { s()._sessionOn = true; s()._isAcquisitionBlocked$.next(false); s()._refreshVoicePhase(); };
+    const proxy = (msg: any) => s().onWsControl(msg as VoiceWsControlMessage);
+
+    beforeEach(() => {
+      ends = 0;
+      left = [];
+      service.idleTimeout$.subscribe(() => ends++);
+      service.idleSecondsLeft$.subscribe((v) => left.push(v));
+      spyOn(s(), '_startKeyboardSound');
+    });
+    afterEach(() => { s()._sessionOn = false; s()._refreshVoicePhase(); });
+
+    it('off by default: listening for minutes, it never ends', fakeAsync(() => {
+      listen();
+      tick(5 * 60 * 1000);
+      expect(ends).toBe(0);
+      expect(service.idleSecondsLeft).toBeNull();
+    }));
+
+    it('60 s: the countdown in the last 10 seconds, then the end, once', fakeAsync(() => {
+      TestBed.inject(Globals).voiceIdleTimeout = 60;
+      listen();
+      tick(49_999);
+      expect(service.idleSecondsLeft).toBeNull();
+      tick(1);
+      expect(service.idleSecondsLeft).toBe(10);
+      tick(1000);
+      expect(service.idleSecondsLeft).toBe(9);
+      tick(8000);
+      expect(service.idleSecondsLeft).toBe(1);
+      expect(ends).toBe(0);
+      tick(1000);
+      expect(ends).toBe(1);
+      expect(service.idleSecondsLeft).toBeNull();
+      expect(left.filter((v) => v !== null)).toEqual([10, 9, 8, 7, 6, 5, 4, 3, 2, 1]);
+      tick(120_000);
+      expect(ends).toBe(1);
+    }));
+
+    it('the user talking starts the time again, also in the countdown', fakeAsync(() => {
+      TestBed.inject(Globals).voiceIdleTimeout = 60;
+      listen();
+      tick(55_000);
+      expect(service.idleSecondsLeft).toBe(5);
+      proxy({ event: 'transcript', text: 'Ciao', isFinal: false });
+      expect(service.idleSecondsLeft).toBeNull();
+      tick(59_999);
+      expect(ends).toBe(0);
+      tick(1);
+      expect(ends).toBe(1);
+    }));
+
+    it('stops while the agent thinks and speaks, starts again from the full time when listening', fakeAsync(() => {
+      TestBed.inject(Globals).voiceIdleTimeout = 60;
+      listen();
+      tick(30_000);
+      proxy({ event: 'thinking' });
+      tick(5 * 60 * 1000);
+      expect(ends).toBe(0);
+      proxy({ event: 'listening' });
+      tick(59_999);
+      expect(ends).toBe(0);
+      tick(1);
+      expect(ends).toBe(1);
+    }));
+
+    it('a message received starts the time again; muting does not', fakeAsync(() => {
+      TestBed.inject(Globals).voiceIdleTimeout = 60;
+      listen();
+      tick(40_000);
+      service.setMicMuted(true);
+      service.noteVoiceActivity();
+      tick(59_999);
+      expect(ends).toBe(0);
+      tick(1);
+      expect(ends).toBe(1);
+      service.setMicMuted(false);
+    }));
+
+    it('stopSession clears the time and the countdown', fakeAsync(() => {
+      TestBed.inject(Globals).voiceIdleTimeout = 20;
+      listen();
+      tick(15_000);
+      expect(service.idleSecondsLeft).toBe(5);
+      void service.stopSession();
+      tick(60_000);
+      expect(ends).toBe(0);
+      expect(service.idleSecondsLeft).toBeNull();
+    }));
   });
 
   describe('karaoke of the answer, on the audio actually played', () => {

@@ -5,7 +5,7 @@ import { AppStorageService } from '../../chat21-core/providers/abstract/app-stor
 import { LoggerInstance } from '../../chat21-core/providers/logger/loggerInstance';
 import { LoggerService } from '../../chat21-core/providers/abstract/logger.service';
 import { convertColorToRGBA } from '../utils/utils';
-import { Globals, isVoiceAutoStartOn, toVoiceLayout } from '../utils/globals';
+import { Globals, isVoiceAutoStartOn, toVoiceIdleTimeout, toVoiceLayout } from '../utils/globals';
 import { AppConfigService } from './app-config.service';
 import { GlobalSettingsService, cleanSuggestedQuestions } from './global-settings.service';
 
@@ -1220,6 +1220,47 @@ describe('GlobalSettingsService', () => {
         svc.setVariablesFromService(g, { project: { widget: { voiceAutoStart: value } } });
         expect(g.voiceAutoStart).withContext(String(value)).toBe(expected);
       }
+    });
+  });
+
+  describe('voiceIdleTimeout (v2: the voice session ends after a time without messages)', () => {
+    const service = () => TestBed.inject(GlobalSettingsService);
+    const fakeEl = (attrs: Record<string, string>) => ({ nativeElement: { getAttribute: (n: string) => (n in attrs ? attrs[n] : null) } }) as any;
+
+    it('default 0 (off), in default_settings', () => {
+      const g = newGlobalsWithContext(fakeWindowUrlOnly('https://host.example/page'));
+      expect(g.voiceIdleTimeout).toBe(0);
+      g.createDefaultSettingsObject();
+      expect(g.default_settings['voiceIdleTimeout']).toBe(0);
+    });
+
+    it('toVoiceIdleTimeout: a positive number or numeric text, anything else 0', () => {
+      expect(toVoiceIdleTimeout(60)).toBe(60);
+      expect(toVoiceIdleTimeout('45')).toBe(45);
+      expect(toVoiceIdleTimeout(' 30 ')).toBe(30);
+      for (const v of [0, -5, '0', '', '  ', 'abc', NaN, Infinity, null, undefined, true, {}]) {
+        expect(toVoiceIdleTimeout(v)).withContext(String(v)).toBe(0);
+      }
+    });
+
+    it('from tiledeskSettings, the URL, the attribute and the widget configuration of the project', () => {
+      const svc = service();
+      const g1 = newGlobalsWithContext(fakeWindowWithSettings({ voiceIdleTimeout: 60 }));
+      svc.setVariablesFromSettings(g1);
+      expect(g1.voiceIdleTimeout).toBe(60);
+      const g2 = newGlobalsWithContext(fakeWindowUrlOnly('https://host.example/p?tiledesk_voiceIdleTimeout=90'));
+      svc.setVariablesFromUrlParameters(g2);
+      expect(g2.voiceIdleTimeout).toBe(90);
+      const g3 = newGlobalsWithContext(fakeWindowUrlOnly('https://host.example/page'));
+      (svc as any).globals = g3;
+      svc.setVariablesFromAttributeHtml(g3, fakeEl({ voiceIdleTimeout: '30' }));
+      expect(g3.voiceIdleTimeout).toBe(30);
+      svc.setVariablesFromAttributeHtml(g3, fakeEl({ voiceIdleTimeout: 'no' }));
+      expect(g3.voiceIdleTimeout).toBe(0);
+      const g4 = newGlobalsWithContext(fakeWindowUrlOnly('https://host.example/page'));
+      (svc as any).globals = g4;
+      svc.setVariablesFromService(g4, { project: { widget: { voiceIdleTimeout: '120' } } });
+      expect(g4.voiceIdleTimeout).toBe(120);
     });
   });
 

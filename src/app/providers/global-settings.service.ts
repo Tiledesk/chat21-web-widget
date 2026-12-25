@@ -3,7 +3,7 @@ import { ElementRef, Injectable } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
 
 // services
-import { Globals, toVoiceLayout } from '../utils/globals';
+import { Globals, toVoiceIdleTimeout, toVoiceLayout } from '../utils/globals';
 import { convertColorToRGBA, detectIfIsMobile, getImageUrlThumb, getParameterByName, stringToBoolean, stringToNumber } from '../utils/utils';
 
 import { AppStorageService } from '../../chat21-core/providers/abstract/app-storage.service';
@@ -644,6 +644,10 @@ export class GlobalSettingsService {
                     if (variables.hasOwnProperty('voiceAutoStart')) {
                         globals['voiceAutoStart'] = variables['voiceAutoStart'] === true || stringToBoolean(variables['voiceAutoStart']) === true;
                     }
+                    // v2 voice: end of the session after these seconds without messages; off unless a positive number
+                    if (variables.hasOwnProperty('voiceIdleTimeout')) {
+                        globals['voiceIdleTimeout'] = toVoiceIdleTimeout(variables['voiceIdleTimeout']);
+                    }
                     
                 }
             }
@@ -995,6 +999,10 @@ export class GlobalSettingsService {
         TEMP = tiledeskSettings['voiceAutoStart'];
         if (TEMP !== undefined) {
             globals.voiceAutoStart = (TEMP === true) ? true : false;
+        }
+        TEMP = tiledeskSettings['voiceIdleTimeout'];
+        if (TEMP !== undefined) {
+            globals.voiceIdleTimeout = toVoiceIdleTimeout(TEMP);
         }
         TEMP = tiledeskSettings['suggestedQuestions'];
         if (TEMP !== undefined) {
@@ -1411,6 +1419,10 @@ export class GlobalSettingsService {
         TEMP = el.nativeElement.getAttribute('voiceAutoStart');
         if (TEMP !== null) {
             this.globals.voiceAutoStart = (stringToBoolean(TEMP) === true) ? true : false;
+        }
+        TEMP = el.nativeElement.getAttribute('voiceIdleTimeout');
+        if (TEMP !== null) {
+            this.globals.voiceIdleTimeout = toVoiceIdleTimeout(TEMP);
         }
         // TEMP = el.nativeElement.getAttribute('privacyField');
         // if (TEMP !== null) {
@@ -1833,6 +1845,11 @@ export class GlobalSettingsService {
         TEMP = getParameterByName(windowContext, 'tiledesk_voiceAutoStart');
         if (TEMP) {
             globals.voiceAutoStart = (stringToBoolean(TEMP) === true) ? true : false;
+        }
+
+        TEMP = getParameterByName(windowContext, 'tiledesk_voiceIdleTimeout');
+        if (TEMP) {
+            globals.voiceIdleTimeout = toVoiceIdleTimeout(TEMP);
         }
 
         // TEMP = getParameterByName(windowContext, 'tiledesk_privacyField');

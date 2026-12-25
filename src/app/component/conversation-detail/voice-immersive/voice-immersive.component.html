@@ -16,7 +16,11 @@
         [class.td-voice-immersive__dot--thinking]="dotPhase === 'thinking'"
         [class.td-voice-immersive__dot--speaking]="dotPhase === 'speaking'"
         aria-hidden="true"></span>
-      <span class="td-voice-immersive__status-label">{{ statusLabel }}</span>
+      <!-- voiceIdleTimeout: the countdown is only seen; a screen reader hears its notice once -->
+      <span class="td-voice-immersive__status-label" [attr.aria-hidden]="idleSecondsLeft ? 'true' : null">{{ statusLabel }}</span>
+      @if (idleSecondsLeft) {
+        <span class="td-voice-immersive__sr">{{ idleNotice }}</span>
+      }
     </p>
     <div #lineBox class="td-voice-immersive__line-box"
       [class.td-voice-immersive__line-box--overflow]="lineOverflow"

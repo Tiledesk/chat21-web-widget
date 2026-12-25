@@ -46,7 +46,11 @@
                 [class.voice-inline-dot--muted]="isStreamAudioActive && micMuted && !isBotSpeaking"
                 [class.voice-inline-dot--processing]="isStreamAudioActive && isBotSpeaking">
               </span>
-              <span class="voice-inline-label">{{ voiceStatusLabel }}</span>
+              <!-- voiceIdleTimeout: the countdown is only seen; a screen reader hears its notice once -->
+              <span class="voice-inline-label" [attr.aria-hidden]="voiceIdleSecondsLeft ? 'true' : null">{{ voiceStatusLabel }}</span>
+              @if (voiceIdleSecondsLeft) {
+                <span class="voice-inline-sr">{{ voiceIdleNotice }}</span>
+              }
             </div>
             @if (voiceLayout !== 'immersive') {
               <chat-voice-wave class="td-voice-wave-slot"

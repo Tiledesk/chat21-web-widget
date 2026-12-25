@@ -2,7 +2,7 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormBuilder, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, Subject } from 'rxjs';
 
 import { ConversationFooterComponent } from './conversation-footer.component';
 import { ChatManager } from 'src/chat21-core/providers/chat-manager';
@@ -22,12 +22,16 @@ describe('ConversationFooterComponent: v2 voice mode', () => {
   let fixture: ComponentFixture<ConversationFooterComponent>;
   let phase$: BehaviorSubject<VoicePhase>;
   let muted$: BehaviorSubject<boolean>;
+  let idleLeft$: BehaviorSubject<number | null>;
+  let idleTimeout$: Subject<void>;
   let voiceService: any;
 
   beforeEach(async () => {
     LoggerInstance.setInstance(new CustomLogger(jasmine.createSpyObj('NGXLogger', ['log', 'trace', 'debug', 'warn', 'error', 'info'])));
     phase$ = new BehaviorSubject<VoicePhase>('off');
     muted$ = new BehaviorSubject<boolean>(false);
+    idleLeft$ = new BehaviorSubject<number | null>(null);
+    idleTimeout$ = new Subject<void>();
     const never = { subscribe: () => ({ unsubscribe: () => undefined }) };
     voiceService = {
       startSession: () => Promise.resolve(),
@@ -37,6 +41,9 @@ describe('ConversationFooterComponent: v2 voice mode', () => {
       isAcquisitionBlocked$: never,
       voicePhase$: phase$.asObservable(),
       micMuted$: muted$.asObservable(),
+      idleSecondsLeft$: idleLeft$.asObservable(),
+      idleTimeout$: idleTimeout$.asObservable(),
+      noteVoiceActivity: jasmine.createSpy('noteVoiceActivity'),
       setMicMuted: jasmine.createSpy('setMicMuted').and.callFake((m: boolean) => muted$.next(m)),
     };
 
@@ -76,6 +83,7 @@ describe('ConversationFooterComponent: v2 voice mode', () => {
       ['VOICE_MUTE', 'Disattiva il microfono'],
       ['VOICE_UNMUTE', 'Riattiva il microfono'],
       ['VOICE_MUTED', 'Microfono disattivato'],
+      ['VOICE_IDLE_ENDING', 'Termino tra {{seconds}} s'],
     ]);
     // ngAfterViewInit turns the emoji picker on (as before v2): already on, so the first check is stable
     component.showEmojiPicker = true;
@@ -89,6 +97,7 @@ describe('ConversationFooterComponent: v2 voice mode', () => {
     spyOn(component, 'initVoice').and.callFake(async () => {
       (component as any).voicePhaseSub = voiceService.voicePhase$.subscribe((p: VoicePhase) => component.voicePhase = p);
       (component as any).micMutedSub = voiceService.micMuted$.subscribe((m: boolean) => component.micMuted = m);
+      (component as any).subscribeVoiceIdle();
     });
     await component.onStreamPressed(new MouseEvent('click'));
     phase$.next('listening');
@@ -113,6 +122,42 @@ describe('ConversationFooterComponent: v2 voice mode', () => {
     expect(el('#chat21-button-stream')!.getAttribute('aria-label')).toBe('Termina');
     expect(el('.td-voice-transcript')).toBeTruthy();
     expect(el('#streamAudioAlert')).toBeNull();
+  });
+
+  it('voiceIdleTimeout: the countdown in the state line, heard once by a screen reader, then the end is asked', async () => {
+    await voiceOn();
+    let ends = 0;
+    component.onVoiceIdleTimeout.subscribe(() => ends++);
+    expect(el('.voice-inline-sr')).toBeNull();
+    idleLeft$.next(10);
+    fixture.detectChanges();
+    expect(el('.voice-inline-label')!.textContent!.trim()).toBe('Termino tra 10 s');
+    expect(el('.voice-inline-label')!.getAttribute('aria-hidden')).toBe('true');
+    expect(el('.voice-inline-sr')!.textContent!.trim()).toBe('Termino tra 10 s');
+    idleLeft$.next(4);
+    fixture.detectChanges();
+    expect(el('.voice-inline-label')!.textContent!.trim()).toBe('Termino tra 4 s');
+    expect(el('.voice-inline-sr')!.textContent!.trim()).toBe('Termino tra 10 s'); // unchanged: not read again
+    idleTimeout$.next();
+    expect(ends).toBe(1);
+    component.noteVoiceActivity();
+    expect(voiceService.noteVoiceActivity).toHaveBeenCalled();
+    idleLeft$.next(null);
+    fixture.detectChanges();
+    expect(el('.voice-inline-label')!.textContent!.trim()).toBe('In ascolto');
+    expect(el('.voice-inline-label')!.hasAttribute('aria-hidden')).toBeFalse();
+    expect(el('.voice-inline-sr')).toBeNull();
+  });
+
+  it('voiceIdleTimeout: ending the session stops listening to the countdown', async () => {
+    await voiceOn();
+    let ends = 0;
+    component.onVoiceIdleTimeout.subscribe(() => ends++);
+    idleLeft$.next(3);
+    await component.onStreamPressed(new MouseEvent('click'));
+    expect(component.voiceIdleSecondsLeft).toBeNull();
+    idleTimeout$.next();
+    expect(ends).toBe(0);
   });
 
   it('the state follows the phase: thinking, speaking', async () => {

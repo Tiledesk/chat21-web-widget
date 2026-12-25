@@ -94,6 +94,20 @@ export class VoiceService {
   /** True while the user has muted the microphone: the session stays on and the track sends silence. */
   readonly micMuted$: Observable<boolean> = this._micMuted$.asObservable();
   get isMicMuted(): boolean { return this._micMuted$.getValue(); }
+
+  // ⏱ END AFTER A TIME WITHOUT MESSAGES (voiceIdleTimeout, seconds; 0 or missing = off): the time runs only
+  // while listening (muted too) and starts again with the user's words, any answer of the agent and any
+  // message received; in its last seconds the UI shows a countdown, then the session has to end ("Termina").
+  static readonly IDLE_WARNING_SECONDS = 10;
+  private _idleTimer: ReturnType<typeof setTimeout> | null = null;
+  private _idleDeadline = 0;
+  private readonly _idleSecondsLeft$ = new BehaviorSubject<number | null>(null);
+  /** Seconds before the end for lack of messages, in the last ones only (null otherwise). */
+  readonly idleSecondsLeft$: Observable<number | null> = this._idleSecondsLeft$.asObservable();
+  get idleSecondsLeft(): number | null { return this._idleSecondsLeft$.getValue(); }
+  private readonly _idleTimeoutSubject = new Subject<void>();
+  /** The time without messages is over: the session has to end, as with "Termina". */
+  readonly idleTimeout$: Observable<void> = this._idleTimeoutSubject.asObservable();
   /** Taps the TTS gain node (WSS sessions) to read the level of the bot's voice. */
   private _ttsAnalyser?: AnalyserNode;
   private _ttsLevelData?: Uint8Array;
@@ -261,6 +275,67 @@ export class VoiceService {
     }
     if (phase !== this._voicePhase$.getValue()) {
       this._voicePhase$.next(phase);
+      // the time without messages runs only while listening: an answer stops it, the next turn starts it again
+      if (phase === 'listening') {
+        this._armIdle();
+      } else {
+        this._clearIdle();
+      }
+    }
+  }
+
+  /** A message received in the conversation while listening: the time without messages starts again. */
+  noteVoiceActivity(): void {
+    if (this._voicePhase$.getValue() === 'listening') {
+      this._armIdle();
+    }
+  }
+
+  private _idleSeconds(): number {
+    const value = Number(this.globals?.voiceIdleTimeout);
+    return Number.isFinite(value) && value > 0 ? value : 0;
+  }
+
+  /** Starts the time without messages again (only while listening, with voiceIdleTimeout on). */
+  private _armIdle(): void {
+    this._clearIdle();
+    const seconds = this._idleSeconds();
+    if (!seconds || this._voicePhase$.getValue() !== 'listening') {
+      return;
+    }
+    this._idleDeadline = Date.now() + seconds * 1000;
+    this._idleStep();
+  }
+
+  /** Waits for the last seconds, then counts them one by one; at zero the session has to end. */
+  private _idleStep(): void {
+    this._idleTimer = null;
+    const left = this._idleDeadline - Date.now();
+    if (left <= 0) {
+      this._clearIdle();
+      this.logger.info('[VoiceService] no messages for voiceIdleTimeout: the session ends');
+      this._idleTimeoutSubject.next();
+      return;
+    }
+    const warningMs = VoiceService.IDLE_WARNING_SECONDS * 1000;
+    if (left > warningMs) {
+      this._idleTimer = setTimeout(() => this._idleStep(), left - warningMs);
+      return;
+    }
+    const secondsLeft = Math.ceil(left / 1000);
+    if (secondsLeft !== this._idleSecondsLeft$.getValue()) {
+      this._idleSecondsLeft$.next(secondsLeft);
+    }
+    this._idleTimer = setTimeout(() => this._idleStep(), left - (secondsLeft - 1) * 1000);
+  }
+
+  private _clearIdle(): void {
+    if (this._idleTimer !== null) {
+      clearTimeout(this._idleTimer);
+      this._idleTimer = null;
+    }
+    if (this._idleSecondsLeft$.getValue() !== null) {
+      this._idleSecondsLeft$.next(null);
     }
   }
 
@@ -474,6 +549,8 @@ export class VoiceService {
         }
         this.logger.log('[VoiceService] transcript', { text, isFinal });
         this.voiceTranscriptSubject.next({ text, isFinal });
+        // the user is talking: the time without messages starts again
+        this._armIdle();
         break;
       }
       case 'thinking':
@@ -1008,6 +1085,7 @@ export class VoiceService {
     this._sessionOn = false;
     this._turnSpeaking = false;
     this._refreshVoicePhase();
+    this._clearIdle();
     this.setMicMuted(false);
 
     this.wsControlSub?.unsubscribe();

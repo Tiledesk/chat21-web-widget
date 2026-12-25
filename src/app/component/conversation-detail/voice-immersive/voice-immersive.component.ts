@@ -6,7 +6,7 @@ import { Subscription } from 'rxjs';
 import { VoiceTtsKaraokeFrame, VoiceTtsKaraokeWord } from 'src/app/providers/voice/voice-streaming.types';
 import { VoicePhase, VoiceService } from 'src/app/providers/voice/voice.service';
 import { translatedLabel } from 'src/app/utils/utils';
-import { voiceLabel, voiceStatusText } from 'src/app/utils/voice-labels';
+import { voiceIdleText, voiceLabel, voiceStatusText } from 'src/app/utils/voice-labels';
 import { VoiceOrbComponent, VoiceOrbState } from '../voice-orb/voice-orb.component';
 
 /** What the dot of the state shows: grey while connecting or muted, animated in the other phases */
@@ -46,6 +46,8 @@ export class VoiceImmersiveComponent implements OnInit, AfterViewInit, OnDestroy
 
   phase: VoicePhase = 'off';
   muted = false;
+  /** voiceIdleTimeout: the last seconds before the session ends for lack of messages (null otherwise) */
+  idleSecondsLeft: number | null = null;
   /** Only the last line: the user's words while listening, the agent's while it speaks */
   lastLine = '';
   /** The last line is longer than its four lines: the first ones fade at the top */
@@ -74,6 +76,7 @@ export class VoiceImmersiveComponent implements OnInit, AfterViewInit, OnDestroy
     this.subscriptions.push(
       service.voicePhase$?.subscribe((phase) => { this.phase = phase; }),
       service.micMuted$?.subscribe((muted) => { this.muted = muted; }),
+      service.idleSecondsLeft$?.subscribe((seconds) => { this.idleSecondsLeft = seconds; }),
       service.voiceTranscript$?.subscribe(({ text }) => {
         if (text) {
           this.setLastLine(text);
@@ -188,7 +191,14 @@ export class VoiceImmersiveComponent implements OnInit, AfterViewInit, OnDestroy
   }
 
   get statusLabel(): string {
-    return voiceStatusText(this.translationMap, { connecting: this.connecting, phase: this.phase, muted: this.muted });
+    return voiceStatusText(this.translationMap, {
+      connecting: this.connecting, phase: this.phase, muted: this.muted, idleSecondsLeft: this.idleSecondsLeft,
+    });
+  }
+
+  /** voiceIdleTimeout: what a screen reader hears once when the countdown starts (the seconds are not read out) */
+  get idleNotice(): string {
+    return voiceIdleText(this.translationMap, VoiceService.IDLE_WARNING_SECONDS);
   }
 
   get labelConversation(): string {
